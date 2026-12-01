@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <script>(function(d){var r=d.documentElement;r.classList.add('js');
-try{var t=localStorage.getItem('tp-theme');if(t==='light'||t==='dark'){r.setAttribute('data-theme',t);}}catch(e){}})(document);</script>
+try{var t=localStorage.getItem('tp-theme');if(t==='light'||t==='dark'){r.setAttribute('data-theme',t);}}catch(e){}
+window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.add('nav-failed');}});})(document);</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy — Policy Data Infrastructure</title>
 <meta name="description" content="What PDI collects when you use the site, what is sent to an outside AI model when you use Chat, and what your browser keeps.">

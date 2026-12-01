@@ -1,6 +1,9 @@
 package gateway
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"net/http"
 	"strings"
 
@@ -17,14 +20,25 @@ func GetHead(r gin.IRoutes, path string, handlers ...gin.HandlerFunc) {
 	r.HEAD(path, handlers...)
 }
 
-// ContentSecurityPolicy is the policy frozen in contract section 9d. No PDI
-// page loads a third-party resource; Cloudflare injects its analytics beacon
-// at the edge, hence its two hosts. 'unsafe-inline' and 'unsafe-eval' are
-// needed for today's inline scripts and styles and for Alpine.js, which
-// evaluates expressions written in HTML attributes.
+// ContentSecurityPolicy is the fallback policy, sent on every response that
+// is not a page: the JSON API, static files, redirects. Pages carry their own
+// policy (PageCSP in site.go), computed at startup from each page's inline
+// scripts, so neither carries 'unsafe-inline' for scripts. (Contract 9d's
+// "no hashes" rule held only while page tracks were rewriting scripts; wave 2
+// seam S9 replaced it with hashes computed at every start, which cannot go
+// stale.) No PDI page loads a third-party resource; Cloudflare injects its
+// analytics beacon at the edge, hence its two hosts. 'unsafe-eval' stays in
+// the fallback for Alpine.js; pages without Alpine drop it. The only HTML the
+// API returns with scripts in it, POST /generate/deliverable, is sent as an
+// attachment, never rendered as a document of this origin.
 const ContentSecurityPolicy = "default-src 'self'; " +
-	"script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; " +
-	"style-src 'self' 'unsafe-inline'; " +
+	"script-src 'self' 'unsafe-eval' https://static.cloudflareinsights.com; " +
+	cspOtherDirectives
+
+// cspOtherDirectives are the directives after script-src, shared by the
+// fallback and every page policy. style-src keeps 'unsafe-inline': pages
+// carry style= attributes and their own <style> blocks.
+const cspOtherDirectives = "style-src 'self' 'unsafe-inline'; " +
 	"img-src 'self' data: blob:; " +
 	"font-src 'self' data:; " +
 	"connect-src 'self' https://cloudflareinsights.com; " +
@@ -38,7 +52,8 @@ const ContentSecurityPolicy = "default-src 'self'; " +
 // PermissionsPolicy turns off device features no PDI page uses.
 const PermissionsPolicy = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
 
-// SecurityHeaders sets the Content-Security-Policy, Permissions-Policy and
+// SecurityHeaders sets the fallback Content-Security-Policy (pages replace
+// it with their own), Permissions-Policy, Cross-Origin-Opener-Policy and
 // nosniff on every response. HSTS, X-Frame-Options and Referrer-Policy are
 // already added at the edge (Caddy/Cloudflare); frame-ancestors covers
 // framing here too.
@@ -48,6 +63,7 @@ func SecurityHeaders() gin.HandlerFunc {
 		h.Set("Content-Security-Policy", ContentSecurityPolicy)
 		h.Set("Permissions-Policy", PermissionsPolicy)
 		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Cross-Origin-Opener-Policy", "same-origin")
 		c.Next()
 	}
 }
@@ -82,15 +98,19 @@ func CORS(cfg CORSConfig) gin.HandlerFunc {
 	}
 	return func(c *gin.Context) {
 		origin := c.GetHeader("Origin")
+		h := c.Writer.Header()
+		// Public reads carry the header with or without an Origin, so a
+		// shared cache never holds a copy that lacks it.
+		if m := c.Request.Method; m == http.MethodGet || m == http.MethodHead {
+			h.Set("Access-Control-Allow-Origin", "*")
+			c.Next()
+			return
+		}
 		if origin == "" {
 			c.Next()
 			return
 		}
-		h := c.Writer.Header()
 		switch c.Request.Method {
-		case http.MethodGet, http.MethodHead:
-			h.Set("Access-Control-Allow-Origin", "*")
-			c.Next()
 		case http.MethodOptions:
 			reqMethod := strings.ToUpper(c.GetHeader("Access-Control-Request-Method"))
 			switch {
@@ -140,3 +160,126 @@ func wildcardMatch(pattern, s string) bool {
 	}
 	return strings.HasSuffix(s, parts[len(parts)-1])
 }
+
+// ── ETag and Cache-Control on read-only JSON routes (wave 2, seam S12) ──────
+
+// jsonETagMaxBuffer is the most JSONETag holds in memory to hash a body.
+// Larger bodies are streamed on unchanged, with no ETag.
+const jsonETagMaxBuffer = 2 << 20
+
+// JSONETag gives a GET or HEAD 200 JSON response a strong ETag (the first
+// 16 bytes of the body's sha256, hex) and the given Cache-Control, and
+// answers a matching If-None-Match with 304 and no body. Errors, non-JSON
+// responses, other methods and bodies over jsonETagMaxBuffer pass through
+// untouched and get no ETag. Headers set before the handler ran (security,
+// CORS) are kept on the 304.
+func JSONETag(cacheControl string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if c.Request.Method != http.MethodGet && c.Request.Method != http.MethodHead {
+			c.Next()
+			return
+		}
+		orig := c.Writer
+		w := &etagWriter{ResponseWriter: orig, status: http.StatusOK}
+		c.Writer = w
+		// Restored even when a handler panics, so a recovery middleware's
+		// 500 reaches the real writer and not this buffer.
+		defer func() { c.Writer = orig }()
+		c.Next()
+		c.Writer = orig
+		if w.overflow {
+			return
+		}
+		ct := orig.Header().Get("Content-Type")
+		if w.status == http.StatusOK && strings.HasPrefix(ct, "application/json") {
+			sum := sha256.Sum256(w.buf.Bytes())
+			etag := `"` + hex.EncodeToString(sum[:16]) + `"`
+			h := orig.Header()
+			h.Set("ETag", etag)
+			h.Set("Cache-Control", cacheControl)
+			if ifNoneMatch(c.Request.Header.Get("If-None-Match"), etag) {
+				h.Del("Content-Type")
+				h.Del("Content-Length")
+				orig.WriteHeader(http.StatusNotModified)
+				orig.WriteHeaderNow()
+				return
+			}
+		}
+		orig.WriteHeader(w.status)
+		if w.buf.Len() > 0 {
+			_, _ = orig.Write(w.buf.Bytes())
+		} else {
+			orig.WriteHeaderNow()
+		}
+	}
+}
+
+// ifNoneMatch reports whether an If-None-Match value (a comma list, or *)
+// names etag. A weak prefix W/ is ignored (weak comparison, RFC 9110).
+func ifNoneMatch(header, etag string) bool {
+	if header == "" {
+		return false
+	}
+	for _, v := range strings.Split(header, ",") {
+		v = strings.TrimSpace(v)
+		if v == "*" || strings.TrimPrefix(v, "W/") == etag {
+			return true
+		}
+	}
+	return false
+}
+
+// etagWriter holds a handler's status and body so JSONETag can hash the
+// body before anything is sent. Past jsonETagMaxBuffer it gives up: it sends
+// the status and what it holds, then streams the rest.
+type etagWriter struct {
+	gin.ResponseWriter
+	buf      bytes.Buffer
+	status   int
+	overflow bool
+}
+
+func (w *etagWriter) WriteHeader(code int) {
+	if w.overflow {
+		return
+	}
+	if code > 0 {
+		w.status = code
+	}
+}
+
+func (w *etagWriter) WriteHeaderNow() {}
+
+func (w *etagWriter) Status() int { return w.status }
+
+func (w *etagWriter) Written() bool { return w.overflow || w.buf.Len() > 0 }
+
+func (w *etagWriter) Size() int {
+	if w.overflow {
+		return w.ResponseWriter.Size()
+	}
+	if w.buf.Len() == 0 {
+		return -1
+	}
+	return w.buf.Len()
+}
+
+func (w *etagWriter) Write(b []byte) (int, error) {
+	if w.overflow {
+		return w.ResponseWriter.Write(b)
+	}
+	if w.buf.Len()+len(b) > jsonETagMaxBuffer {
+		w.overflow = true
+		w.ResponseWriter.WriteHeader(w.status)
+		if w.buf.Len() > 0 {
+			if _, err := w.ResponseWriter.Write(w.buf.Bytes()); err != nil {
+				return 0, err
+			}
+			w.buf.Reset()
+		}
+		return w.ResponseWriter.Write(b)
+	}
+	return w.buf.Write(b)
+}
+
+func (w *etagWriter) WriteString(s string) (int, error) { return w.Write([]byte(s)) }

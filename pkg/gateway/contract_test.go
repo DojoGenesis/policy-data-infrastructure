@@ -372,7 +372,7 @@ func TestMalformedIDsAre400(t *testing.T) {
 			t.Errorf("%s: %d %s", path, w.Code, w.Body.String())
 		}
 	}
-	w := do(t, &mockStore{}, http.MethodGet, "/v1/analyses/11111111-2222-4333-8444-555555555555", "")
+	w := do(t, &mockStore{}, http.MethodGet, "/v1/analyses/00000000-0000-4000-8000-000000000000", "")
 	if w.Code != http.StatusNotFound || errorCode(t, w) != CodeNotFound {
 		t.Errorf("unknown analysis: %d %s", w.Code, w.Body.String())
 	}
@@ -503,8 +503,8 @@ func TestLISAProfileDescribesOneAnalysis(t *testing.T) {
 	if w.Code != http.StatusNotFound || errorCode(t, w) != CodeNotFound {
 		t.Fatalf("unknown analysis_id: %d %s", w.Code, w.Body.String())
 	}
-	// A county with no LISA data still returns an array, never null.
-	w = do(t, &mockStore{}, http.MethodGet, "/v1/geographies/55025/lisa-profile", "")
+	// A known county with no LISA data still returns an array, never null.
+	w = do(t, &mockStore{geographies: []geo.Geography{{GEOID: "55025", Level: geo.County}}}, http.MethodGet, "/v1/geographies/55025/lisa-profile", "")
 	if !strings.Contains(w.Body.String(), `"analyses_available":[]`) || !strings.Contains(w.Body.String(), `"clusters":[]`) {
 		t.Fatalf("empty profile must carry arrays: %s", w.Body.String())
 	}

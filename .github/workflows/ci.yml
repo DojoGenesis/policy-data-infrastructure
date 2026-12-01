@@ -6,6 +6,13 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Build & Test
@@ -26,3 +33,39 @@ jobs:
 
       - name: Test (short)
         run: go test ./... -short -timeout 120s
+
+  db-tests:
+    name: Database tests (PostGIS)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          # CI-only: a throwaway container that lives for this job.
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pdi_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PDI_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/pdi_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Test against the database (no -short)
+        run: |
+          set -o pipefail
+          go test -v ./pkg/store ./pkg/gateway ./cmd/pdi -count=1 -timeout 300s 2>&1 | tee t.log
+
+      - name: Fail if any database test was skipped
+        run: "! grep -q -- '--- SKIP' t.log"

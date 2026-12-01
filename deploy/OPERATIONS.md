@@ -8,14 +8,14 @@ Production is one Go binary under systemd on a single host, with a native Postgr
 
 | Thing | Where |
 |---|---|
-| Binary | `/usr/local/bin/pdi`, owned by `dojo:dojo` (the frontend is embedded in it, so a deploy is a rebuild) |
-| Service | `pdi.service` (`deploy/pdi.service`): runs as `User=pdi`. The file in this repository binds the loopback address (`pdi serve --host 127.0.0.1 --port 8340`), which is right behind Caddy on the same host; the unit installed on the production host today still runs `pdi serve --port 8340` (all interfaces) until the hardened file is installed |
-| Environment | `/etc/pdi/env`, mode 0640, read by systemd as root (`EnvironmentFile=/etc/pdi/env`). Holds the database URL and API keys. Not in git. |
-| Edge | Caddy 2.6.2, `/etc/caddy/Caddyfile` (`deploy/Caddyfile.example` is the template), proxying to `localhost:8340`; the `www` host redirects to the apex there |
+| Binary | `/usr/local/bin/pdi`, owned by the deploy account and executable by the service user (the frontend is embedded in it, so a deploy is a rebuild) |
+| Service | `pdi.service` (`deploy/pdi.service`): runs as `User=pdi` with `ExecStart=/usr/local/bin/pdi serve --port 8340`. The bind address comes from `PDI_HOST` (the unit sets `Environment=PDI_HOST=127.0.0.1` as a default, which is right behind Caddy on the same host, and a `PDI_HOST` line in the environment file overrides it), not from a flag, so an older binary that does not know `--host` can still be started under the same unit after a rollback |
+| Environment | `/etc/pdi/env`, mode 600 (root only), read by systemd as root (`EnvironmentFile=/etc/pdi/env`). Holds the database URL and API keys. Not in git. |
+| Edge | Caddy 2.6 or later, `/etc/caddy/Caddyfile` (`deploy/Caddyfile.example` is the template), proxying to `localhost:8340`; the `www` host redirects to the apex there |
 | Database | PostgreSQL 16 on the host itself (local socket or localhost), not a container |
 | Backups | `/var/backups/pdi/` (`deploy/backup-native.sh`, `pdi-backup.service`, `pdi-backup.timer`) |
 
-Settings the new build reads from `/etc/pdi/env` (names only; the values stay on the host): `PDI_ENV=production` makes the server refuse to start on the built-in local-development database string, and `PDI_HOST=127.0.0.1` binds it to loopback so it cannot be reached around Caddy (the default is `0.0.0.0`). Check both are present before the first start of a new build.
+Settings the new build reads from `/etc/pdi/env` (names only; the values stay on the host): `PDI_ENV=production` makes the server refuse to start on the built-in local-development database string, and `PDI_HOST=127.0.0.1` binds it to loopback so it cannot be reached around Caddy (the unit sets that default; the binary's own default is `0.0.0.0`, so do not set `PDI_HOST` to anything else in the file). `PDI_RUN_TOKEN` is the bearer token for `POST /analyses`: when it is set the route answers 401 without it, and when it is empty the route is open and only the run budget limits it, so set it on any server that should not accept runs from the public. Check `PDI_ENV` is present before the first start of a new build. Set a real database password in the file first.
 
 ## 1. Confirm what is running
 
@@ -26,13 +26,30 @@ curl -s https://policydatainfrastructure.com/health
 curl -s https://policydatainfrastructure.com/readyz
 ```
 
-A build that includes the version handler answers `{"status":"ok","version":"...","commit":"..."}`. Compare `commit` with the commit you meant to ship. **A deploy is confirmed only when `commit` matches.** On 2026-11-30 the live service answered `{"status":"ok"}` with no version, which means it was built before that handler existed: the last recorded production build is `v0.1.0-173-g3ddac10` (2026-09-30), and the main branch was already eight commits ahead of it.
+`/health` answers `{"status":"ok","version":"...","commit":"..."}`. Compare `commit` with the commit you meant to ship. **A deploy is confirmed only when `commit` matches.** Build from the branch that holds the commit you mean to ship (`git branch -a --contains <commit>` lists them), because a build from a branch that lacks it rolls production back.
 
 On the host, `pdi version` prints the version, commit and build date of the installed binary, and `systemctl status pdi` shows how long it has been up.
 
 After any deploy, run the smoke test from a checkout: `./smoke-test.sh https://policydatainfrastructure.com` (read-only requests).
 
 ## 2. Deploy
+
+`deploy/pdi-deploy.sh` is the supported lane. It is a set of stages, each its own subcommand, so every step is looked at before the next one runs. The `ship`, `swap` and `rollback` stages run `ssh`, `sudo pg_dump` and `systemctl` on the host: only the operator runs them, by hand, never CI and never an agent without the operator's go-ahead.
+
+| Stage | What it does |
+|---|---|
+| `build` | Refuses a dirty tree. Computes the version from the repository (`git describe --tags --always`, `git rev-parse --short HEAD`), exports `HEAD` with `git archive` into a temporary directory and builds the Linux binary and a native one from that export, so files git ignores never reach the build. Prints the SHA-256. |
+| `localtest` | Restores a dump into a scratch database in a local PostGIS container and starts the native build against it (`deploy/run-local-pdi.py`), then prints the migration ledger and a few counts. Needs `PDI_LOCAL_CONTAINER` and `PDI_LOCAL_DATABASE_URL`; the dump path is an argument. It stops only the server it started earlier (it keeps a pid file), never whatever holds the port. |
+| `ship` | Copies the Linux binary to the host as `/tmp/pdi-new` and compares checksums. Needs `PDI_DEPLOY_HOST` (your ssh alias); there is no default host. |
+| `swap` | On the host: refuses if the new binary is already the installed one (use `rollback`), takes a database dump and checks it can be read, keeps the current binary, stops the service, installs the new binary, starts it, and shows the startup log with connection strings filtered out. It exits non-zero if `/health` does not answer 200 within 45 seconds. |
+| `verify` | Reads `PDI_VERIFY_BASE` (default `https://policydatainfrastructure.com`), compares the `commit` that `/health` reports with `git rev-parse --short HEAD` and exits 1 on a mismatch, then runs `scripts/pdi-api-check.py --no-post` and a read-only chat-schema request (skipped on a 503). Read-only: GET requests only. |
+| `rollback` | Puts the previous binary back, runs `systemctl reset-failed pdi`, restarts, and waits up to 45 seconds (30 tries, 1.5 seconds apart) for `/health`. The database is left as it is. |
+
+Build from a clean checkout of the branch you mean to ship. After the lane, run the smoke test from a checkout (section 1).
+
+### Manual steps (the fallback)
+
+Use these when the lane cannot be used. They do the same things by hand.
 
 1. Build the Linux binary on a build machine with the version baked in:
    `GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-s -w -X github.com/DojoGenesis/policy-data-infrastructure/internal/version.Version=$(git describe --tags --always) -X github.com/DojoGenesis/policy-data-infrastructure/internal/version.Commit=$(git rev-parse --short HEAD) -X github.com/DojoGenesis/policy-data-infrastructure/internal/version.Date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" -o pdi-linux ./cmd/pdi`
@@ -49,18 +66,23 @@ After any deploy, run the smoke test from a checkout: `./smoke-test.sh https://p
    sudo sh -c 'set -a; . /etc/pdi/env; set +a; exec setpriv --reuid=pdi --regid=pdi --clear-groups /tmp/pdi-new migrate up'
    ```
    Only the program path and fixed words appear in the command, so the log holds no secrets. This step is allowed but not required. The server also applies pending migrations when it starts, recording them in a ledger table, so starting it on its own is safe. Do not write a deploy that depends on the server *not* migrating.
-6. `systemctl stop pdi` (it drains in-flight requests for up to 45 seconds), `install -o dojo -g dojo -m 755 /tmp/pdi-new /usr/local/bin/pdi`, `systemctl start pdi`.
+6. `systemctl stop pdi` (it drains in-flight requests for up to 45 seconds), `install -m 755 /tmp/pdi-new /usr/local/bin/pdi`, `systemctl start pdi`.
 7. Confirm with section 1. Watch `journalctl -u pdi -f` for the first minute.
+
+### Changing the unit file
+
+Rehearse a changed `pdi.service` beside the running service before installing it: start a second copy of the binary on a spare port with `PDI_WARM_CACHE=off`, because a second instance is also a worker on the analysis queue and would otherwise take jobs from the real one. Only then install the unit, `systemctl daemon-reload`, and restart.
 
 ## 3. Roll back
 
 The binary and the database roll back separately.
 
-**Binary.** Put the saved copy back and restart:
+**Binary.** `deploy/pdi-deploy.sh rollback` does this and waits for health. By hand, put the saved copy back and restart:
 
 ```bash
 systemctl stop pdi
-install -o dojo -g dojo -m 755 /usr/local/bin/pdi.bak-<timestamp> /usr/local/bin/pdi
+install -m 755 /usr/local/bin/pdi.bak-<timestamp> /usr/local/bin/pdi
+systemctl reset-failed pdi
 systemctl start pdi
 ```
 
@@ -98,9 +120,9 @@ journalctl -u pdi-backup.service -n 20 --no-pager
 ls -l /var/backups/pdi
 ```
 
-Install the hardened service file the same way (`deploy/pdi.service` to `/etc/systemd/system/pdi.service`, then `systemctl daemon-reload && systemctl restart pdi`) and confirm with section 1. Check it with `systemd-analyze security pdi` and `systemd-analyze verify /etc/systemd/system/pdi.service` on the host. The repository's files were written on a machine without systemd, so they have **not** been run through those two commands yet.
+Install the hardened service file the same way (`deploy/pdi.service` to `/etc/systemd/system/pdi.service`, then `systemctl daemon-reload && systemctl restart pdi`) and confirm with section 1. Check it with `systemd-analyze security pdi` and `systemd-analyze verify /etc/systemd/system/pdi.service` on the host. Run both commands on the host before relying on the unit file: the repository's files were written on a machine without systemd.
 
-**Offsite copy.** A dump on the same machine does not protect against losing the machine. Set `PDI_BACKUP_OFFSITE_CMD` (in a drop-in for `pdi-backup.service`) to a command that takes the dump path as its only argument, for example an `rclone copyto` to a bucket the operator owns, or `scp` to a second host. It is not enabled by default because it needs an account only the operator can create. Until it is set, treat the backup as incomplete.
+**Offsite copy.** A dump on the same machine does not protect against losing the machine. Set `PDI_BACKUP_OFFSITE_CMD` (in a drop-in for `pdi-backup.service`) to a command that takes the dump path as its only argument, for example an `rclone copyto` to a bucket the operator owns, or `scp` to a second host. It is not enabled by default because it needs an account only the operator can create. A backup with no offsite copy is incomplete.
 
 **Restore.** Always into a scratch database first:
 
@@ -120,10 +142,10 @@ Expect county 72 and tract 1,542 for the Wisconsin instance. To replace the live
 
 ## 7. Lock the origin to Cloudflare
 
-Before this was fixed, the server answered directly on its own address, skipping Cloudflare, and the per-visitor chat limit trusts the `CF-Connecting-IP` header that only Cloudflare should be sending. Do at least one of these (the first is in `deploy/Caddyfile.example`):
+Lock the origin so that only Cloudflare reaches it: the per-visitor chat limit trusts the `CF-Connecting-IP` header, which only Cloudflare should send. Do at least one of these (the first is in `deploy/Caddyfile.example`):
 
-1. **Caddy rule.** Install the Caddyfile from `deploy/Caddyfile.example`. It answers 403 to any connection not from a Cloudflare range and serves the site hostnames only (the apex and `api.`; `www.` gets a permanent redirect to the apex, as it does now). The file is written for Caddy 2.6.2 and sets no `trusted_proxies`, like the live config. Before replacing `/etc/caddy/Caddyfile`, compare it with the live file and keep anything the live one does that the example does not. Check:
-   `curl -s -o /dev/null -w '%{http_code}\n' --resolve policydatainfrastructure.com:443:<origin address> https://policydatainfrastructure.com/health` must print `403`, while the same URL through Cloudflare prints `200`.
+1. **Caddy rule.** Install the Caddyfile from `deploy/Caddyfile.example`. It answers 403 to any connection not from a Cloudflare range and serves the site hostnames only (the apex and `api.`; `www.` gets a permanent redirect to the apex). The file is written for Caddy 2.6 and sets no `trusted_proxies`. When the host's Caddy serves other sites, merge the `cloudflare_only` snippet and the PDI site blocks into the existing Caddyfile; never replace that file with the example. Check:
+   `curl -s -o /dev/null -w '%{http_code}\n' --resolve policydatainfrastructure.com:443:<origin address> https://policydatainfrastructure.com/health` must print `403`, while the same URL through Cloudflare prints `200`. After the Cloudflare-only rule is in place, a direct `--resolve` check answering 403 is by design, not a fault.
 2. **Firewall.** Allow ports 80 and 443 from Cloudflare's ranges only. If you do, automatic certificates need the DNS challenge, or a Cloudflare Origin CA certificate, because Let's Encrypt can no longer reach the origin.
 3. **Cloudflare Tunnel or Authenticated Origin Pulls.** Stronger than address ranges: a tunnel needs no open port at all; authenticated pulls make Caddy require Cloudflare's client certificate.
 
@@ -140,15 +162,15 @@ If the count or the ranges differ, update the `remote_ip` line in the Caddyfile 
 1. **Files that git ignores never reach a clean build.** The map's two boundary files, `cmd/pdi/frontend/tracts.geojson` and `counties.geojson`, were ignored by a `*.geojson` rule and were never committed. They sat on one machine, were embedded into the binary built there, and every other build (or a fresh clone) served a blank map. The ignore file now makes an exception for exactly those two paths, and `cmd/pdi/frontend_assets_test.go` fails when any `/static/...` file the pages refer to is missing from the embedded frontend. If you add a frontend asset, check `git status` shows it, and run `go test ./cmd/pdi/ -run TestFrontendStaticReferencesExist`.
 2. **A deploy does not refresh the evidence-card table unless seeding is content-aware.** The cards come from the embedded `evidence_cards.json`. Before this change a deploy replaced the file inside the binary but left the old rows in the database, so the site kept showing old wording. Seeding now replaces the whole table with the embedded file's contents whenever the file's hash differs from the hash recorded at the last seed. After a deploy that changed `evidence_cards.json`, confirm: `curl -s 'https://policydatainfrastructure.com/v1/policy/evidence-cards?limit=1'` and compare a card's `key_finding` with the file.
 
-## 9. Pending operator review: stored analyses from April 2026
+## 9. Stored analyses and old vintage labels
 
-Some stored analyses (composites and a correlation matrix computed on 2026-04-16, before the tract reload) carry old vintage labels (2019 or 2022) and are still listed by the API and on the briefs page. They should be re-run or retired. The operator decides which; the SQL for it is in the store-core report for this fix set and is not repeated here. Until then, treat those entries as out of date and do not cite them. Stored LISA cluster labels written before the 2026-11-30 fix are recomputed from their stored quadrant code by a database migration, not by re-running analyses.
+After any data reload, list the stored analyses (`GET /v1/policy/analyses`) and read each one's vintage label. Re-run or retire any that carry an old label; the operator decides which. Do not cite an out-of-date entry. Stored LISA cluster labels written before the 2026-11-30 fix are recomputed from their stored quadrant code by a database migration, not by re-running analyses.
 
 ## 10. Secrets and passwords
 
 - This repository does not hold secrets and must not. `/etc/pdi/env` holds the production ones.
-- **Rotate the production database password.** An earlier version of the project documentation described a development login for the production database. Change the production role's password, update `/etc/pdi/env`, `systemctl restart pdi`, and confirm with section 1. Do it even if you believe the old value was never the real one.
-- The old values remain in git history. Rewriting history is a separate decision for the owner; rotating makes the old values useless either way.
+- **Database password.** Give the production role its own strong password, kept only in `/etc/pdi/env` (mode 600). `PDI_ENV=production` makes the server refuse the built-in development connection string. To rotate it: change the role's password, update `/etc/pdi/env`, `systemctl restart pdi`, and confirm with section 1. Rotate whenever a value may have been exposed.
+- A value that was ever committed stays in git history. Rewriting history is a separate decision for the owner; rotating makes an old value useless either way.
 - `docker-compose.yml` refuses to start without `PDI_DB_PASSWORD`, and publishes the database on 127.0.0.1 only.
 
 ## 11. Things this repository cannot do for you

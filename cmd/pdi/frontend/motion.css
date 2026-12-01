@@ -1,6 +1,9 @@
 /* @spine-kit motion/motion.css · v1
    Canonical source: spine/kits/motion/motion.css
-   Paste-verbatim. Fix the spine, then re-vendor — do not edit this copy in place. */
+   Paste-verbatim. Fix the spine, then re-vendor — do not edit this copy in place.
+   This copy carries two additions the kit does not have yet, both under the
+   "first-block entrance" heading below: the .reveal-now entrance (pdi-enter) and
+   the Spanish first-paint hold (pdi-lang-wait). Carry them over when re-vendoring. */
 
 /* ═══════════════════════════════════════════════════════════════════
  * TPMotion CSS — the half of the kit that JS reads and gates against.
@@ -50,6 +53,34 @@ html.js:not(.no-motion) .reveal {
 html.js:not(.no-motion) .reveal.in {
   opacity: 1;
   transform: none;
+}
+
+/* ── first-block entrance (CSS only) ──────────────────────────────
+   .reveal-now replaces .reveal on the one block that is above the fold
+   on load. It needs no script: the animation starts at first paint, and
+   with JS off, with reduced motion, or with motion off the block is just
+   static and fully visible. */
+@keyframes pdi-enter {
+  from { opacity: 0.01; transform: translateY(var(--motion-reveal-distance)); }
+  to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.no-motion) .reveal-now {
+    animation: pdi-enter var(--motion-dur) var(--motion-ease) both;
+  }
+}
+/* Spanish pages: the page text is swapped from English to Spanish by
+   lang-toggle.js, which adds html.lang-ready right after that first swap.
+   Until then the block stays hidden (visibility, which the entrance
+   animation does not touch), so it never paints in English first. Failsafe
+   with no script: the pdi-lang-wait animation shows it after 3 s. Once
+   lang-ready is set this rule stops matching and the entrance above runs. */
+@keyframes pdi-lang-wait {
+  to { visibility: visible; }
+}
+html[lang="es"]:not(.lang-ready) .reveal-now {
+  visibility: hidden;
+  animation: pdi-lang-wait 0s linear 3s forwards;
 }
 
 /* ── governor classes ─────────────────────────────────────────────

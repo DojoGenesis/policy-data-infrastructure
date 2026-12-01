@@ -3,7 +3,10 @@ package gateway
 import (
 	"bytes"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
+	"encoding/xml"
 	"fmt"
 	"html"
 	"io"
@@ -12,7 +15,9 @@ import (
 	"net/http"
 	"path"
 	"sort"
+	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -72,6 +77,19 @@ type SiteOptions struct {
 	// (the build time). Leave zero when the build time is unknown: a made-up
 	// date is worse than none, and the ETag is enough to revalidate.
 	LastModified time.Time
+
+	// Counties maps an exact 5-digit county GEOID to its name and
+	// population, read once at startup. When non-nil, /county?geoid=G and
+	// /es/county?geoid=G for a G in the map get a head written for that
+	// county (seams S8, S15), and /sitemap.xml is generated with every
+	// county page. Nil keeps the generic county head and the static sitemap.
+	Counties map[string]CountyInfo
+}
+
+// CountyInfo is what the county head needs about one county.
+type CountyInfo struct {
+	Name       string // the API name, e.g. "Dane County"
+	Population int64  // 0 = unknown
 }
 
 // servedFile is one precomputed response body.
@@ -81,16 +99,19 @@ type servedFile struct {
 	etag  string
 	ctype string
 	cache string
+	csp   string // per-page Content-Security-Policy; "" keeps the fallback
 }
 
 // site holds everything RegisterSite computed at startup.
 type site struct {
-	fsys     fs.FS
-	opts     SiteOptions
-	pagesEN  map[string]*servedFile // route -> page
-	pagesES  map[string]*servedFile
-	static   map[string]*servedFile // fsys path -> file
-	notFound map[bool]*servedFile   // spanish? -> 404 page (nil when no 404.html)
+	fsys       fs.FS
+	opts       SiteOptions
+	pagesEN    map[string]*servedFile // route -> page
+	pagesES    map[string]*servedFile
+	static     map[string]*servedFile // fsys path -> file
+	pagesENRaw map[string][]byte      // route -> the page file as read
+	notFound   map[bool]*servedFile   // spanish? -> 404 page (nil when no 404.html)
+	counties   sync.Map               // "G|en" or "G|es" -> *servedFile, built on first use
 }
 
 func strongETag(b []byte) string {
@@ -146,19 +167,126 @@ func contentTypeFor(name string) string {
 }
 
 func pageFile(body []byte) *servedFile {
-	return &servedFile{body: body, etag: strongETag(body), ctype: "text/html; charset=utf-8", cache: "no-cache"}
+	return &servedFile{body: body, etag: strongETag(body), ctype: "text/html; charset=utf-8", cache: "no-cache", csp: PageCSP(body)}
+}
+
+// ── Per-page Content-Security-Policy (wave 2, seam S9) ──────────────────────
+
+// PageCSP computes a page's policy from its own bytes: script-src allows
+// 'self', the sha256 of every inline script that runs, Cloudflare's beacon
+// host and, only when some element carries an x-data attribute (Alpine.js
+// evaluates attribute expressions), 'unsafe-eval'. The page is read with a
+// tokenizer, the way a browser parses it: comments are skipped (a comment
+// whose text contains "<script>" is not a script), and each script
+// element's raw text is hashed as written, with CRLF and lone CR turned
+// into LF, as the CSP spec does before hashing. Scripts with a src are
+// covered by 'self'; data blocks (application/ld+json and any other
+// non-JavaScript type) never run and are not hashed. The other directives
+// are those of ContentSecurityPolicy.
+func PageCSP(page []byte) string {
+	hashes, alpine := inlineScriptHashes(page)
+	var b strings.Builder
+	b.WriteString("default-src 'self'; script-src 'self'")
+	for _, h := range hashes {
+		b.WriteString(" '")
+		b.WriteString(h)
+		b.WriteByte('\'')
+	}
+	if alpine {
+		b.WriteString(" 'unsafe-eval'")
+	}
+	b.WriteString(" https://static.cloudflareinsights.com; ")
+	b.WriteString(cspOtherDirectives)
+	return b.String()
+}
+
+// runnableScriptType reports whether a <script type=...> value is executed
+// by the browser as classic or module JavaScript.
+func runnableScriptType(t string) bool {
+	switch strings.ToLower(strings.TrimSpace(t)) {
+	case "", "module",
+		"text/javascript", "application/javascript", "application/ecmascript",
+		"application/x-ecmascript", "application/x-javascript", "text/ecmascript",
+		"text/javascript1.0", "text/javascript1.1", "text/javascript1.2",
+		"text/javascript1.3", "text/javascript1.4", "text/javascript1.5",
+		"text/jscript", "text/livescript", "text/x-ecmascript", "text/x-javascript":
+		return true
+	}
+	return false
+}
+
+// inlineScriptHashes returns the sorted, de-duplicated "sha256-..." sources
+// for the inline scripts of page, and whether any start tag has x-data.
+func inlineScriptHashes(page []byte) ([]string, bool) {
+	z := xhtml.NewTokenizer(bytes.NewReader(page))
+	seen := map[string]bool{}
+	var hashes []string
+	alpine := false
+	add := func(text []byte) {
+		norm := strings.ReplaceAll(string(text), "\r\n", "\n")
+		norm = strings.ReplaceAll(norm, "\r", "\n")
+		sum := sha256.Sum256([]byte(norm))
+		h := "sha256-" + base64.StdEncoding.EncodeToString(sum[:])
+		if !seen[h] {
+			seen[h] = true
+			hashes = append(hashes, h)
+		}
+	}
+	inScript := false // inside a script element that runs and has no src
+	var text []byte
+	for {
+		tt := z.Next()
+		switch tt {
+		case xhtml.ErrorToken:
+			if inScript { // unterminated script at end of file
+				add(text)
+			}
+			sort.Strings(hashes)
+			return hashes, alpine
+		case xhtml.StartTagToken, xhtml.SelfClosingTagToken:
+			tok := z.Token()
+			for _, a := range tok.Attr {
+				if strings.EqualFold(a.Key, "x-data") {
+					alpine = true
+				}
+			}
+			if tok.Data == "script" {
+				hasSrc := false
+				for _, a := range tok.Attr {
+					if strings.EqualFold(a.Key, "src") {
+						hasSrc = true
+					}
+				}
+				inScript = !hasSrc && runnableScriptType(attr(tok, "type"))
+				text = text[:0]
+			}
+		case xhtml.TextToken:
+			if inScript {
+				// Raw bytes, not the unescaped text: script data is never
+				// entity-decoded by a browser.
+				text = append(text, z.Raw()...)
+			}
+		case xhtml.EndTagToken:
+			name, _ := z.TagName()
+			if string(name) == "script" && inScript {
+				add(text)
+				inScript = false
+			}
+		}
+	}
 }
 
 // RegisterSite mounts pages, /es pages, redirects, root files, /static and
 // the 404 handler on r. It returns an error only if fsys cannot be walked.
 func RegisterSite(r *gin.Engine, fsys fs.FS, opts SiteOptions) error {
 	s := &site{
-		fsys:     fsys,
-		opts:     opts,
-		pagesEN:  map[string]*servedFile{},
-		pagesES:  map[string]*servedFile{},
-		static:   map[string]*servedFile{},
-		notFound: map[bool]*servedFile{},
+		fsys:       fsys,
+		opts:       opts,
+		pagesEN:    map[string]*servedFile{},
+		pagesES:    map[string]*servedFile{},
+		pagesENRaw: map[string][]byte{},
+		static:     map[string]*servedFile{},
+		notFound:   map[bool]*servedFile{},
 	}
 
 	for _, p := range SitePages {
@@ -166,6 +294,7 @@ func RegisterSite(r *gin.Engine, fsys fs.FS, opts SiteOptions) error {
 		if err != nil {
 			continue // file not created yet; skip the route
 		}
+		s.pagesENRaw[p.Route] = b
 		s.pagesEN[p.Route] = pageFile(b)
 		s.pagesES[p.Route] = pageFile(SpanishHead(b, p.Route))
 	}
@@ -209,6 +338,10 @@ func RegisterSite(r *gin.Engine, fsys fs.FS, opts SiteOptions) error {
 	// English pages.
 	for route, f := range s.pagesEN {
 		f := f
+		if route == "county" {
+			GetHead(r, "/county", func(c *gin.Context) { s.serveCounty(c, false, f) })
+			continue
+		}
 		GetHead(r, "/"+route, func(c *gin.Context) { s.serveBytes(c, f) })
 	}
 	for from, to := range siteRedirects {
@@ -227,6 +360,10 @@ func RegisterSite(r *gin.Engine, fsys fs.FS, opts SiteOptions) error {
 			return
 		}
 		if f, ok := s.pagesES[route]; ok {
+			if route == "county" {
+				s.serveCounty(c, true, f)
+				return
+			}
 			s.serveBytes(c, f)
 			return
 		}
@@ -235,8 +372,19 @@ func RegisterSite(r *gin.Engine, fsys fs.FS, opts SiteOptions) error {
 	GetHead(r, "/es", es)
 	GetHead(r, "/es/*page", es)
 
-	// Root files.
+	// Root files. With a county table the sitemap is generated (it lists
+	// every county page); without one the static file is served as before.
+	genSitemap := len(opts.Counties) > 0
+	if genSitemap {
+		f := &servedFile{ctype: "application/xml; charset=utf-8", cache: "no-cache"}
+		f.body = s.sitemap()
+		f.etag = strongETag(f.body)
+		GetHead(r, "/sitemap.xml", func(c *gin.Context) { s.serveBytes(c, f) })
+	}
 	for _, name := range rootFiles {
+		if name == "sitemap.xml" && genSitemap {
+			continue
+		}
 		if f, ok := s.static[name]; ok {
 			f := f
 			GetHead(r, "/"+name, func(c *gin.Context) { s.serveStatic(c, f) })
@@ -266,6 +414,86 @@ func RegisterSite(r *gin.Engine, fsys fs.FS, opts SiteOptions) error {
 	return nil
 }
 
+// serveCounty serves the county page. When ?geoid= names a county in
+// opts.Counties (whatever other parameters come with it) the page gets that
+// county's head, built once per (county, language) and cached; any other
+// request gets base, today's generic page, unchanged.
+func (s *site) serveCounty(c *gin.Context, spanish bool, base *servedFile) {
+	geoid := c.Query("geoid")
+	info, ok := s.opts.Counties[geoid]
+	if !ok || s.opts.Counties == nil {
+		s.serveBytes(c, base)
+		return
+	}
+	key := geoid + "|en"
+	if spanish {
+		key = geoid + "|es"
+	}
+	if v, ok := s.counties.Load(key); ok {
+		s.serveBytes(c, v.(*servedFile))
+		return
+	}
+	src := s.pagesENRaw["county"]
+	if spanish {
+		src = SpanishHead(src, "county")
+	}
+	body := CountyHead(src, geoid, info, spanish)
+	f := &servedFile{body: body, etag: strongETag(body), ctype: base.ctype, cache: "no-cache", csp: base.csp}
+	v, _ := s.counties.LoadOrStore(key, f)
+	s.serveBytes(c, v.(*servedFile))
+}
+
+// sitemap writes /sitemap.xml: every page route that is served, in its
+// English and Spanish form, then /county?geoid=G and /es/county?geoid=G for
+// every county in the table (sorted), each with the en, es and x-default
+// alternates and, when the build time is known, its date as lastmod.
+func (s *site) sitemap() []byte {
+	var b bytes.Buffer
+	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n")
+	b.WriteString(`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">` + "\n")
+	lastmod := ""
+	if !s.opts.LastModified.IsZero() {
+		lastmod = s.opts.LastModified.UTC().Format("2006-01-02")
+	}
+	esc := func(v string) string {
+		var e bytes.Buffer
+		_ = xml.EscapeText(&e, []byte(v))
+		return e.String()
+	}
+	entry := func(loc, en, es string) {
+		b.WriteString("  <url>\n    <loc>" + esc(loc) + "</loc>\n")
+		b.WriteString(`    <xhtml:link rel="alternate" hreflang="en" href="` + esc(en) + `"/>` + "\n")
+		b.WriteString(`    <xhtml:link rel="alternate" hreflang="es" href="` + esc(es) + `"/>` + "\n")
+		b.WriteString(`    <xhtml:link rel="alternate" hreflang="x-default" href="` + esc(en) + `"/>` + "\n")
+		if lastmod != "" {
+			b.WriteString("    <lastmod>" + lastmod + "</lastmod>\n")
+		}
+		b.WriteString("  </url>\n")
+	}
+	for _, p := range SitePages {
+		if _, ok := s.pagesEN[p.Route]; !ok {
+			continue
+		}
+		en, es := SiteOrigin+"/"+p.Route, SiteOrigin+"/es/"+p.Route
+		entry(en, en, es)
+		entry(es, en, es)
+	}
+	if _, ok := s.pagesEN["county"]; ok {
+		geoids := make([]string, 0, len(s.opts.Counties))
+		for g := range s.opts.Counties {
+			geoids = append(geoids, g)
+		}
+		sort.Strings(geoids)
+		for _, g := range geoids {
+			en, es := SiteOrigin+"/county?geoid="+g, SiteOrigin+"/es/county?geoid="+g
+			entry(en, en, es)
+			entry(es, en, es)
+		}
+	}
+	b.WriteString("</urlset>\n")
+	return b.Bytes()
+}
+
 // redirectKeepQuery sends a 301 to target, keeping the query string.
 func redirectKeepQuery(c *gin.Context, target string) {
 	if q := c.Request.URL.RawQuery; q != "" {
@@ -281,6 +509,9 @@ func (s *site) serveBytes(c *gin.Context, f *servedFile) {
 	h.Set("Content-Type", f.ctype)
 	h.Set("Cache-Control", f.cache)
 	h.Set("ETag", f.etag)
+	if f.csp != "" {
+		h.Set("Content-Security-Policy", f.csp)
+	}
 	http.ServeContent(c.Writer, c.Request, "", time.Time{}, bytes.NewReader(f.body))
 }
 
@@ -332,6 +563,9 @@ func (s *site) serveNotFound(c *gin.Context) {
 		return
 	}
 	c.Header("Cache-Control", "no-cache")
+	if f.csp != "" {
+		c.Header("Content-Security-Policy", f.csp)
+	}
 	c.Data(http.StatusNotFound, f.ctype, f.body)
 	c.Abort()
 }
@@ -466,6 +700,196 @@ loop:
 	sort.Slice(edits, func(i, j int) bool { return edits[i].start < edits[j].start })
 	var out bytes.Buffer
 	out.Grow(len(page) + 256)
+	prev := 0
+	for _, e := range edits {
+		if e.start < prev {
+			continue
+		}
+		out.Write(page[prev:e.start])
+		out.WriteString(e.repl)
+		prev = e.end
+	}
+	out.Write(page[prev:])
+	return out.Bytes()
+}
+
+// ── County head (wave 2, seams S8 and S15) ──────────────────────────────────
+
+// countyTitles returns the English and Spanish title and description for a
+// county (seam S8).
+func countyTitles(info CountyInfo) (titleEN, titleES, descEN, descES string) {
+	n := info.Name
+	b := strings.TrimSuffix(n, " County")
+	titleEN = n + ", Wisconsin | PDI"
+	titleES = "Condado de " + b + ", Wisconsin | PDI"
+	descEN = "Poverty, income, housing cost burden, health and food access measures for " + n +
+		", Wisconsin, each with its rank among Wisconsin's 72 counties."
+	descES = "Medidas de pobreza, ingreso, carga del costo de vivienda, salud y acceso a alimentos del condado de " + b +
+		", Wisconsin, cada una con su puesto entre los 72 condados de Wisconsin."
+	if info.Population > 0 {
+		p := groupThousands(info.Population)
+		descEN += " Population " + p + "."
+		descES += " Población: " + p + "."
+	}
+	return
+}
+
+// groupThousands writes n with a comma between groups of three digits
+// (572674 -> "572,674"), the convention both languages use on PDI.
+func groupThousands(n int64) string {
+	neg := n < 0
+	if neg {
+		n = -n
+	}
+	d := strconv.FormatInt(n, 10)
+	var b strings.Builder
+	for i, ch := range d {
+		if i > 0 && (len(d)-i)%3 == 0 {
+			b.WriteByte(',')
+		}
+		b.WriteRune(ch)
+	}
+	if neg {
+		return "-" + b.String()
+	}
+	return b.String()
+}
+
+// countyLD is the JSON-LD block for a county page. Field order is the
+// order written.
+type countyLD struct {
+	Context   string   `json:"@context"`
+	Type      string   `json:"@type"`
+	Name      string   `json:"name"`
+	ID        string   `json:"identifier"`
+	URL       string   `json:"url"`
+	Contained ldPlaceT `json:"containedInPlace"`
+}
+
+type ldPlaceT struct {
+	Type string `json:"@type"`
+	Name string `json:"name"`
+}
+
+// CountyHead returns page (the county page, already given its Spanish head
+// when spanish) with the head written for county geoid: the title,
+// og:title and twitter:title; the description, og:description and
+// twitter:description; pdi:title-es and pdi:description-es (in both
+// languages, since lang-toggle.js reads them); the canonical link and
+// og:url carrying only ?geoid=G; the en, es and x-default hreflang links;
+// and one JSON-LD AdministrativeArea block before </head>. Like SpanishHead
+// it reads the head with a tokenizer and splices only the tags it changes.
+func CountyHead(page []byte, geoid string, info CountyInfo, spanish bool) []byte {
+	titleEN, titleES, descEN, descES := countyTitles(info)
+	title, desc := titleEN, descEN
+	if spanish {
+		title, desc = titleES, descES
+	}
+	enURL := SiteOrigin + "/county?geoid=" + geoid
+	esURL := SiteOrigin + "/es/county?geoid=" + geoid
+	canonical := enURL
+	if spanish {
+		canonical = esURL
+	}
+
+	z := xhtml.NewTokenizer(bytes.NewReader(page))
+	offset := 0
+	var (
+		edits        []span
+		inTitle      bool
+		titleOpenEnd = -1
+		titleDone    bool
+		headClose    = -1
+	)
+loop:
+	for {
+		tt := z.Next()
+		raw := z.Raw()
+		start := offset
+		offset += len(raw)
+		switch tt {
+		case xhtml.ErrorToken:
+			break loop
+		case xhtml.StartTagToken, xhtml.SelfClosingTagToken:
+			tok := z.Token()
+			switch tok.Data {
+			case "title":
+				if tt == xhtml.StartTagToken {
+					inTitle, titleOpenEnd = true, offset
+				}
+			case "meta":
+				name := strings.ToLower(attr(tok, "name"))
+				prop := strings.ToLower(attr(tok, "property"))
+				val, ok := "", true
+				switch {
+				case prop == "og:title" || name == "twitter:title":
+					val = title
+				case name == "description" || prop == "og:description" || name == "twitter:description":
+					val = desc
+				case name == "pdi:title-es":
+					val = titleES
+				case name == "pdi:description-es":
+					val = descES
+				case prop == "og:url":
+					val = canonical
+				default:
+					ok = false
+				}
+				if ok {
+					edits = append(edits, span{start, offset, renderTag(setAttr(tok, "content", val))})
+				}
+			case "link":
+				rel := attr(tok, "rel")
+				switch {
+				case relHas(rel, "canonical"):
+					edits = append(edits, span{start, offset, renderTag(setAttr(tok, "href", canonical))})
+				case relHas(rel, "alternate"):
+					href := ""
+					switch strings.ToLower(attr(tok, "hreflang")) {
+					case "en", "x-default":
+						href = enURL
+					case "es":
+						href = esURL
+					}
+					if href != "" {
+						edits = append(edits, span{start, offset, renderTag(setAttr(tok, "href", href))})
+					}
+				}
+			case "body":
+				break loop
+			}
+		case xhtml.TextToken:
+			if inTitle && !titleDone {
+				edits = append(edits, span{start, offset, html.EscapeString(title)})
+				titleDone = true
+			}
+		case xhtml.EndTagToken:
+			name, _ := z.TagName()
+			switch string(name) {
+			case "title":
+				if inTitle && !titleDone && titleOpenEnd >= 0 {
+					edits = append(edits, span{titleOpenEnd, titleOpenEnd, html.EscapeString(title)})
+					titleDone = true
+				}
+				inTitle = false
+			case "head":
+				headClose = start
+				break loop
+			}
+		}
+	}
+
+	ld, err := json.Marshal(countyLD{
+		Context: "https://schema.org", Type: "AdministrativeArea", Name: info.Name, ID: geoid, URL: canonical,
+		Contained: ldPlaceT{Type: "State", Name: "Wisconsin"},
+	})
+	if err == nil && headClose >= 0 {
+		edits = append(edits, span{headClose, headClose, `<script type="application/ld+json">` + string(ld) + "</script>\n"})
+	}
+
+	sort.SliceStable(edits, func(i, j int) bool { return edits[i].start < edits[j].start })
+	var out bytes.Buffer
+	out.Grow(len(page) + 1024)
 	prev := 0
 	for _, e := range edits {
 		if e.start < prev {

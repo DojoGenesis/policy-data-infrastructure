@@ -5,7 +5,8 @@
 <script>(function(d){var r=d.documentElement;r.classList.add('js');
 try{var t=localStorage.getItem('tp-theme');if(t==='light'||t==='dark'){r.setAttribute('data-theme',t);}}catch(e){}
 if(d.hidden){r.classList.add('motion-failed');}
-window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed');},2000);})(document);</script>
+window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed');},2000);
+window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.add('nav-failed');}});})(document);</script>
 <style>html.motion-failed .reveal,html.motion-failed .reveal.in{opacity:1!important;transform:none!important;transition:none!important}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Policy Data Infrastructure — free data on every Wisconsin county and census tract</title>
@@ -121,6 +122,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
      alpine.min.js can boot. -->
 <script src="/static/lang-toggle.js"></script>
 <script defer src="/static/nav.js"></script>
+<script defer src="/static/lib/var-labels.js"></script>
 <script defer src="/static/alpine.min.js"></script>
 
 <style>
@@ -516,7 +518,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   /* ── County grid ──────────────────────────────────────────────── */
   .county-grid {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: clamp(10px, 1.5vw, 16px);
   }
 
@@ -547,9 +549,10 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     font-size: 0.9rem;
     font-weight: 600;
     color: var(--text);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    /* Wraps instead of truncating: a Spanish name ("Condado de Milwaukee") is
+       longer than the English one, and a nowrap name widened the 1fr tracks
+       until the page scrolled sideways at 1280px. */
+    overflow-wrap: break-word;
   }
 
   .county-card-geoid {
@@ -686,15 +689,38 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     }
   }
 
+  /* Four- and six-column grid, English: slimmer side padding and type, so the
+     longest name ("Trempealeau County") stays on one line at 1101px and up and
+     the rows stay even. Spanish names wrap at any of these sizes anyway, and
+     wrap evenly, so the Spanish page keeps the larger type. */
+  @media (min-width: 701px) {
+    html:not([lang="es"]) .county-card {
+      padding-left: 10px;
+      padding-right: 10px;
+    }
+    html:not([lang="es"]) .county-card-name {
+      font-size: 0.84rem;
+    }
+  }
+
+  /* Six columns, Spanish: "270.9 mil pob." is wider than "270.9K pob.", so the
+     figure grows to full size a little later (1200px instead of 1100px) and
+     stays on one line in the narrowest six-column cards. */
+  @media (min-width: 1101px) {
+    html[lang="es"] .county-card-pop-val {
+      font-size: clamp(1.1rem, 1.8vw, 1.35rem);
+    }
+  }
+
   @media (max-width: 1100px) {
     .county-grid {
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
 
   @media (max-width: 700px) {
     .county-grid {
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .stats-bar-sep {
@@ -709,8 +735,15 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   }
 
   @media (max-width: 420px) {
+    /* Two columns, not one: a 1fr track keeps the cards' 160px min-content width
+       and scrolls the page sideways at 320px, and one column made the list 12,000px tall. */
     .county-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .county-card-name {
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
     }
   }
 
@@ -771,7 +804,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
   <!-- ── Return-visit banner (ADR-012 I6) ─────────────────────── -->
   <div x-show="showReturnBanner" x-cloak class="return-banner">
-    <span>👋 <span data-en="Welcome back. You last looked at " data-es="Bienvenido de nuevo. La última vez viste ">Welcome back. You last looked at </span><strong x-text="returnCounty.name"></strong>.</span>
+    <span>👋 <span data-en="Welcome back. You last looked at " data-es="Bienvenido de nuevo. La última vez viste el ">Welcome back. You last looked at </span><strong x-text="cname(returnCounty.name, 'inline')"></strong>.</span>
     <a :href="'/county?geoid=' + returnCounty.geoid" class="btn btn-ghost" style="font-size:0.8rem;" data-en="Open county page →" data-es="Abrir la página del condado →">Open county page →</a>
     <button class="banner-dismiss" @click="showReturnBanner = false" aria-label="Dismiss" data-en-aria-label="Dismiss" data-es-aria-label="Descartar" title="Dismiss" data-en-title="Dismiss" data-es-title="Descartar">&times;</button>
   </div>
@@ -782,7 +815,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
        lands. The search box shares its text with the county grid below
        (countySearch), and a single remaining match opens that county on
        Enter. -->
-  <section class="hero-glow reveal">
+  <section class="hero-glow reveal-now">
     <span class="section-tag" data-en="FREE · OPEN SOURCE · WISCONSIN" data-es="GRATIS · CÓDIGO ABIERTO · WISCONSIN">FREE &middot; OPEN SOURCE &middot; WISCONSIN</span>
     <h1 class="hero-statement"><em data-en="Free, sourced data" data-es="Datos gratuitos y con fuentes">Free, sourced data</em><span data-en=" on every Wisconsin county and census tract" data-es=" de cada condado y sección censal de Wisconsin"> on every Wisconsin county and census tract</span></h1>
     <p class="hero-lede" data-en="Poverty, income, health coverage, housing and more. Every figure comes from a public source, and we say which one and which year." data-es="Pobreza, ingresos, cobertura médica, vivienda y más. Cada cifra viene de una fuente pública, y te decimos cuál y de qué año.">Poverty, income, health coverage, housing and more. Every figure comes from a public source, and we say which one and which year.</p>
@@ -921,7 +954,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
       <div class="card card-raised featured-card reveal" style="--d:0" x-show="featuredCounty" x-cloak>
         <div class="featured-card-inner">
           <div class="featured-card-left">
-            <div class="featured-name" x-text="featuredCounty?.name || ''"></div>
+            <div class="featured-name" x-text="cname(featuredCounty?.name)"></div>
             <div class="featured-geoid" x-text="featuredCounty?.geoid || ''"></div>
             <p class="featured-story" x-text="featuredText('story')"></p>
             <p class="featured-sources" x-show="featuredCounty?.sources" x-text="featuredText('sources')"></p>
@@ -931,10 +964,10 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                 <div class="featured-stat-label" data-en="Population" data-es="Población">Population</div>
               </div>
               <!-- Was "Census Tracts", a hardcoded per-county count with no live
-                   source: the API ignores parent/county filters on tract queries
-                   (?level=tract&parent_geoid= returns 0, &parent= and &county_fips=
-                   both return all 1,542), so deriving it would mean pulling ~230KB
-                   onto the landing page for one number. Replaced with poverty rate,
+                   source. Tract queries can be filtered by county
+                   (?level=tract&parent_geoid=<5-digit county> or
+                   &county_fips=<3 digits>), but deriving the count would still mean
+                   an extra tract payload on the landing page for one number. Replaced with poverty rate,
                    which the featured county's own indicators call already returns at
                    no extra cost and which is far more decision-relevant here. -->
               <div>
@@ -949,7 +982,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
           </div>
           <div class="featured-card-right">
             <div class="featured-cta">
-              <a :href="featuredCounty ? '/county?geoid=' + featuredCounty.geoid : '#counties'" class="btn btn-primary"><span data-en="Explore " data-es="Explorar ">Explore </span><span x-text="featuredCounty?.name || ''"></span> →</a>
+              <a :href="featuredCounty ? '/county?geoid=' + featuredCounty.geoid : '#counties'" class="btn btn-primary"><span data-en="Explore " data-es="Explorar el ">Explore </span><span x-text="cname(featuredCounty?.name, 'inline')"></span> →</a>
             </div>
           </div>
         </div>
@@ -1155,7 +1188,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
               :tabindex="i === gridActive ? 0 : -1"
               :data-index="i"
             >
-              <div class="county-card-name" x-text="c.name"></div>
+              <div class="county-card-name" x-text="cname(c.name)"></div>
               <div class="county-card-geoid" x-text="c.geoid"></div>
               <div class="county-card-pop">
                 <span class="county-card-pop-val" x-text="fmtPop(c.population)"></span>
@@ -1173,6 +1206,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         class="state-empty"
       >
         <p><span data-en="No counties match " data-es="Ningún condado coincide con ">No counties match </span>&ldquo;<span x-text="countySearch"></span>&rdquo;</p>
+        <p><span data-en="Try part of the name, or " data-es="Escribe parte del nombre o ">Try part of the name, or </span><a href="#counties" @click="countySearch = ''" data-en="browse all 72 counties" data-es="mira los 72 condados">browse all 72 counties</a>.</p>
       </div>
     </div>
   </section>
@@ -1308,6 +1342,7 @@ function countyExplorer() {
     countiesLoading: false,
     countiesError: '',
     countySearch: '',
+    lang: (location.pathname === '/es' || location.pathname.indexOf('/es/') === 0) ? 'es' : 'en',
     /* Roving tabindex for the grid: the one card that is a tab stop. */
     gridActive: 0,
 
@@ -1328,10 +1363,31 @@ function countyExplorer() {
     get filteredCounties() {
       const raw = (this.countySearch || '').trim().toLowerCase();
       if (!raw) return this.allCounties;
-      const q = raw.replace(/\s+county$/, '');
+      const nq = this.normCounty(raw);
+      /* Only the generic word ("county", "condado de"): show every county. */
+      if (!nq) return this.allCounties;
       return this.allCounties.filter(c =>
-        c.name.toLowerCase().includes(q) || String(c.geoid || '').indexOf(q) === 0
+        (nq && this.normCounty(c.name).includes(nq)) || String(c.geoid || '').indexOf(raw) === 0
       );
+    },
+
+    /* The search key for a county name or a query: accents, case, "County" /
+       "condado de", "Saint" / "St." and punctuation do not matter, so "st croix",
+       "lacrosse" and "condado de dane" all find their county. */
+    normCounty(s) {
+      const L = window.PDIVarLabels;
+      if (L && L.normCounty) return L.normCounty(s);
+      return String(s == null ? '' : s).toLowerCase().replace(/\s+county$/, '').replace(/[^a-z0-9]/g, '');
+    },
+
+    /* A county name as the page's language writes it: "Dane County" on an
+       English page, "Condado de Dane" on a Spanish one ('inline' gives the
+       lower-case form for the middle of a sentence). */
+    cname(name, form) {
+      const lang = this.lang;
+      const L = window.PDIVarLabels;
+      if (name == null) return '';
+      return (L && L.countyName) ? L.countyName(name, lang, form) : String(name);
     },
 
     /* The page's address prefix for programmatic navigation (contract 9d). */
@@ -1344,12 +1400,15 @@ function countyExplorer() {
        grid already shows the matches, so bring it into view. */
     submitSearch() {
       const list = this.filteredCounties;
-      const q = (this.countySearch || '').trim().toLowerCase().replace(/\s+county$/, '');
-      let hit = list.length === 1 ? list[0] : null;
-      if (!hit && q) {
-        const exact = list.filter(c => c.name.toLowerCase().replace(/\s+county$/, '') === q || c.geoid === q);
+      const raw = (this.countySearch || '').trim();
+      const nq = this.normCounty(raw);
+      let hit = null;
+      if (nq) {
+        const exact = list.filter(c => this.normCounty(c.name) === nq);
         if (exact.length === 1) hit = exact[0];
       }
+      if (!hit && list.length === 1) hit = list[0];
+      if (!hit && /^\d{5}$/.test(raw)) hit = list.find(c => c.geoid === raw) || null;
       if (hit) {
         window.location.href = this.langPrefix() + '/county?geoid=' + encodeURIComponent(hit.geoid);
       } else {
@@ -1534,9 +1593,10 @@ function countyExplorer() {
 
     fmtPop(n) {
       if (n == null) return '\u2014';
-      if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
-      if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
-      return n.toLocaleString();
+      const es = this.lang === 'es';
+      if (n >= 1000000) return (n / 1000000).toFixed(1) + (es ? ' millones' : 'M');
+      if (n >= 1000) return (n / 1000).toFixed(1) + (es ? ' mil' : 'K');
+      return n.toLocaleString('en-US');
     },
 
     scrollToCounties() {

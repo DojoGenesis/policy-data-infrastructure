@@ -5,7 +5,8 @@
 <script>(function(d){var r=d.documentElement;r.classList.add('js');
 try{var t=localStorage.getItem('tp-theme');if(t==='light'||t==='dark'){r.setAttribute('data-theme',t);}}catch(e){}
 if(d.hidden){r.classList.add('motion-failed');}
-window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed');},2000);})(document);</script>
+window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed');},2000);
+window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.add('nav-failed');}});})(document);</script>
 <style>html.motion-failed .reveal,html.motion-failed .reveal.in{opacity:1!important;transform:none!important;transition:none!important}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Compare Counties | PDI</title>
@@ -62,7 +63,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     'compare.county_a': { en: 'County A', es: 'Condado A' },
     'compare.county_b': { en: 'County B', es: 'Condado B' },
     'compare.comparing_btn': { en: 'Comparing…', es: 'Comparando…' },
-    'compare.compare_btn': { en: 'Compare Counties', es: 'Comparar Condados' },
+    'compare.compare_btn': { en: 'Compare Counties', es: 'Comparar condados' },
     'compare.comparing_prefix': { en: 'Comparing ', es: 'Comparando ' },
     'compare.mid_and': { en: ' and ', es: ' y ' },
     'compare.mid_to': { en: ' to ', es: ' a ' },
@@ -83,6 +84,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     'compare.context_only_suffix': { en: ' not compared (a count, or no stated direction)', es: ' sin comparar (un recuento, o sin dirección indicada)' },
     'compare.substantial_gaps_detail': { en: '≥ 0.5 statewide SD apart · ', es: '≥ 0.5 DE estatal de diferencia · ' },
     'compare.negligible_suffix': { en: ' negligible (< 0.2 SD)', es: ' insignificantes (< 0.2 DE)' },
+    'compare.negligible_suffix_one': { en: ' negligible (< 0.2 SD)', es: ' insignificante (< 0.2 DE)' },
     'compare.moe_one': { en: '1 indicator carries a published ACS margin of error', es: '1 indicador tiene un margen de error del ACS publicado' },
     'compare.moe_many': { en: ' indicators carry a published ACS margin of error', es: ' indicadores tienen un margen de error del ACS publicado' },
     'compare.moe_none': { en: 'No published margins of error in this set', es: 'No hay márgenes de error publicados en este conjunto' },
@@ -103,6 +105,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     'compare.a11y_two_are': { en: '. The two are ', es: '. Los dos están a ' },
     'compare.a11y_sd_apart_with': { en: ' statewide standard deviations apart, with ', es: ' desviaciones estándar estatales de diferencia, con ' },
     'compare.a11y_counties_between_period': { en: ' counties in between. ', es: ' condados en medio. ' },
+    'compare.a11y_county_between_period': { en: ' county in between. ', es: ' condado en medio. ' },
     'compare.a11y_better_off_period': { en: ' has the higher value.', es: ' tiene el valor más alto.' },
     'compare.of_counties_in_state': { en: ' of ', es: ' de ' },
     'compare.counties_in_state_suffix': { en: ' counties in the state', es: ' condados del estado' },
@@ -122,6 +125,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     'compare.zt_between_prefix': { en: ' ', es: ' ' },
     'compare.zt_between_suffix': { en: ' of ', es: ' de ' },
     'compare.zt_fall_between': { en: ' counties fall between them.', es: ' condados caen entre ellos.' },
+    'compare.zt_fall_between_one': { en: ' counties falls between them.', es: ' condados cae entre ellos.' },
     'compare.zt_no_direction': { en: ' This row is not compared by higher or lower, so neither county is scored as ahead.', es: ' Esta fila no se compara por más alto o más bajo, así que ningún condado se considera líder.' },
     'compare.zt_better_off': { en: ' has the higher value of the two.', es: ' tiene el valor más alto de los dos.' },
     'compare.mat_context_only': { en: 'context only', es: 'solo contexto' },
@@ -138,6 +142,14 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     'compare.reversal_singular': { en: 'indicator reverses', es: 'indicador invierte' },
     'compare.reversal_plural': { en: 'indicators reverse', es: 'indicadores invierten' },
     'compare.reversal_suffix': { en: ' its result between the raw-count and per-capita bases.', es: ' su resultado entre las bases de recuento bruto y per cápita.' },
+    'compare.match_count_suffix': { en: ' counties match', es: ' condados coinciden' },
+    'compare.match_count_one': { en: '1 county matches', es: '1 condado coincide' },
+    'compare.strip_region': { en: ': distribution chart (scrolls sideways)', es: ': gráfico de distribución (se desplaza hacia los lados)' },
+    'compare.already_a': { en: ' is already County A', es: ' ya es el condado A' },
+    'compare.already_b': { en: ' is already County B', es: ' ya es el condado B' },
+    'compare.sort_desc': { en: 'Descending ↓', es: 'Descendente ↓' },
+    'compare.sort_asc': { en: 'Ascending ↑', es: 'Ascendente ↑' },
+    'compare.ready_prefix': { en: 'Comparison ready: ', es: 'Comparación lista: ' },
     'compare.cat_economic': { en: 'economic', es: 'económico' },
     'compare.cat_health': { en: 'health', es: 'salud' },
     'compare.cat_housing': { en: 'housing', es: 'vivienda' },
@@ -187,6 +199,12 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     gap: 4px;
   }
   .compare-toolbar .back-link:hover { color: var(--text); }
+  .compare-toolbar .page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+  }
 
   /* ── Selector row ──────────────────────────────────────────── */
   .selector-row {
@@ -202,7 +220,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     gap: 8px;
   }
   .selector-label {
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -322,14 +340,14 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   }
   .selected-county-pop {
     font-family: var(--font-mono);
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     color: var(--accent);
     font-weight: 600;
     margin-left: auto;
   }
   .selected-county-geoid {
     font-family: var(--font-mono);
-    font-size: 0.62rem;
+    font-size: 0.75rem;
     color: var(--quiet);
     flex-shrink: 0;
   }
@@ -342,6 +360,14 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     line-height: 1;
     padding: 0 2px;
     flex-shrink: 0;
+    min-width: 24px;
+    min-height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  @media (pointer: coarse) {
+    .selected-county-clear { min-width: 32px; min-height: 32px; }
   }
   .selected-county-clear:hover { color: var(--gated); }
 
@@ -623,9 +649,9 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   .record-bar-b { background: var(--cmp-b); }
   .theme-tally { margin: 10px 0 6px; font-size: 0.74rem; color: var(--muted); }
   .theme-tally .swatch { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
-  .theme-tally .tally-head { margin: 0 0 6px; }
+  .theme-tally .tally-head { margin: 0 0 6px; font-size: 0.75rem; }
   .theme-tally .tally-row { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 2px 0; align-items: baseline; }
-  .theme-tally .tally-cat { min-width: 8em; font-weight: 600; color: var(--text); text-transform: capitalize; }
+  .theme-tally .tally-cat { min-width: 8em; font-size: 0.75rem; font-weight: 600; color: var(--text); text-transform: capitalize; }
   .record-bar-tie { background: var(--subtle); opacity: 0.4; }
   .record-legend {
     display: flex;
@@ -828,9 +854,12 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     font-weight: 600;
     white-space: nowrap;
   }
-  /* The strip's type scales with the SVG, so below ~400px of panel width
-     it would fall under legibility. Hold a floor and let the strip scroll
-     inside its own panel rather than shrinking the labels away. */
+  /* The strip is drawn at the panel's measured width (stripW, 280 to 420
+     viewBox units), so its 11px type stays 11px on a phone and the strip
+     fits the panel. Below a 280px panel (a 320px phone) the strip keeps
+     280px and scrolls inside .dist-strip, which is a named, focusable
+     region (tabindex, set from stripW) so a keyboard can reach the cut-off edge. A narrower drawing
+     (240) leaves no room for a label beside its mark. */
   .dist-strip {
     overflow-x: auto;
     margin-top: 2px;
@@ -838,7 +867,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   .dist-panel svg {
     display: block;
     width: 100%;
-    min-width: 400px;
+    min-width: 280px;
     height: auto;
   }
 
@@ -1040,12 +1069,21 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   }
 
   /* ── Light theme: county colours as text ──────────────────────────
-     Blue and gold as raw text fail contrast on cream, so text uses the
-     paired *-deep tokens (AA on --tp-paper). Fills keep the bright hues. */
+     Blue and gold as raw text fail contrast on cream. The paired *-deep
+     tokens pass on --tp-paper but not on the tinted table rows (#eee1d8,
+     #f3f1e9, #eeede5), so text takes them 20% toward the ink: at least
+     4.85:1 on the darkest row. Fills keep the bright hues; dark theme is
+     unchanged. */
   @media (prefers-color-scheme: light) {
-    :root:not([data-theme="dark"]) { --cmp-a-text: var(--tp-cyan-deep); --cmp-b-text: var(--tp-sun-deep); }
+    :root:not([data-theme="dark"]) {
+      --cmp-a-text: color-mix(in srgb, var(--tp-cyan-deep) 80%, var(--text));
+      --cmp-b-text: color-mix(in srgb, var(--tp-sun-deep) 80%, var(--text));
+    }
   }
-  :root[data-theme="light"] { --cmp-a-text: var(--tp-cyan-deep); --cmp-b-text: var(--tp-sun-deep); }
+  :root[data-theme="light"] {
+    --cmp-a-text: color-mix(in srgb, var(--tp-cyan-deep) 80%, var(--text));
+    --cmp-b-text: color-mix(in srgb, var(--tp-sun-deep) 80%, var(--text));
+  }
 
 
   /* ── Cross-page integration (Evidence → Compare flow) ───────────────── */
@@ -1143,6 +1181,97 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     }
   }
 
+  /* ── Sort select (phones only) ─────────────────────────────── */
+  .cmp-sort { display: none; }
+
+  /* ── Phones: each table row becomes a card ─────────────────────
+     Name and unit across the top, the two counties side by side with
+     their names shown from data-label, then the differences, the gap in
+     state SD and the materiality chip. The header row stays in the
+     accessibility tree (visually hidden); the select above sorts. */
+  @media (max-width: 560px) {
+    .cmp-sort {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 10px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .cmp-sort label { white-space: nowrap; }
+    .cmp-sort select,
+    .cmp-sort .cmp-sort-dir {
+      font: inherit;
+      font-size: 0.85rem;
+      min-height: 32px;
+      padding: 4px 8px;
+      color: var(--text);
+      background-color: var(--plane-base);
+      border: 1px solid var(--border);
+      border-radius: var(--r-badge);
+    }
+    /* Room for the shared select chevron (styles.css). */
+    .cmp-sort select { padding-right: 2.4em; width: auto; flex: 1 1 12em; min-width: 0; }
+    .cmp-sort .cmp-sort-dir { cursor: pointer; white-space: nowrap; }
+    .compare-table-wrap { overflow-x: visible; position: relative; }
+    .compare-table,
+    .compare-table tbody { display: block; width: 100%; }
+    .compare-table thead {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .compare-table tbody tr {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 12px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .compare-table tbody tr:last-child { border-bottom: none; }
+    .compare-table tbody td,
+    .compare-table tbody td.zcell,
+    .compare-table tbody td.matcell {
+      display: block;
+      padding: 0;
+      border: 0;
+      width: auto;
+      min-width: 0;
+      max-width: none;
+      text-align: left;
+      white-space: normal;
+    }
+    .compare-table tbody td:first-child { grid-column: 1 / -1; }
+    .compare-table .var-name { max-width: none; font-size: 0.85rem; }
+    .compare-table td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .compare-table tbody td.val,
+    .compare-table tbody td.delta { text-align: left; white-space: normal; }
+    .compare-table td.val .val-wrap { white-space: nowrap; }
+    .compare-table td.val .val-wrap { justify-content: flex-start; }
+    .compare-table td.val .ctx-rank { white-space: normal; }
+    .compare-table .zbar-track { display: none; }
+    .compare-table .zbar-label { text-align: left; }
+  }
+
 </style>
   <!-- Motion engine. P0 FIX: motion.css declares `html.js:not(.no-motion) .reveal { opacity: 0 }`
        and ONLY motion.js adds the `.in` class that reverses it. Without this tag the 2000ms
@@ -1185,12 +1314,15 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
   <!-- ── Toolbar: heading + back link ──────────────── -->
   <div class="compare-toolbar">
-    <h1 data-en="Compare Counties" data-es="Comparar Condados">Compare Counties</h1>
+    <h1 data-en="Compare Counties" data-es="Comparar condados">Compare Counties</h1>
     <p style="font-size:0.85rem;color:var(--muted);margin-top:0.5em;" data-en="Select two Wisconsin counties to compare their key indicators side-by-side and discover meaningful differences in policy outcomes." data-es="Selecciona dos condados de Wisconsin para comparar sus indicadores clave lado a lado y descubrir diferencias significativas en resultados de política.">Select two Wisconsin counties to compare their key indicators side-by-side and discover meaningful differences in policy outcomes.</p>
     <a href="/" class="back-link">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="15 18 9 12 15 6"/></svg>
       <span data-en="Back to Explorer" data-es="Volver al Explorador">Back to Explorer</span>
     </a>
+    <!-- Copy link (PDIDeepLink.autoInjectCopyButton picks .page-actions first),
+         then Download CSV and Copy citation once a comparison has loaded. -->
+    <div class="page-actions"></div>
   </div>
 
   <!-- ═════════════ SELECTORS ═════════════════════ -->
@@ -1210,8 +1342,13 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
           data-en-aria-label="Select first county"
           data-es-aria-label="Seleccionar el primer condado"
           autocomplete="off"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-controls="cmp-a-list"
+          :aria-expanded="(dropdown1 && filteredCounties1.length > 0).toString()"
+          :aria-activedescendant="activeOptId('a')"
           @focus="openDropdown('a')"
-          @input="dropdown1 = true"
+          @input="dropdown1 = true; highlightA = -1"
           @keydown.escape="dropdown1 = false"
           @keydown.arrow-down.prevent="highlightNext('a')"
           @keydown.arrow-up.prevent="highlightPrev('a')"
@@ -1227,30 +1364,37 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             <span x-text="countyListError"></span>
             <button class="btn btn-ghost" @click="loadCounties()" style="font-size:0.68rem;margin-top:4px;display:block;margin-inline:auto;" data-en="Retry" data-es="Reintentar">Retry</button>
           </div>
-          <div x-show="!countyListLoading && !countyListError && filteredCounties1.length === 0" class="autocomplete-empty">
-            <span data-en="No counties match " data-es="Ningún condado coincide con ">No counties match </span>"<span x-text="search1"></span>"
+          <div x-show="!countyListLoading && !countyListError && filteredCounties1.length === 0 && !otherPicked('a')" class="autocomplete-empty">
+            <span data-en="No counties match &quot;" data-es="Ningún condado coincide con «">No counties match "</span><span x-text="search1"></span><span data-en="&quot;" data-es="»">"</span>
           </div>
-          <template x-for="(c, idx) in filteredCounties1" :key="c.geoid">
-            <div
-              class="autocomplete-item"
-              :class="{ highlighted: idx === highlightA }"
-              @click="selectCounty('a', c)"
-              @mouseenter="highlightA = idx"
-            >
-              <span class="item-name" x-text="c.name"></span>
-              <span class="item-pop" x-show="c.population" x-text="fmtNum(c.population)"></span>
-              <span class="item-geoid" x-text="c.geoid"></span>
-            </div>
-          </template>
+          <div x-show="!countyListLoading && !countyListError && filteredCounties1.length === 0 && otherPicked('a')" class="autocomplete-empty" x-text="otherPicked('a')"></div>
+          <div id="cmp-a-list" role="listbox" x-show="filteredCounties1.length > 0"
+               aria-label="Counties" data-en-aria-label="Counties" data-es-aria-label="Condados">
+            <template x-for="(c, idx) in filteredCounties1" :key="c.geoid">
+              <div
+                class="autocomplete-item"
+                role="option"
+                :id="'cmp-a-opt-' + c.geoid"
+                :aria-selected="(idx === highlightA).toString()"
+                :class="{ highlighted: idx === highlightA }"
+                @click="selectCounty('a', c)"
+                @mouseenter="highlightA = idx"
+              >
+                <span class="item-name" x-text="cn(c.name)"></span>
+                <span class="item-pop" x-show="c.population" x-text="fmtNum(c.population)"></span>
+                <span class="item-geoid" x-text="c.geoid"></span>
+              </div>
+            </template>
+          </div>
         </div>
       </div>
       <div x-show="selectedName1" x-cloak class="selected-county">
-        <span class="selected-county-name" x-text="selectedName1"></span>
+        <span class="selected-county-name" x-text="cn(selectedName1)"></span>
         <span class="selected-county-pop" x-show="selectedPop1" x-text="fmtNum(selectedPop1)"></span>
         <span class="selected-county-geoid" x-text="geoid1"></span>
         <button class="selected-county-clear" @click="clearCounty('a')" aria-label="Clear county A" data-en-aria-label="Clear county A" data-es-aria-label="Borrar condado A">&times;</button>
       </div>
-      <div x-show="countyError1" x-cloak class="selector-error" x-text="countyError1"></div>
+      <div x-show="countyError1" x-cloak role="alert" class="selector-error" x-text="countyError1"></div>
     </div>
 
     <!-- VS -->
@@ -1271,8 +1415,13 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
           data-en-aria-label="Select second county"
           data-es-aria-label="Seleccionar el segundo condado"
           autocomplete="off"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-controls="cmp-b-list"
+          :aria-expanded="(dropdown2 && filteredCounties2.length > 0).toString()"
+          :aria-activedescendant="activeOptId('b')"
           @focus="openDropdown('b')"
-          @input="dropdown2 = true"
+          @input="dropdown2 = true; highlightB = -1"
           @keydown.escape="dropdown2 = false"
           @keydown.arrow-down.prevent="highlightNext('b')"
           @keydown.arrow-up.prevent="highlightPrev('b')"
@@ -1288,32 +1437,42 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             <span x-text="countyListError"></span>
             <button class="btn btn-ghost" @click="loadCounties()" style="font-size:0.68rem;margin-top:4px;display:block;margin-inline:auto;" data-en="Retry" data-es="Reintentar">Retry</button>
           </div>
-          <div x-show="!countyListLoading && !countyListError && filteredCounties2.length === 0" class="autocomplete-empty">
-            <span data-en="No counties match " data-es="Ningún condado coincide con ">No counties match </span>"<span x-text="search2"></span>"
+          <div x-show="!countyListLoading && !countyListError && filteredCounties2.length === 0 && !otherPicked('b')" class="autocomplete-empty">
+            <span data-en="No counties match &quot;" data-es="Ningún condado coincide con «">No counties match "</span><span x-text="search2"></span><span data-en="&quot;" data-es="»">"</span>
           </div>
-          <template x-for="(c, idx) in filteredCounties2" :key="c.geoid">
-            <div
-              class="autocomplete-item"
-              :class="{ highlighted: idx === highlightB }"
-              @click="selectCounty('b', c)"
-              @mouseenter="highlightB = idx"
-            >
-              <span class="item-name" x-text="c.name"></span>
-              <span class="item-pop" x-show="c.population" x-text="fmtNum(c.population)"></span>
-              <span class="item-geoid" x-text="c.geoid"></span>
-            </div>
-          </template>
+          <div x-show="!countyListLoading && !countyListError && filteredCounties2.length === 0 && otherPicked('b')" class="autocomplete-empty" x-text="otherPicked('b')"></div>
+          <div id="cmp-b-list" role="listbox" x-show="filteredCounties2.length > 0"
+               aria-label="Counties" data-en-aria-label="Counties" data-es-aria-label="Condados">
+            <template x-for="(c, idx) in filteredCounties2" :key="c.geoid">
+              <div
+                class="autocomplete-item"
+                role="option"
+                :id="'cmp-b-opt-' + c.geoid"
+                :aria-selected="(idx === highlightB).toString()"
+                :class="{ highlighted: idx === highlightB }"
+                @click="selectCounty('b', c)"
+                @mouseenter="highlightB = idx"
+              >
+                <span class="item-name" x-text="cn(c.name)"></span>
+                <span class="item-pop" x-show="c.population" x-text="fmtNum(c.population)"></span>
+                <span class="item-geoid" x-text="c.geoid"></span>
+              </div>
+            </template>
+          </div>
         </div>
       </div>
       <div x-show="selectedName2" x-cloak class="selected-county">
-        <span class="selected-county-name" x-text="selectedName2"></span>
+        <span class="selected-county-name" x-text="cn(selectedName2)"></span>
         <span class="selected-county-pop" x-show="selectedPop2" x-text="fmtNum(selectedPop2)"></span>
         <span class="selected-county-geoid" x-text="geoid2"></span>
         <button class="selected-county-clear" @click="clearCounty('b')" aria-label="Clear county B" data-en-aria-label="Clear county B" data-es-aria-label="Borrar condado B">&times;</button>
       </div>
-      <div x-show="countyError2" x-cloak class="selector-error" x-text="countyError2"></div>
+      <div x-show="countyError2" x-cloak role="alert" class="selector-error" x-text="countyError2"></div>
     </div>
   </div>
+
+  <!-- Match count for the open county list, read by screen readers. -->
+  <p class="visually-hidden" role="status" x-text="matchStatus"></p>
 
   <!-- ═════════════ COMPARE BUTTON ════════════════ -->
   <div class="compare-action">
@@ -1324,7 +1483,9 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
       x-text="compareLoading ? $store.i18n.t('compare.comparing_btn') : $store.i18n.t('compare.compare_btn')"
       style="font-size:0.92rem;padding:0.5em 1.6em;"
     ></button>
-    <div x-show="compareError" x-cloak style="margin-top:8px;color:var(--gated);font-size:0.78rem;" x-text="compareError"></div>
+    <div x-show="compareError" x-cloak role="alert" style="margin-top:8px;color:var(--gated);font-size:0.78rem;" x-text="compareError"></div>
+    <!-- Announced once a comparison has finished loading. -->
+    <p class="visually-hidden" role="status" aria-live="polite" x-text="readyStatus"></p>
   </div>
 
   <!-- ═════════════ SKELETON (initial) ═══════════ -->
@@ -1338,7 +1499,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             <th class="num" style="padding:0.6em 0.8em;font-size:0.65rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);text-align:right;" data-en="County B" data-es="Condado B">County B</th>
             <th class="num" style="padding:0.6em 0.8em;font-size:0.65rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);text-align:right;" data-en="Δ Abs" data-es="Δ Abs">Δ Abs</th>
             <th class="num" style="padding:0.6em 0.8em;font-size:0.65rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);text-align:right;" data-en="Δ %" data-es="Δ %">Δ %</th>
-            <th class="num" style="padding:0.6em 0.8em;font-size:0.65rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);text-align:right;" data-en="Gap (state SD)" data-es="Brecha (SD estatal)">Gap (state SD)</th>
+            <th class="num" style="padding:0.6em 0.8em;font-size:0.65rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);text-align:right;" data-en="Gap (state SD)" data-es="Brecha (DE estatal)">Gap (state SD)</th>
             <th style="padding:0.6em 0.8em;font-size:0.65rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);text-align:left;" data-en="Materiality" data-es="Materialidad">Materiality</th>
           </tr>
         </thead>
@@ -1419,7 +1580,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
           <span class="k" data-en="Substantial gaps" data-es="Brechas sustanciales">Substantial gaps</span>
           <span class="v">
             <span x-text="materialCount + $store.i18n.t('compare.mid_of') + directionalCount"></span>
-            <small x-text="$store.i18n.t('compare.substantial_gaps_detail') + negligibleCount + $store.i18n.t('compare.negligible_suffix')"></small>
+            <small x-text="$store.i18n.t('compare.substantial_gaps_detail') + negligibleCount + $store.i18n.t(negligibleCount === 1 ? 'compare.negligible_suffix_one' : 'compare.negligible_suffix')"></small>
           </span>
         </div>
         <div class="scoreboard-stat">
@@ -1435,7 +1596,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         <span x-text="mergedDiffs.length + $store.i18n.t('compare.indicators_bare')"></span>
         <span class="sep">·</span>
         <span><span data-en="Raw difference is " data-es="La diferencia bruta es ">Raw difference is </span><code style="font-family:var(--font-mono);">B − A</code></span>
-        <a :href="'/chat?page=compare&geoid1=' + (geoid1||'') + '&geoid2=' + (geoid2||'') + '&name1=' + encodeURIComponent(selectedName1||'') + '&name2=' + encodeURIComponent(selectedName2||'')" class="nav-pill" style="display:inline-block;margin-left:6px;" data-en="💬 Explain this gap" data-es="💬 Explicar esta brecha">💬 Explain this gap</a>
+        <a :href="'/chat?page=compare&geoid1=' + (shownGeoid1||geoid1||'') + '&geoid2=' + (shownGeoid2||geoid2||'') + '&name1=' + encodeURIComponent(result?.geography1?.name||selectedName1||'') + '&name2=' + encodeURIComponent(result?.geography2?.name||selectedName2||'')" class="nav-pill" style="display:inline-block;margin-left:6px;" data-en="💬 Explain this gap" data-es="💬 Explicar esta brecha">💬 Explain this gap</a>
       </div>
     </div>
 
@@ -1469,7 +1630,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
               <span class="dist-panel-name" x-text="p.name"></span>
               <span class="dist-panel-verdict" :class="zLabelClass(p.d)" x-text="p.verdict"></span>
             </div>
-            <div class="dist-strip" x-html="distStripSvg(p, themeTick)"></div>
+            <div class="dist-strip" :tabindex="stripW <= 284 ? 0 : null" :role="stripW <= 284 ? 'group' : null" :aria-label="stripW <= 284 ? p.name + $store.i18n.t('compare.strip_region') : null" x-html="distStripSvg(p, themeTick, stripW)"></div>
           </div>
         </template>
       </div>
@@ -1487,10 +1648,10 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         <thead>
           <tr>
             <th scope="col" data-en="Indicator" data-es="Indicador">Indicator</th>
-            <th scope="col" x-text="$store.i18n.is('es') ? ('Valor de ' + (geo1Name || caLabel)) : ((geo1Name || caLabel) + ' value')"></th>
-            <th scope="col" x-text="$store.i18n.is('es') ? ('Puesto estatal de ' + (geo1Name || caLabel)) : ((geo1Name || caLabel) + ' statewide rank')"></th>
-            <th scope="col" x-text="$store.i18n.is('es') ? ('Valor de ' + (geo2Name || cbLabel)) : ((geo2Name || cbLabel) + ' value')"></th>
-            <th scope="col" x-text="$store.i18n.is('es') ? ('Puesto estatal de ' + (geo2Name || cbLabel)) : ((geo2Name || cbLabel) + ' statewide rank')"></th>
+            <th scope="col" x-text="$store.i18n.is('es') ? (geo1Inline ? 'Valor del ' + geo1Inline : 'Valor de ' + caLabel) : ((geo1Name || caLabel) + ' value')"></th>
+            <th scope="col" x-text="$store.i18n.is('es') ? (geo1Inline ? 'Puesto estatal del ' + geo1Inline : 'Puesto estatal de ' + caLabel) : ((geo1Name || caLabel) + ' statewide rank')"></th>
+            <th scope="col" x-text="$store.i18n.is('es') ? (geo2Inline ? 'Valor del ' + geo2Inline : 'Valor de ' + cbLabel) : ((geo2Name || cbLabel) + ' value')"></th>
+            <th scope="col" x-text="$store.i18n.is('es') ? (geo2Inline ? 'Puesto estatal del ' + geo2Inline : 'Puesto estatal de ' + cbLabel) : ((geo2Name || cbLabel) + ' statewide rank')"></th>
             <th scope="col" data-en="Gap in statewide standard deviations" data-es="Brecha en desviaciones estándar estatales">Gap in statewide standard deviations</th>
             <th scope="col" data-en="Counties in between" data-es="Condados intermedios">Counties in between</th>
             <th scope="col" data-en="Higher value" data-es="Valor más alto">Higher value</th>
@@ -1519,6 +1680,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         @click="activeCategory = 'all'"
         class="cat-tab"
         :class="{ active: activeCategory === 'all' }"
+        :aria-pressed="(activeCategory === 'all').toString()"
         data-en="All" data-es="Todas"
       >All</button>
       <template x-for="cat in categories" :key="cat">
@@ -1526,56 +1688,85 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                 @click="activeCategory = cat"
                 class="cat-tab"
                 :class="{ active: activeCategory === cat, [catClass(cat)]: true }"
+                :aria-pressed="(activeCategory === cat).toString()"
                 x-text="catLabel(cat) + ' (' + categoryCount(cat) + ')'"
               ></button>
       </template>
     </div>
 
     <!-- ── Compare table ─────────────────────────────── -->
-    <div class="compare-table-wrap" x-show="displayedDiffs.length > 0">
-      <table class="compare-table">
+    <!-- Phones (max-width 560px) restack each row into a card and hide the
+         header row visually, so the sort is offered by this select. -->
+    <div class="cmp-sort" x-show="displayedDiffs.length > 0">
+      <label for="cmp-sort-select" data-en="Sort by" data-es="Ordenar por">Sort by</label>
+      <select id="cmp-sort-select" :value="sortCol" @change="sortCol = $event.target.value; sortAsc = false">
+        <option value="name" data-en="Indicator" data-es="Indicador">Indicator</option>
+        <option value="val1" x-text="colLabel(1)"></option>
+        <option value="val2" x-text="colLabel(2)"></option>
+        <option value="delta" data-en="Δ Abs" data-es="Δ Abs">Δ Abs</option>
+        <option value="pct" data-en="Δ %" data-es="Δ %">Δ %</option>
+        <option value="zgap" data-en="Gap (state SD)" data-es="Brecha (DE estatal)">Gap (state SD)</option>
+        <option value="material" data-en="Materiality" data-es="Materialidad">Materiality</option>
+      </select>
+      <!-- The direction: the header buttons toggle it on wider screens. -->
+      <button type="button" class="cmp-sort-dir" @click="sortAsc = !sortAsc"
+              x-text="sortAsc ? $store.i18n.t('compare.sort_asc') : $store.i18n.t('compare.sort_desc')">Descending ↓</button>
+    </div>
+    <div class="compare-table-wrap" x-show="displayedDiffs.length > 0" tabindex="0" role="region"
+         aria-label="Indicator comparison table" data-en-aria-label="Indicator comparison table" data-es-aria-label="Tabla de comparación de indicadores">
+      <table class="compare-table" role="table">
         <thead>
-          <tr>
-            <th @click="sortByCol('name')" :class="{ sorted: sortCol === 'name' }">
-              <span data-en="Indicator" data-es="Indicador">Indicator</span>
-              <span class="sort-arrow" x-show="sortCol === 'name'" x-text="sortAsc ? '▲' : '▼'"></span>
+          <tr role="row">
+            <th scope="col" role="columnheader" :aria-sort="ariaSort('name')" :class="{ sorted: sortCol === 'name' }">
+              <button type="button" class="th-sort" :tabindex="narrow ? -1 : 0" @click="sortByCol('name')">
+                <span data-en="Indicator" data-es="Indicador">Indicator</span>
+                <span class="sort-arrow" aria-hidden="true" x-show="sortCol === 'name'" x-text="sortAsc ? '▲' : '▼'"></span>
+              </button>
             </th>
-            <th class="num" @click="sortByCol('val1')" :class="{ sorted: sortCol === 'val1' }">
-              <span x-text="geo1Name || caLabel"></span>
-              <span class="sort-arrow" x-show="sortCol === 'val1'" x-text="sortAsc ? '▲' : '▼'"></span>
+            <th scope="col" role="columnheader" class="num" :aria-sort="ariaSort('val1')" :class="{ sorted: sortCol === 'val1' }">
+              <button type="button" class="th-sort" :tabindex="narrow ? -1 : 0" @click="sortByCol('val1')">
+                <span x-text="colLabel(1)"></span>
+                <span class="sort-arrow" aria-hidden="true" x-show="sortCol === 'val1'" x-text="sortAsc ? '▲' : '▼'"></span>
+              </button>
             </th>
-            <th class="num" @click="sortByCol('val2')" :class="{ sorted: sortCol === 'val2' }">
-              <span x-text="geo2Name || cbLabel"></span>
-              <span class="sort-arrow" x-show="sortCol === 'val2'" x-text="sortAsc ? '▲' : '▼'"></span>
+            <th scope="col" role="columnheader" class="num" :aria-sort="ariaSort('val2')" :class="{ sorted: sortCol === 'val2' }">
+              <button type="button" class="th-sort" :tabindex="narrow ? -1 : 0" @click="sortByCol('val2')">
+                <span x-text="colLabel(2)"></span>
+                <span class="sort-arrow" aria-hidden="true" x-show="sortCol === 'val2'" x-text="sortAsc ? '▲' : '▼'"></span>
+              </button>
             </th>
-            <th class="num" @click="sortByCol('delta')" :class="{ sorted: sortCol === 'delta' }">
-              <span data-en="Δ Abs" data-es="Δ Abs">Δ Abs</span>
-              <span class="sort-arrow" x-show="sortCol === 'delta'" x-text="sortAsc ? '▲' : '▼'"></span>
+            <th scope="col" role="columnheader" class="num" :aria-sort="ariaSort('delta')" :class="{ sorted: sortCol === 'delta' }">
+              <button type="button" class="th-sort" :tabindex="narrow ? -1 : 0" @click="sortByCol('delta')">
+                <span data-en="Δ Abs" data-es="Δ Abs">Δ Abs</span>
+                <span class="sort-arrow" aria-hidden="true" x-show="sortCol === 'delta'" x-text="sortAsc ? '▲' : '▼'"></span>
+              </button>
             </th>
-            <th class="num" @click="sortByCol('pct')" :class="{ sorted: sortCol === 'pct' }">
-              <span data-en="Δ %" data-es="Δ %">Δ %</span>
-              <span class="sort-arrow" x-show="sortCol === 'pct'" x-text="sortAsc ? '▲' : '▼'"></span>
+            <th scope="col" role="columnheader" class="num" :aria-sort="ariaSort('pct')" :class="{ sorted: sortCol === 'pct' }">
+              <button type="button" class="th-sort" :tabindex="narrow ? -1 : 0" @click="sortByCol('pct')">
+                <span data-en="Δ %" data-es="Δ %">Δ %</span>
+                <span class="sort-arrow" aria-hidden="true" x-show="sortCol === 'pct'" x-text="sortAsc ? '▲' : '▼'"></span>
+              </button>
             </th>
-            <th class="num" @click="sortByCol('zgap')" :class="{ sorted: sortCol === 'zgap' }"
-                title="Gap between the two counties expressed in statewide county standard deviations, which makes gaps comparable across indicators with different units. Sorting lists scored indicators before context-only ones."
-                data-en-title="Gap between the two counties expressed in statewide county standard deviations, which makes gaps comparable across indicators with different units. Sorting lists scored indicators before context-only ones."
-                data-es-title="Brecha entre los dos condados expresada en desviaciones estándar de los condados del estado, lo que hace que las brechas sean comparables entre indicadores con distintas unidades. Al ordenar, los indicadores puntuados aparecen antes que los de solo contexto.">
-              <span data-en="Gap (state SD)" data-es="Brecha (SD estatal)">Gap (state SD)</span>
-              <span class="sort-arrow" x-show="sortCol === 'zgap'" x-text="sortAsc ? '▲' : '▼'"></span>
+            <th scope="col" role="columnheader" class="num" :aria-sort="ariaSort('zgap')" :class="{ sorted: sortCol === 'zgap' }">
+              <button type="button" class="th-sort" :tabindex="narrow ? -1 : 0" @click="sortByCol('zgap')">
+                <span data-en="Gap (state SD)" data-es="Brecha (DE estatal)">Gap (state SD)</span>
+                <span class="sort-arrow" aria-hidden="true" x-show="sortCol === 'zgap'" x-text="sortAsc ? '▲' : '▼'"></span>
+                <span class="visually-hidden" data-en="Gap between the two counties expressed in statewide county standard deviations, which makes gaps comparable across indicators with different units. Sorting lists scored indicators before context-only ones." data-es="Brecha entre los dos condados expresada en desviaciones estándar de los condados del estado, lo que hace que las brechas sean comparables entre indicadores con distintas unidades. Al ordenar, los indicadores puntuados aparecen antes que los de solo contexto.">Gap between the two counties expressed in statewide county standard deviations, which makes gaps comparable across indicators with different units. Sorting lists scored indicators before context-only ones.</span>
+              </button>
             </th>
-            <th @click="sortByCol('material')" :class="{ sorted: sortCol === 'material' }"
-                title="How large the gap is relative to the spread across all counties in the state, and whether it survives the published margin of error."
-                data-en-title="How large the gap is relative to the spread across all counties in the state, and whether it survives the published margin of error."
-                data-es-title="Qué tan grande es la brecha en relación con la dispersión entre todos los condados del estado, y si supera el margen de error publicado.">
-              <span data-en="Materiality" data-es="Materialidad">Materiality</span>
-              <span class="sort-arrow" x-show="sortCol === 'material'" x-text="sortAsc ? '▲' : '▼'"></span>
+            <th scope="col" role="columnheader" :aria-sort="ariaSort('material')" :class="{ sorted: sortCol === 'material' }">
+              <button type="button" class="th-sort" :tabindex="narrow ? -1 : 0" @click="sortByCol('material')">
+                <span data-en="Materiality" data-es="Materialidad">Materiality</span>
+                <span class="sort-arrow" aria-hidden="true" x-show="sortCol === 'material'" x-text="sortAsc ? '▲' : '▼'"></span>
+                <span class="visually-hidden" data-en="How large the gap is relative to the spread across all counties in the state, and whether it survives the published margin of error." data-es="Qué tan grande es la brecha en relación con la dispersión entre todos los condados del estado, y si supera el margen de error publicado.">How large the gap is relative to the spread across all counties in the state, and whether it survives the published margin of error.</span>
+              </button>
             </th>
           </tr>
         </thead>
         <tbody>
           <template x-for="d in displayedDiffs" :key="d.variable_id">
-            <tr :class="{ 'row-max-delta': d.variable_id === maxDeltaId }">
-              <td>
+            <tr role="row" :class="{ 'row-max-delta': d.variable_id === maxDeltaId }">
+              <td role="rowheader">
                 <div class="var-name">
                   <span x-text="d.name || displayName(d.variable_id)"></span>
                   <span class="row-flag" x-show="d.ctx && d.ctx.normalized" x-cloak
@@ -1590,26 +1781,27 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                         data-en="context" data-es="contexto">context</span>
                 </div>
                 <div class="var-unit" x-text="unitLabel(d.unit)"></div>
+                <div class="var-unit var-vintage" x-show="d.vintage" x-text="vintageLabel(d)"></div>
               </td>
-              <td class="val">
+              <td role="cell" class="val" :data-label="colLabel(1)">
                 <span class="val-wrap">
-                  <span x-text="fmtVal(d.value1, d.unit)"></span>
+                  <span x-text="fmtVal(d.value1, d.unit)" :title="fullVal(d.value1, d.unit)"></span>
                   <span class="rel-dot" :class="'rel-dot-' + (d.reliability1 || 'unknown')" :title="$store.i18n.t('compare.reliability_prefix') + relLabel(d.reliability1)" x-show="d.reliability1"></span>
                 </span>
                 <span class="ctx-rank" :class="rankClass(d, 1)" x-show="d.ctx && d.ctx.rank1" x-cloak
                       :title="rankTitle(d, 1)" x-text="rankLabel(d, 1)"></span>
               </td>
-              <td class="val">
+              <td role="cell" class="val" :data-label="colLabel(2)">
                 <span class="val-wrap">
-                  <span x-text="fmtVal(d.value2, d.unit)"></span>
+                  <span x-text="fmtVal(d.value2, d.unit)" :title="fullVal(d.value2, d.unit)"></span>
                   <span class="rel-dot" :class="'rel-dot-' + (d.reliability2 || 'unknown')" :title="$store.i18n.t('compare.reliability_prefix') + relLabel(d.reliability2)" x-show="d.reliability2"></span>
                 </span>
                 <span class="ctx-rank" :class="rankClass(d, 2)" x-show="d.ctx && d.ctx.rank2" x-cloak
                       :title="rankTitle(d, 2)" x-text="rankLabel(d, 2)"></span>
               </td>
-              <td class="delta" :class="deltaClass(d)" x-text="fmtDiffRow(d)"></td>
-              <td class="delta" :class="deltaClass(d)" x-text="fmtPctRow(d)"></td>
-              <td class="delta zcell">
+              <td role="cell" class="delta" data-label="Δ Abs" :class="deltaClass(d)" x-text="fmtDiffRow(d)"></td>
+              <td role="cell" class="delta" data-label="Δ %" :class="deltaClass(d)" x-text="fmtPctRow(d)"></td>
+              <td role="cell" class="delta zcell" :data-label="isES ? 'Brecha (DE estatal)' : 'Gap (state SD)'">
                 <div class="zbar-wrap" x-show="d.ctx && d.ctx.zGap !== null" x-cloak>
                   <div class="zbar-label" :class="zLabelClass(d)" x-text="fmtZ(d)"></div>
                   <div class="zbar-track" :title="zTitle(d)">
@@ -1618,7 +1810,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                 </div>
                 <span x-show="!d.ctx || d.ctx.zGap === null" class="delta-neutral" x-text="'—'"></span>
               </td>
-              <td class="matcell">
+              <td role="cell" class="matcell" :data-label="isES ? 'Materialidad' : 'Materiality'">
                 <span class="mat-chip" :class="materialityClass(d)" x-text="materialityLabel(d)"></span>
                 <span class="mat-detail" x-show="materialityDetail(d)" x-cloak x-text="materialityDetail(d)"></span>
               </td>
@@ -1658,12 +1850,12 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
           <dt data-en="Materiality" data-es="Materialidad">Materiality</dt>
           <dd>
-            <span data-en="Two independent checks. " data-es="Dos comprobaciones independientes. ">Two independent checks. </span><strong data-en="Margin of error:" data-es="Margen de error:">Margin of error:</strong><span data-en=" where the API publishes " data-es=" donde la API publica "> where the API publishes </span><code>margin_of_error</code><span data-en=" for both counties, the difference is tested against " data-es=" para ambos condados, la diferencia se contrasta contra "> for both counties, the difference is tested against </span><code>√(MOE_A² + MOE_B²)</code><span data-en=" — the Census Bureau's formula for the margin of error of a difference. ACS margins are 90% confidence, so a gap smaller than that is reported as not distinguishable from noise. " data-es=" — la fórmula de la Oficina del Censo para el margen de error de una diferencia. Los márgenes del ACS son del 90% de confianza, así que una brecha menor que eso se reporta como no distinguible del ruido. "> — the Census Bureau's formula for the margin of error of a difference. ACS margins are 90% confidence, so a gap smaller than that is reported as not distinguishable from noise. </span><strong data-en="Distributional size:" data-es="Tamaño distribucional:">Distributional size:</strong><span data-en=" where no margin of error is published, the gap is described by its size in state SD using Cohen's conventional benchmarks (&lt; 0.2 negligible, &lt; 0.5 small, &lt; 0.8 moderate, otherwise large), applied here to a gap scaled by the statewide county standard deviation. This is a descriptive convention, not a significance test." data-es=" donde no se publica margen de error, la brecha se describe por su tamaño en SD estatal usando los puntos de referencia convencionales de Cohen (&lt; 0.2 insignificante, &lt; 0.5 pequeña, &lt; 0.8 moderada, y grande en cualquier otro caso), aplicados aquí a una brecha escalada por la desviación estándar estatal de los condados. Esto es una convención descriptiva, no una prueba de significancia."> where no margin of error is published, the gap is described by its size in state SD using Cohen's conventional benchmarks (&lt; 0.2 negligible, &lt; 0.5 small, &lt; 0.8 moderate, otherwise large), applied here to a gap scaled by the statewide county standard deviation. This is a descriptive convention, not a significance test.</span>
+            <span data-en="Two independent checks. " data-es="Dos comprobaciones independientes. ">Two independent checks. </span><strong data-en="Margin of error:" data-es="Margen de error:">Margin of error:</strong><span data-en=" where the API publishes " data-es=" donde la API publica "> where the API publishes </span><code>margin_of_error</code><span data-en=" for both counties, the difference is tested against " data-es=" para ambos condados, la diferencia se contrasta contra "> for both counties, the difference is tested against </span><code>√(MOE_A² + MOE_B²)</code><span data-en=" — the Census Bureau's formula for the margin of error of a difference. ACS margins are 90% confidence, so a gap smaller than that is reported as not distinguishable from noise. " data-es=" — la fórmula de la Oficina del Censo para el margen de error de una diferencia. Los márgenes del ACS son del 90% de confianza, así que una brecha menor que eso se reporta como no distinguible del ruido. "> — the Census Bureau's formula for the margin of error of a difference. ACS margins are 90% confidence, so a gap smaller than that is reported as not distinguishable from noise. </span><strong data-en="Distributional size:" data-es="Tamaño distribucional:">Distributional size:</strong><span data-en=" where no margin of error is published, the gap is described by its size in state SD using Cohen's conventional benchmarks (&lt; 0.2 negligible, &lt; 0.5 small, &lt; 0.8 moderate, otherwise large), applied here to a gap scaled by the statewide county standard deviation. This is a descriptive convention, not a significance test." data-es=" donde no se publica margen de error, la brecha se describe por su tamaño en DE estatal usando los puntos de referencia convencionales de Cohen (&lt; 0.2 insignificante, &lt; 0.5 pequeña, &lt; 0.8 moderada, y grande en cualquier otro caso), aplicados aquí a una brecha escalada por la desviación estándar estatal de los condados. Esto es una convención descriptiva, no una prueba de significancia."> where no margin of error is published, the gap is described by its size in state SD using Cohen's conventional benchmarks (&lt; 0.2 negligible, &lt; 0.5 small, &lt; 0.8 moderate, otherwise large), applied here to a gap scaled by the statewide county standard deviation. This is a descriptive convention, not a significance test.</span>
           </dd>
 
           <dt data-en="Counties between" data-es="Condados intermedios">Counties between</dt>
           <dd>
-            <span data-en="The count of other counties in the state whose value falls strictly between the two selected counties. This is exact and assumption-free: it answers &quot;how much of the state sits in this gap?&quot; A large SD gap with zero counties between means both counties are outliers at the same end of the distribution." data-es="El número de otros condados del estado cuyo valor cae estrictamente entre los dos condados seleccionados. Esto es exacto y no depende de ningún supuesto: responde a &quot;¿cuánto del estado se encuentra en esta brecha?&quot; Una brecha de SD grande con cero condados en medio significa que ambos condados son atípicos en el mismo extremo de la distribución.">The count of other counties in the state whose value falls strictly between the two selected counties. This is exact and assumption-free: it answers "how much of the state sits in this gap?" A large SD gap with zero counties between means both counties are outliers at the same end of the distribution.</span>
+            <span data-en="The count of other counties in the state whose value falls strictly between the two selected counties. This is exact and assumption-free: it answers &quot;how much of the state sits in this gap?&quot; A large SD gap with zero counties between means both counties are outliers at the same end of the distribution." data-es="El número de otros condados del estado cuyo valor cae estrictamente entre los dos condados seleccionados. Esto es exacto y no depende de ningún supuesto: responde a &quot;¿cuánto del estado se encuentra en esta brecha?&quot; Una brecha de DE grande con cero condados en medio significa que ambos condados son atípicos en el mismo extremo de la distribución.">The count of other counties in the state whose value falls strictly between the two selected counties. This is exact and assumption-free: it answers "how much of the state sits in this gap?" A large SD gap with zero counties between means both counties are outliers at the same end of the distribution.</span>
           </dd>
 
           <dt data-en="Reliability dots" data-es="Puntos de confiabilidad">Reliability dots</dt>
@@ -1719,7 +1911,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
           <div class="dist-panel-head">
             <span class="dist-panel-name" x-text="p.name"></span>
           </div>
-          <div class="dist-strip" x-html="distStripSvg(p, themeTick)"></div>
+          <div class="dist-strip" :tabindex="stripW <= 284 ? 0 : null" :role="stripW <= 284 ? 'group' : null" :aria-label="stripW <= 284 ? p.name + $store.i18n.t('compare.strip_region') : null" x-html="distStripSvg(p, themeTick, stripW)"></div>
         </div>
       </template>
     </div>
@@ -1738,7 +1930,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         <template x-for="e in aggEntryPoints" :key="e.variableId">
           <a class="agg-entry-link" :href="'/compare?geoid1=' + e.geoid1 + '&geoid2=' + e.geoid2">
             <span class="agg-entry-names">
-              <span x-text="e.name1"></span><span class="agg-entry-vs" x-text="$store.i18n.t('compare.entry_vs')"></span><span x-text="e.name2"></span>
+              <span x-text="cn(e.name1)"></span><span class="agg-entry-vs" x-text="$store.i18n.t('compare.entry_vs')"></span><span x-text="cn(e.name2)"></span>
             </span>
             <span class="agg-entry-meta" x-text="$store.i18n.t('compare.entry_widest_gap_in') + e.indicatorName"></span>
           </a>
@@ -1772,7 +1964,17 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 <script src="/static/lib/deeplink.js"></script>
 <script>
 function compareTool() {
+  // The merged table rows live outside Alpine's reactivity: Alpine never
+  // proxies them, and they are rebuilt once per input change by recompute()
+  // (registered as one Alpine.effect in init()). The reactive rowsVersion
+  // counter below is what tells every binding that reads mergedDiffs that a
+  // new array is in place. rowsCache is replaced wholesale, never mutated.
+  let rowsCache = [];
+  let rowsVer = 0;
   return {
+    // Bumped once per rebuild of rowsCache (see recompute()).
+    rowsVersion: 0,
+
     // ── County list ──────────────────────────────────────────
     countyList: [],
     countyListLoading: false,
@@ -1830,6 +2032,15 @@ function compareTool() {
     // "Generated art after a theme switch" trap is exactly one sampled
     // color away, and this keeps the escape hatch wired.
     themeTick: 0,
+
+    // Measured width of a distribution strip, in whole px (one
+    // ResizeObserver, set up in init(); changes under 4px are ignored).
+    // distStripSvg draws its viewBox at this width, clamped to 280-420.
+    stripW: 420,
+
+    // True at max-width 560px, where the table restacks into cards and its
+    // header buttons leave the tab order (the sort select replaces them).
+    narrow: false,
 
     // ── Aggregate (no-selection) statewide context ────────────────────
     // Powers the empty-state distribution strips and derived entry-point
@@ -1895,47 +2106,154 @@ function compareTool() {
 
     // ═══════════════ COMPUTED ═══════════════════════════════
 
-    get filteredCounties1() {
-      const q = this.search1.toLowerCase().trim();
-      if (!q) return this.countyList;
-      return this.countyList.filter(c =>
-        c.name.toLowerCase().includes(q) || c.geoid.includes(q)
-      );
+    // id of the highlighted option, for the input's aria-activedescendant.
+    activeOptId(which) {
+      const open = which === 'a' ? this.dropdown1 : this.dropdown2;
+      const list = which === 'a' ? this.filteredCounties1 : this.filteredCounties2;
+      const idx = which === 'a' ? this.highlightA : this.highlightB;
+      if (!open || idx < 0 || idx >= list.length) return '';
+      return 'cmp-' + which + '-opt-' + list[idx].geoid;
     },
 
-    get filteredCounties2() {
-      const q = this.search2.toLowerCase().trim();
-      if (!q) return this.countyList;
-      return this.countyList.filter(c =>
-        c.name.toLowerCase().includes(q) || c.geoid.includes(q)
-      );
+    // 'Comparison ready: <n> indicators' once a comparison has loaded.
+    get readyStatus() {
+      if (!this.compared || this.compareLoading || this.compareError || this.ctxLoading) return '';
+      const n = this.mergedDiffs.length;
+      return n ? this.t('compare.ready_prefix') + n + this.t('compare.indicators_bare') : '';
     },
 
-    get geo1Name() {
+    // '<n> counties match' for whichever county list is open; '' otherwise.
+    get matchStatus() {
+      if (this.countyListLoading || this.countyListError || !this.countyList.length) return '';
+      const list = this.dropdown1 ? this.filteredCounties1 : (this.dropdown2 ? this.filteredCounties2 : null);
+      if (!list) return '';
+      if (!list.length) { const note = this.otherPicked(this.dropdown1 ? 'a' : 'b'); if (note) return note; }
+      return list.length === 1 ? this.t('compare.match_count_one') : list.length + this.t('compare.match_count_suffix');
+    },
+
+    // Each list leaves out the county already chosen in the other picker.
+    get filteredCounties1() { return this.matchCounties(this.search1).filter(c => c.geoid !== this.geoid2); },
+    get filteredCounties2() { return this.matchCounties(this.search2).filter(c => c.geoid !== this.geoid1); },
+
+    // When what was typed in a picker matches only the county already chosen
+    // in the other one, say so: 'Dane County is already County A' /
+    // 'El condado de Dane ya es el condado A'. '' in every other case.
+    otherPicked(which) {
+      const a = which === 'a';
+      if (this.countyListLoading || this.countyListError) return '';
+      if ((a ? this.filteredCounties1 : this.filteredCounties2).length) return '';
+      const otherId = a ? this.geoid2 : this.geoid1;
+      const otherName = a ? this.selectedName2 : this.selectedName1;
+      if (!otherId || !otherName) return '';
+      if (!this.matchCounties(a ? this.search1 : this.search2).some(c => c.geoid === otherId)) return '';
+      const name = this.isES ? 'El ' + this.cn(otherName, 'inline') : this.cn(otherName);
+      return name + this.t(a ? 'compare.already_b' : 'compare.already_a');
+    },
+
+    // Forgiving match (PDIVarLabels.normCounty): accents, case, 'County',
+    // 'Condado de', 'Saint'/'St.' and punctuation are ignored, so 'st croix',
+    // 'lacrosse' and 'Condado de Dane' all find their county. An exact
+    // normalised match is listed first.
+    matchCounties(search) {
+      const raw = String(search || '').trim();
+      if (!raw) return this.countyList;
+      const L = window.PDIVarLabels;
+      const norm = (L && L.normCounty) ? L.normCounty : (x) => String(x).toLowerCase();
+      const q = norm(raw);
+      const digits = raw.replace(/\D/g, '');
+      // Only the generic word ('county', 'condado de'): every county.
+      if (!q && !digits) return this.countyList;
+      const exact = [];
+      const rest = [];
+      for (const c of this.countyList) {
+        const n = norm(c.name || '');
+        if (q && n === q) exact.push(c);
+        else if ((q && n.includes(q)) || (digits && digits === raw && c.geoid.includes(digits))) rest.push(c);
+      }
+      return exact.concat(rest);
+    },
+
+    // API names (English, 'Dane County'): kept for URLs, the chat context,
+    // the CSV and the English title.
+    get geo1Raw() {
       return this.result?.geography1?.name || this.selectedName1 || '';
     },
-    get geo2Name() {
+    get geo2Raw() {
       return this.result?.geography2?.name || this.selectedName2 || '';
     },
+    // Display names in the page language (PDIVarLabels.countyName): the
+    // 'start' form ('Condado de Dane') where a name opens a phrase, and the
+    // 'inline' form ('condado de Dane') mid-sentence. English is unchanged.
+    get geo1Name() { return this.cn(this.geo1Raw); },
+    get geo2Name() { return this.cn(this.geo2Raw); },
+    get geo1Inline() { return this.cn(this.geo1Raw, 'inline'); },
+    get geo2Inline() { return this.cn(this.geo2Raw, 'inline'); },
+    cn(name, form) {
+      const L = window.PDIVarLabels;
+      if (!name) return '';
+      return (L && L.countyName) ? L.countyName(name, this.isES ? 'es' : 'en', form || 'start') : name;
+    },
+    // A county named inside a Spanish sentence takes its article (seam FS7):
+    // 'el condado de Dane', or 'El condado de Dane' to open a sentence.
+    // English, and the 'County A' fallback, are unchanged.
+    artName(which, cap) {
+      const raw = which === 1 ? this.geo1Raw : this.geo2Raw;
+      if (!raw) return which === 1 ? this.caLabel : this.cbLabel;
+      if (!this.isES) return this.cn(raw);
+      return (cap ? 'El ' : 'el ') + this.cn(raw, 'inline');
+    },
 
-    // Merge differences with indicator metadata from embedded indicators
-    get mergedDiffs() {
-      const diffs = this.result?.differences || [];
-      const inds1 = this.result?.geography1?.indicators || [];
-      const inds2 = this.result?.geography2?.indicators || [];
+    // GEOIDs of the comparison on screen, from the result (never the
+    // pickers, which may already name another pair): ranks, the CSV and the
+    // citation describe what is shown.
+    get shownGeoid1() { return this.result?.geography1?.geoid || ''; },
+    get shownGeoid2() { return this.result?.geography2?.geoid || ''; },
+    // True while a picker names a county other than the shown comparison's.
+    get pickerDiffers() {
+      return !!this.result && (this.geoid1 !== this.shownGeoid1 || this.geoid2 !== this.shownGeoid2);
+    },
+    // This page's address for the shown comparison.
+    shownURL() {
+      const u = new URL(window.location.href);
+      u.searchParams.set('geoid1', this.shownGeoid1);
+      u.searchParams.set('geoid2', this.shownGeoid2);
+      return u.href;
+    },
+
+    // Merged rows, built by recompute(). Reading rowsVersion first is what
+    // makes every binding that reads mergedDiffs depend on the rebuild.
+    // Before the first build this is [].
+    get mergedDiffs() { void this.rowsVersion; return rowsCache; },
+
+    // Merge differences with indicator metadata from embedded indicators.
+    // Runs once per change of result, variablesMap, stateDist, geoid1,
+    // geoid2 or the display language (the effect in init()); it reads its
+    // inputs raw so that only that effect's own reads are tracked, and it
+    // never reads rowsVersion, so the effect cannot loop.
+    recompute() {
+      const A = window.Alpine;
+      const raw = A ? A.raw(this.result) : this.result;
+      const vmap = (A ? A.raw(this.variablesMap) : this.variablesMap) || {};
+      const diffs = raw?.differences || [];
+      const inds1 = raw?.geography1?.indicators || [];
+      const inds2 = raw?.geography2?.indicators || [];
 
       const map1 = {};
       const map2 = {};
       for (const ind of inds1) { map1[ind.variable_id] = ind; }
       for (const ind of inds2) { map2[ind.variable_id] = ind; }
 
-      return diffs.map(d => {
+      const rows = diffs.map(d => {
         const i1 = map1[d.variable_id];
         const i2 = map2[d.variable_id];
-        const vmeta = this.variablesMap[d.variable_id] || {};
+        const vmeta = vmap[d.variable_id] || {};
 
         // The /variables catalog name wins, so a corrected catalog corrects this page.
-        let name = vmeta.name || i1?.name || i2?.name || null;
+        // apiName (the catalog's English name, before bracketing or
+        // translation) is what the category is inferred from, so the theme
+        // tabs are the same in both languages.
+        const apiName = vmeta.name || i1?.name || i2?.name || null;
+        let name = apiName;
         name = this.bracketName(d.variable_id, name);
         name = this.vLabel(d.variable_id, name);
         const unit = i1?.unit || i2?.unit || vmeta.unit || null;
@@ -1952,28 +2270,37 @@ function compareTool() {
 
         let category = vmeta.category || null;
         if (!category) {
-          category = this.inferCategory(d.variable_id, name);
+          category = this.inferCategory(d.variable_id, apiName, vmeta.source_id);
         }
 
         const row = {
           ...d, name, unit, direction,
           moe1, moe2, reliability1, reliability2, category,
+          source_id: vmeta.source_id || null,
+          source_name: vmeta.source_name || null,
         };
         row.ctx = this.contextFor(row);
         row.moeVerdict = this.moeVerdict(row);
         return row;
       });
+      rowsCache = rows;
+      this.rowsVersion = ++rowsVer;
     },
 
     // ── Statewide context for one indicator ──────────────────
     // Returns null when the distribution has not loaded, the indicator
     // is absent from it, or the series is degenerate (zero variance).
     contextFor(row) {
-      const dist = this.stateDist[row.variable_id];
+      const sd = window.Alpine ? window.Alpine.raw(this.stateDist) : this.stateDist;
+      const dist = sd[row.variable_id];
       if (!dist || dist.degenerate) return null;
 
-      const v1 = dist.values[this.geoid1];
-      const v2 = dist.values[this.geoid2];
+      // The counties of the result on screen, not the pickers.
+      const res = window.Alpine ? window.Alpine.raw(this.result) : this.result;
+      const g1 = res?.geography1?.geoid || this.geoid1;
+      const g2 = res?.geography2?.geoid || this.geoid2;
+      const v1 = dist.values[g1];
+      const v2 = dist.values[g2];
       if (v1 == null || v2 == null) return null;
 
       const zGap = dist.sd > 0 ? (v1 - v2) / dist.sd : null;
@@ -1981,7 +2308,7 @@ function compareTool() {
       const hi = Math.max(v1, v2);
       let between = 0;
       for (const gid in dist.values) {
-        if (gid === this.geoid1 || gid === this.geoid2) continue;
+        if (gid === g1 || gid === g2) continue;
         const v = dist.values[gid];
         if (v > lo && v < hi) between++;
       }
@@ -1990,10 +2317,10 @@ function compareTool() {
         n: dist.n,
         normalized: dist.normalized,
         sd: dist.sd,
-        rank1: dist.ranks[this.geoid1] || null,
-        rank2: dist.ranks[this.geoid2] || null,
-        pct1: dist.pcts[this.geoid1] ?? null,
-        pct2: dist.pcts[this.geoid2] ?? null,
+        rank1: dist.ranks[g1] || null,
+        rank2: dist.ranks[g2] || null,
+        pct1: dist.pcts[g1] ?? null,
+        pct2: dist.pcts[g2] ?? null,
         // Normalized (per-10k) values when normalized === true, else raw.
         nv1: v1,
         nv2: v2,
@@ -2035,7 +2362,11 @@ function compareTool() {
       }
 
       const asc = this.sortAsc;
-      items = [...items].sort((a, b) => {
+      // Ties (and rows with no value) keep one order, by the name shown:
+      // the API returns its differences in no fixed order.
+      const nameKey = (d) => (d.name || d.variable_id || '').toLowerCase();
+      const tie = (a, b) => nameKey(a).localeCompare(nameKey(b)) || String(a.variable_id).localeCompare(String(b.variable_id));
+      const primary = (a, b) => {
         let va, vb;
         switch (this.sortCol) {
           case 'name':
@@ -2072,7 +2403,8 @@ function compareTool() {
             vb = Math.abs(b.diff ?? 0);
             return asc ? va - vb : vb - va;
         }
-      });
+      };
+      items = [...items].sort((a, b) => primary(a, b) || tie(a, b));
 
       return items;
     },
@@ -2195,8 +2527,8 @@ function compareTool() {
     // The headline only says what is being compared. It is not a score: the old "X has the higher
     // value on N of M indicators" added poverty, income and SVI themes into one count.
     get recordHeadline() {
-      const a = this.geo1Name || this.caLabel;
-      const b = this.geo2Name || this.cbLabel;
+      const a = this.artName(1);
+      const b = this.artName(2);
       if (this.directionalCount === 0 && this.ctxReady) {
         return this.t('compare.headline_no_direction');
       }
@@ -2298,14 +2630,25 @@ function compareTool() {
       if (!this.ctxReady) return [];
       const aName = this.geo1Name || this.caLabel;
       const bName = this.geo2Name || this.cbLabel;
+      // Inside the screen-reader sentence (Spanish takes the article).
+      const aIn = this.artName(1);
+      const bIn = this.artName(2);
+      const aCap = this.artName(1, true);
+      const bCap = this.artName(2, true);
+      // The counties of the result on screen, not the pickers.
+      const g1 = this.shownGeoid1 || this.geoid1;
+      const g2 = this.shownGeoid2 || this.geoid2;
+      // Strip labels use the short API name ('Dane'), the same in both languages.
+      const aShort = this.geo1Raw || this.caLabel;
+      const bShort = this.geo2Raw || this.cbLabel;
       const short = (s) => String(s).replace(/\s+County$/i, '');
 
       const panels = [];
       for (const d of this.gapRanked.slice(0, 6)) {
         const dist = this.stateDist[d.variable_id];
         if (!dist || !(dist.sd > 0)) continue;
-        const v1 = dist.values[this.geoid1];
-        const v2 = dist.values[this.geoid2];
+        const v1 = dist.values[g1];
+        const v2 = dist.values[g2];
         if (v1 == null || v2 == null) continue;
 
         // Standardized, then oriented by the API's own direction so a
@@ -2316,7 +2659,7 @@ function compareTool() {
 
         const ticks = [];
         for (const gid in dist.values) {
-          if (gid === this.geoid1 || gid === this.geoid2) continue;
+          if (gid === g1 || gid === g2) continue;
           ticks.push(z(dist.values[gid]));
         }
 
@@ -2331,15 +2674,15 @@ function compareTool() {
           ticks,
           zA: z(v1),
           zB: z(v2),
-          labelA: short(aName) + ' · ' + rk(d.ctx.rank1),
-          labelB: short(bName) + ' · ' + rk(d.ctx.rank2),
+          labelA: short(aShort) + ' · ' + rk(d.ctx.rank1),
+          labelB: short(bShort) + ' · ' + rk(d.ctx.rank2),
           aheadName: aAhead ? aName : bName,
-          verdict: Math.abs(d.ctx.zGap).toFixed(2) + ' SD · ' + short(aAhead ? aName : bName),
-          a11y: name + ': ' + aName + this.t('compare.ranks_of_in_state') + (d.ctx.rank1 || '—') + this.t('compare.mid_of') + d.ctx.n
-            + ', ' + bName + this.t('compare.ranks_of_in_state') + (d.ctx.rank2 || '—') + this.t('compare.mid_of') + d.ctx.n
+          verdict: Math.abs(d.ctx.zGap).toFixed(2) + (this.isES ? ' DE · ' : ' SD · ') + short(aAhead ? aShort : bShort),
+          a11y: name + ': ' + aIn + this.t('compare.ranks_of_in_state') + (d.ctx.rank1 || '—') + this.t('compare.mid_of') + d.ctx.n
+            + ', ' + bIn + this.t('compare.ranks_of_in_state') + (d.ctx.rank2 || '—') + this.t('compare.mid_of') + d.ctx.n
             + this.t('compare.a11y_two_are') + Math.abs(d.ctx.zGap).toFixed(2)
             + this.t('compare.a11y_sd_apart_with') + d.ctx.between
-            + this.t('compare.a11y_counties_between_period') + (aAhead ? aName : bName) + this.t('compare.a11y_better_off_period'),
+            + this.t(d.ctx.between === 1 ? 'compare.a11y_county_between_period' : 'compare.a11y_counties_between_period') + (aAhead ? aCap : bCap) + this.t('compare.a11y_better_off_period'),
         });
       }
 
@@ -2466,7 +2809,7 @@ function compareTool() {
     // expression is what makes Alpine redraw after `tp:themechange`.
     // Nothing in the returned string depends on the theme today — that is
     // deliberate, and the classes below are why.
-    distStripSvg(p, tick) {
+    distStripSvg(p, tick, stripW) {
       void tick;
       const C = window.CasaDatosCharts;
       const esc = (s) => (C && C.esc)
@@ -2477,8 +2820,8 @@ function compareTool() {
       // viewBox is deliberately close to the panel's rendered width: the
       // SVG scales to its container, so a wide viewBox in a narrow panel
       // shrinks every label below legibility.
-      const W = 420, H = 90;
-      const plotL = 50, plotR = 370;
+      const W = Math.min(420, Math.max(280, Math.round(stripW) || 420)), H = 90;
+      const plotL = 36, plotR = W - 30;
       const mid = (plotL + plotR) / 2, halfW = (plotR - plotL) / 2;
       const xAt = (z) => mid + (z / p.axis.half) * halfW;
 
@@ -2564,6 +2907,95 @@ function compareTool() {
 
       // Inject Copy Link button
       PDIDeepLink.autoInjectCopyButton();
+
+      // Download CSV and Copy citation beside it (S11), shown only while a
+      // comparison is on screen. Their text follows the page language.
+      const acts = document.querySelector('.compare-toolbar .page-actions');
+      if (acts && PDIDeepLink.renderActionButton) {
+        const csvBtn = PDIDeepLink.renderActionButton(acts, 'deeplink.csv', () => this.downloadCSV());
+        const citeBtn = PDIDeepLink.renderActionButton(acts, 'deeplink.cite', (e, btn) => this.copyCitation(btn));
+        Alpine.effect(() => {
+          // Hidden too while a picker names another pair than the one shown.
+          const show = this.compared && !this.compareError && this.mergedDiffs.length > 0 && !this.pickerDiffers;
+          if (csvBtn) csvBtn.hidden = !show;
+          if (citeBtn) citeBtn.hidden = !show;
+        });
+      }
+
+      // An in-place language switch renames the chosen counties in the inputs.
+      Alpine.effect(() => {
+        void this.isES;
+        const s = Alpine.raw(this);
+        if (s.selectedName1) this.search1 = this.cn(s.selectedName1);
+        if (s.selectedName2) this.search2 = this.cn(s.selectedName2);
+      });
+
+      // The tab title names the two counties once a comparison is loaded,
+      // and follows an in-place language switch (this effect runs after
+      // lang-toggle.js has reset the title to the page's generic one).
+      const baseTitleEn = 'Compare Counties | PDI';
+      const metaEs = document.querySelector('meta[name="pdi:title-es"]');
+      const baseTitleEs = (metaEs && metaEs.getAttribute('content')) || baseTitleEn;
+      Alpine.effect(() => {
+        const t = this.comparisonTitle;
+        document.title = t ? t + ' | PDI' : (this.isES ? baseTitleEs : baseTitleEn);
+      });
+
+      // Rebuild the merged rows once whenever one of their inputs changes.
+      // Reads exactly result, variablesMap (its keys too, since the
+      // aggregate load adds entries in place), stateDist, geoid1, geoid2 and
+      // the display language; never rowsVersion. See recompute().
+      Alpine.effect(() => {
+        void this.result;
+        void Object.keys(this.variablesMap || {}).length;
+        void this.stateDist;
+        void this.geoid1;
+        void this.geoid2;
+        void this.isES;
+        // Nothing to merge and nothing cached: skip the empty rebuild.
+        const r = Alpine.raw(this.result);
+        if (!(r && r.differences && r.differences.length) && rowsCache.length === 0) return;
+        this.recompute();
+      });
+
+      // Draw the strips at the panel's real width (see stripW). One observer
+      // watches every strip element as the panels render (all visible
+      // strips share one width; a hidden strip reports 0 and is ignored, and
+      // reports again once it is shown).
+      if (window.ResizeObserver) {
+        const observed = new WeakSet();
+        const ro = new ResizeObserver((entries) => {
+          let next = 0;
+          for (const e of entries) {
+            const w = Math.round(e.contentRect.width);
+            if (w > 0) next = w;
+          }
+          // A new stripW redraws the strips, which changes their size. Set it in the next
+          // frame, outside this callback, or the browser reports a resize loop.
+          if (next && Math.abs(next - this.stripW) >= 4) {
+            requestAnimationFrame(() => { if (Math.abs(next - this.stripW) >= 4) this.stripW = next; });
+          }
+        });
+        const attach = () => {
+          document.querySelectorAll('.dist-strip').forEach((el) => {
+            if (!observed.has(el)) { observed.add(el); ro.observe(el); }
+          });
+        };
+        Alpine.effect(() => {
+          void this.distPanels.length;
+          void this.aggPanels.length;
+          void this.compared;
+          this.$nextTick(attach);
+        });
+      }
+
+      // Phone card layout flag (see narrow).
+      if (window.matchMedia) {
+        const mq = window.matchMedia('(max-width: 560px)');
+        this.narrow = mq.matches;
+        const onMq = (e) => { this.narrow = e.matches; };
+        if (mq.addEventListener) mq.addEventListener('change', onMq); else if (mq.addListener) mq.addListener(onMq);
+      }
 
       // Redraw the distribution strips after a theme switch. See themeTick.
       document.addEventListener('tp:themechange', () => { this.themeTick++; });
@@ -2658,7 +3090,14 @@ function compareTool() {
       }
     },
 
-    async loadVariables() {
+    // Memoised: init's awaited call, the background call and compare()'s
+    // call share one request per page load.
+    loadVariables() {
+      this._varsP = this._varsP || this._fetchVariables();
+      return this._varsP;
+    },
+
+    async _fetchVariables() {
       try {
         const resp = await fetch('/v1/policy/variables');
         if (!resp.ok) return;
@@ -2670,6 +3109,8 @@ function compareTool() {
             unit: v.unit || null,
             direction: v.direction || null,
             category: v.category || null,
+            source_id: v.source_id || null,
+            source_name: v.source_name || null,
           };
         }
         this.variablesMap = map;
@@ -2979,7 +3420,7 @@ function compareTool() {
         this.geoid1 = county.geoid;
         this.selectedName1 = county.name;
         this.selectedPop1 = county.population || null;
-        this.search1 = county.name;
+        this.search1 = this.cn(county.name);
         this.dropdown1 = false;
         this.highlightA = -1;
         this.countyError1 = '';
@@ -2987,7 +3428,7 @@ function compareTool() {
         this.geoid2 = county.geoid;
         this.selectedName2 = county.name;
         this.selectedPop2 = county.population || null;
-        this.search2 = county.name;
+        this.search2 = this.cn(county.name);
         this.dropdown2 = false;
         this.highlightB = -1;
         this.countyError2 = '';
@@ -3000,12 +3441,12 @@ function compareTool() {
         this.geoid1 = county.geoid;
         this.selectedName1 = county.name;
         this.selectedPop1 = county.population || null;
-        this.search1 = county.name;
+        this.search1 = this.cn(county.name);
       } else {
         this.geoid2 = county.geoid;
         this.selectedName2 = county.name;
         this.selectedPop2 = county.population || null;
-        this.search2 = county.name;
+        this.search2 = this.cn(county.name);
       }
     },
 
@@ -3106,7 +3547,66 @@ function compareTool() {
       }
     },
 
+    // ── Title, CSV and citation ──────────────────────────────
+
+    // 'Dane County and Milwaukee County compared' (English, API names) or
+    // 'Comparación: condado de Dane y condado de Milwaukee'; '' until a
+    // comparison has loaded.
+    get comparisonTitle() {
+      const g1 = this.result?.geography1?.name;
+      const g2 = this.result?.geography2?.name;
+      if (!this.compared || !g1 || !g2) return '';
+      if (this.isES) return 'Comparación: ' + this.cn(g1, 'inline') + ' y ' + this.cn(g2, 'inline');
+      return g1 + ' and ' + g2 + ' compared';
+    },
+
+    // Every row of the comparison, raw numbers (never abbreviated). The
+    // GEOIDs, the file name and page_url are the shown result's.
+    downloadCSV() {
+      const rows = this.mergedDiffs;
+      if (!rows.length || !this.shownGeoid1 || !this.shownGeoid2) return;
+      const ga = this.shownGeoid1;
+      const gb = this.shownGeoid2;
+      const url = this.shownURL();
+      const header = ['variable_id', 'indicator', 'unit', 'county_a_geoid', 'county_a_value', 'county_a_moe',
+        'county_b_geoid', 'county_b_value', 'county_b_moe', 'difference', 'source', 'vintage', 'page_url'];
+      const body = rows.map(d => [
+        d.variable_id, d.name || d.variable_id, d.unit || '',
+        ga, d.value1 ?? '', d.moe1 ?? '',
+        gb, d.value2 ?? '', d.moe2 ?? '',
+        d.diff ?? '', d.source_name || d.source_id || '', d.vintage || '', url,
+      ]);
+      PDIDeepLink.downloadCSV('pdi-compare-' + ga + '-' + gb + '.csv', header, body);
+    },
+
+    // Citation with the page title and the distinct data years of the rows.
+    copyCitation(btn) {
+      const seen = [];
+      for (const d of this.mergedDiffs) {
+        const v = this.vintageLabel(d);
+        if (v && seen.indexOf(v) === -1) seen.push(v);
+      }
+      const text = PDIDeepLink.citation({
+        title: this.comparisonTitle || document.title.replace(/\s*\|\s*PDI$/, ''),
+        url: this.shownGeoid1 ? this.shownURL() : window.location.href,
+        sources: seen,
+        lang: this.isES ? 'es' : 'en',
+      });
+      return PDIDeepLink.copyText(text, btn);
+    },
+
     // ── Sorting ──────────────────────────────────────────────
+
+    // aria-sort value for a sortable column header.
+    ariaSort(col) {
+      if (this.sortCol !== col) return 'none';
+      return this.sortAsc ? 'ascending' : 'descending';
+    },
+
+    // The county column header text (also the phone card label).
+    colLabel(which) {
+      return which === 1 ? (this.geo1Name || this.caLabel) : (this.geo2Name || this.cbLabel);
+    },
 
     sortByCol(col) {
       if (this.sortCol === col) {
@@ -3142,6 +3642,14 @@ function compareTool() {
 
     // ── Formatting ───────────────────────────────────────────
 
+    // A figure of 1,000 or more, abbreviated: '73.5K' / '1.2M' in English,
+    // '73.5 mil' / '1.2 millones' in Spanish (seam FS5).
+    abbr(v) {
+      const es = this.isES;
+      if (Math.abs(v) >= 1000000) return (v / 1000000).toFixed(1) + (es ? ' millones' : 'M');
+      return (v / 1000).toFixed(1) + (es ? ' mil' : 'K');
+    },
+
     fmtVal(value, unit) {
       if (value == null) return '—';
       if (typeof value !== 'number') return value;
@@ -3150,35 +3658,50 @@ function compareTool() {
         const u = unit.toLowerCase();
         if (u === 'percent' || u === '%') return value.toFixed(1) + '%';
         if (u === 'dollars' || u === '$') {
-          if (Math.abs(value) >= 1000000) return '$' + (value / 1000000).toFixed(1) + 'M';
-          if (Math.abs(value) >= 1000) return '$' + (value / 1000).toFixed(1) + 'K';
-          return '$' + Math.round(value).toLocaleString();
+          if (Math.abs(value) >= 1000) return '$' + this.abbr(value);
+          return '$' + Math.round(value).toLocaleString('en-US');
         }
         if (u === 'percent_share') return (value * 100).toFixed(1) + '%';
         if (u === 'ratio' || u === 'index' || u === 'percentile') return value.toFixed(2);
       }
 
-      if (Math.abs(value) >= 1000000) return (value / 1000000).toFixed(1) + 'M';
-      if (Math.abs(value) >= 1000) return (value / 1000).toFixed(1) + 'K';
-      if (Number.isInteger(value)) return value.toLocaleString();
+      if (Math.abs(value) >= 1000) return this.abbr(value);
+      if (Number.isInteger(value)) return value.toLocaleString('en-US');
       return value.toFixed(2);
     },
 
     fmtDiff(diff) {
       if (diff == null) return '—';
       const sign = diff > 0 ? '+' : '';
-      if (Math.abs(diff) >= 1000000) return sign + (diff / 1000000).toFixed(1) + 'M';
-      if (Math.abs(diff) >= 1000) return sign + (diff / 1000).toFixed(1) + 'K';
-      if (Number.isInteger(diff)) return sign + diff.toLocaleString();
+      if (Math.abs(diff) >= 1000) return sign + this.abbr(diff);
+      if (Number.isInteger(diff)) return sign + diff.toLocaleString('en-US');
       return sign + diff.toFixed(2);
     },
 
     fmtDiffAbs(diff) {
       if (diff == null) return '—';
-      if (diff >= 1000000) return (diff / 1000000).toFixed(1) + 'M';
-      if (diff >= 1000) return (diff / 1000).toFixed(1) + 'K';
-      if (Number.isInteger(diff)) return diff.toLocaleString();
+      if (diff >= 1000) return this.abbr(diff);
+      if (Number.isInteger(diff)) return diff.toLocaleString('en-US');
       return diff.toFixed(2);
+    },
+
+    // Short data year for a row (PDIVarLabels.vintage): 'ACS 2020–2024',
+    // 'CDC SVI 2022', ... It names the source, so it is printed alone.
+    vintageLabel(d) {
+      const L = window.PDIVarLabels;
+      if (!d || !d.vintage) return '';
+      return (L && L.vintage) ? L.vintage(d.vintage, d.source_id, this.isES ? 'es' : 'en') : String(d.vintage);
+    },
+
+    // The unabbreviated value for a cell fmtVal shortens ('$90.0K'), as a
+    // tooltip; '' when the cell already shows the whole number.
+    fullVal(value, unit) {
+      if (typeof value !== 'number' || Math.abs(value) < 1000) return '';
+      const u = String(unit || '').toLowerCase();
+      if (u === 'percent' || u === '%' || u === 'percent_share' || u === 'ratio' || u === 'index' || u === 'percentile') return '';
+      if (u === 'dollars' || u === '$') return '$' + Math.round(value).toLocaleString('en-US');
+      const lbl = this.unitLabel(unit);
+      return value.toLocaleString('en-US') + (lbl ? ' ' + lbl : '');
     },
 
     // Plain unit label (lib/var-labels.js); never the raw code.
@@ -3216,9 +3739,8 @@ function compareTool() {
 
     fmtNum(n) {
       if (n == null) return '—';
-      if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
-      if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
-      return n.toLocaleString();
+      if (n >= 1000) return this.abbr(n);
+      return n.toLocaleString('en-US');
     },
 
     // Housing cost burden by income group. The catalog says "Bracket 1" to "Bracket 5";
@@ -3265,8 +3787,8 @@ function compareTool() {
       if (!d.ctx.normalized) return rank;
       const nv = which === 1 ? d.ctx.nv1 : d.ctx.nv2;
       if (nv == null) return rank;
-      const rate = nv >= 100 ? Math.round(nv).toLocaleString() : nv.toFixed(1);
-      return rate + '/10k · ' + rank;
+      const rate = nv >= 100 ? Math.round(nv).toLocaleString('en-US') : nv.toFixed(1);
+      return rate + (this.isES ? '/10 mil · ' : '/10k · ') + rank;
     },
 
     // The standardized-gap label always carries the verdict, including on
@@ -3281,7 +3803,7 @@ function compareTool() {
       if (!d.ctx) return '';
       const r = which === 1 ? d.ctx.rank1 : d.ctx.rank2;
       const p = which === 1 ? d.ctx.pct1 : d.ctx.pct2;
-      const nm = which === 1 ? (this.geo1Name || this.caLabel) : (this.geo2Name || this.cbLabel);
+      const nm = this.artName(which, true);
       if (!r) return '';
       const basis = d.ctx.normalized ? this.t('compare.ranked_per_10k') : '';
       const dirNote = this.isDirectional(d)
@@ -3306,7 +3828,7 @@ function compareTool() {
 
     fmtZ(d) {
       if (!d.ctx || d.ctx.zGap == null) return '—';
-      return Math.abs(d.ctx.zGap).toFixed(2) + ' SD';
+      return Math.abs(d.ctx.zGap).toFixed(2) + (this.isES ? ' DE' : ' SD');
     },
 
     // Neutral-direction indicators get a grey bar. Otherwise the bar is blue when
@@ -3338,12 +3860,13 @@ function compareTool() {
 
     zTitle(d) {
       if (!d.ctx || d.ctx.zGap == null) return '';
-      const a = this.geo1Name || this.caLabel;
-      const b = this.geo2Name || this.cbLabel;
+      // Opens a sentence: 'El condado de Dane' in Spanish.
+      const a = this.artName(1, true);
+      const b = this.artName(2, true);
       const mag = Math.abs(d.ctx.zGap).toFixed(2);
       const basis = d.ctx.normalized ? this.t('compare.zt_normalized_basis') : '';
       const head = this.t('compare.zt_the_two_are') + mag + this.t('compare.zt_apart') + basis + '.';
-      const btwn = this.t('compare.zt_between_prefix') + d.ctx.between + this.t('compare.zt_between_suffix') + d.ctx.n + this.t('compare.zt_fall_between');
+      const btwn = this.t('compare.zt_between_prefix') + d.ctx.between + this.t('compare.zt_between_suffix') + d.ctx.n + this.t(d.ctx.between === 1 ? 'compare.zt_fall_between_one' : 'compare.zt_fall_between');
       if (!this.isDirectional(d)) {
         return head + btwn + this.t('compare.zt_no_direction');
       }
@@ -3449,7 +3972,12 @@ function compareTool() {
       return 'cat-' + (map[cat] || cat);
     },
 
-    inferCategory(varId, name) {
+    inferCategory(varId, name, sourceId) {
+      // Source and id first: they do not change with the display language.
+      const src = String(sourceId || '').toLowerCase();
+      const id = String(varId || '').toLowerCase();
+      if (src.startsWith('usda')) return 'food';
+      if (id.includes('cost_burden') || id.includes('housing_units')) return 'housing';
       const s = (varId + ' ' + (name || '')).toLowerCase();
       const patterns = {
         'economic': ['income', 'poverty', 'gini', 'earnings', 'wage', 'employment', 'unemployment', 'labor', 'laus', 'unemploy', 'gdp', 'economic'],

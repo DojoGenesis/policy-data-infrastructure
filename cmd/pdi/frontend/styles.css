@@ -690,8 +690,16 @@ a:hover {
     min-height: 44px;
     padding: 0.35em 0.9em;
   }
+  /* html.js is set by the head script before first paint, so the phone
+     header is collapsed from the first frame; nav.js (nav-collapsible) and
+     the load-event failsafe (nav-failed) below keep it recoverable. */
+  html.js .site-header .nav-toggle { display: inline-flex; }
+  html.js .site-header .site-nav:not([data-open]) { display: none; }
+  html.js.nav-failed .site-header .site-nav { display: flex; }
+  html.js.nav-failed .site-header .nav-toggle { display: none; }
   .site-header.nav-collapsible .nav-toggle { display: inline-flex; }
   .site-header.nav-collapsible .site-nav { display: none; }
+  html.js .site-header .site-nav[data-open],
   .site-header.nav-collapsible .site-nav[data-open] {
     display: flex;
     flex-direction: column;
@@ -772,7 +780,8 @@ a:hover {
 /* ═══════════════════════════════════════════════════════════════════
    DATA TABLES
    ──────────────────────────────────────────────────────────────────
-   Dark rows, alternating --bg-alt stripes, sticky header.
+   Dark rows, alternating --bg-alt stripes. (No sticky header: every table sits
+   in an overflow-x wrapper, which would be its scroll container.)
    No hex, no named color — every stripe is a token or color-mix().
    ═══════════════════════════════════════════════════════════════════ */
 
@@ -781,12 +790,6 @@ a:hover {
   border-collapse: collapse;
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
-}
-
-.data-table thead {
-  position: sticky;
-  top: 0;
-  z-index: 1;
 }
 
 .data-table th {
@@ -1396,7 +1399,10 @@ select option {
   display: inline-flex;
   align-items: center;
   padding: 0.3em 0.85em;
+  min-height: 24px;
+  font-family: inherit;
   font-size: 0.75rem;
+  line-height: 1.3;
   font-weight: 600;
   border: 1px solid var(--border);
   border-radius: var(--r-chip);
@@ -1411,10 +1417,41 @@ select option {
   border-color: var(--accent);
   color: var(--text);
 }
-.filter-chip.active {
+.filter-chip.active,
+.filter-chip[aria-pressed="true"] {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--bg);
+}
+@media (pointer: coarse), (max-width: 600px) {
+  .filter-chip, a.evidence-chip { min-height: 36px; }
+}
+
+/* Sortable column header: a reset button inside <th aria-sort>. */
+.th-sort {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  text-align: inherit;
+  min-height: 24px;
+}
+
+/* One focus ring for the shared interactive controls. */
+.th-sort:focus-visible,
+.evidence-card-toggle:focus-visible,
+.filter-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -2125,7 +2162,8 @@ html.js .page-view {
    PDIDeepLink utility in /static/lib/deeplink.js.
    ═══════════════════════════════════════════════════════════════════ */
 
-.copy-link-btn {
+.copy-link-btn,
+.page-action-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -2141,12 +2179,18 @@ html.js .page-view {
   transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
   white-space: nowrap;
 }
-.copy-link-btn:hover {
+.copy-link-btn[hidden],
+.page-action-btn[hidden] {
+  display: none;
+}
+.copy-link-btn:hover,
+.page-action-btn:hover {
   background: var(--surface);
   color: var(--text);
   border-color: var(--accent);
 }
-.copy-link-btn svg {
+.copy-link-btn svg,
+.page-action-btn svg {
   flex-shrink: 0;
 }
 .copy-link-btn--copied {

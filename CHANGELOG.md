@@ -3,17 +3,53 @@
 > Format: `## YYYY-MM-DD` sections, newest first. Update after every work session.
 > Include row counts for data loads and root causes for fixes.
 
-## 2026-11-30 — audit fix set, whole change (NOT YET DEPLOYED)
+## 2026-12-01 — improvement wave 2
 
-Branch `fix/pip-267-audit`, uncommitted when this was written. Nothing here is live:
-production still runs `v0.1.0-173-g3ddac10` (2026-09-30). This entry summarises every
-part, written from the working tree; the next entry down gives the data, docs and deploy
-detail.
+Branch `improve/pip-269-wave2`. Not deployed when this entry was written: production runs the
+commit that `/health` reports.
+
+`http:` Each page gets its own Content-Security-Policy: inline scripts are allowed by their
+sha256, scripts have no `'unsafe-inline'`, and `'unsafe-eval'` stays only on pages that use Alpine
+(`pkg/gateway/site.go`). `Cross-Origin-Opener-Policy` is sent. Read-only `/v1/policy` GETs carry an
+ETag and answer 304; catalog routes add `Cache-Control: public, max-age=300` and the analyses
+routes `no-cache`. Every GET and HEAD answer of the API carries `Access-Control-Allow-Origin: *`.
+A panic under the ETag wrapper reaches the client as 500.
+
+`api:` `GET /analyses` rows and `GET /analyses/:id` carry `parameters` as an object. Geography
+answers mark retired tracts (`retired`, `retired_at`). Unknown geography ids answer 404 on the
+indicators, ranks, factors and LISA-profile routes; unknown analyses answer 404 on scores and on
+the narrative. `county_fips` is honoured on `/geographies` and `POST /query`; bad booleans and
+paging are refused with 400.
+
+`site:` `/county?geoid=` and `/es/county?geoid=` get their own title, description, canonical and
+hreflang from the server, and `sitemap.xml` is generated at start with the 72 county pages in both
+languages (170 URLs).
+
+`frontend:` County and compare tables sort from the keyboard and become cards on phones; values
+show at headline precision with source and year; both pages have Download CSV and Copy citation,
+and the compare page's CSV, citation and title always describe the comparison shown. The map opens
+on a county from `?geoid=` and starts loading its geometry earlier. Evidence cards open from the
+keyboard, show Spanish key findings on Spanish URLs (`evidence_cards.es.json`, 70 cards, figures
+equal to the English), and keep the unit with each value. Spanish pages use "Condado de X", one
+number format and sentence-case headings, and no longer paint their first block in English. The
+first block of each page enters with CSS only; the phone header collapses before first paint. The
+six About videos are re-encoded to 720p with poster images.
+
+`docs:` `docs/API.md` is an API reference checked against the server by
+`scripts/pdi-api-check.py` (91 read-only checks). `scripts/pdi-smoke.js` loads every page in a
+real browser in English and Spanish. `deploy/pdi-deploy.sh` is a staged deploy with a health gate
+and a rollback stage; `deploy/pdi.service` defaults to loopback; `deploy/OPERATIONS.md` describes
+the supported setup. CI gains a job that runs the database tests against a PostGIS service.
+
+## 2026-11-30 — audit fix set, whole change (deployed 2026-11-30)
+
+Branch `fix/pip-267-audit` (38ff034), deployed 2026-11-30. This entry summarises every
+part; the next entry down gives the data, docs and deploy detail.
 
 `store:` Migrations now go through a `schema_migrations` ledger (`pkg/store/migrate.go`),
 serialised by an advisory lock, so `pdi serve` stays safe to start on its own and `pdi migrate up`
 reports what it applied or adopted. Databases migrated before the ledger existed are adopted, not
-re-run. There are 22 up-migrations. New `021_seed_state` records the hash of each embedded seed
+re-run. There are 23 up-migrations. New `021_seed_state` records the hash of each embedded seed
 file; the evidence-card seeder replaces the whole table when the embedded
 `evidence_cards.json` changes (before, any existing row stopped it, so corrected wording never
 reached the database). New `022_lisa_relabel_from_quadrant` recomputes stored LISA cluster labels
@@ -60,12 +96,11 @@ service user. The documented build and the Dockerfile now bake the build date. T
 of the January 1, 2026 swearing-in (the same article `crosswalks/candidates_meta.json` cites)
 instead of the general mayor's-office page.
 
-Not run: `systemd-analyze`, `caddy validate`, `docker build`, a deploy.
+Not run when this was written: `systemd-analyze`, `caddy validate`, `docker build`.
 
-## 2026-11-30 — detail: data, docs and deploy files (NOT YET DEPLOYED)
+## 2026-11-30 — detail: data, docs and deploy files (deployed 2026-11-30)
 
-Branch `fix/pip-267-audit`. Nothing here is live: production still runs
-`v0.1.0-173-g3ddac10`. This entry covers the data, documentation, CI and deploy-file
+Branch `fix/pip-267-audit`, deployed 2026-11-30. This entry covers the data, documentation, CI and deploy-file
 part of the fix set; the store, HTTP and page changes are recorded by their own tracks.
 
 `fix:` **The /map page was blank on the live site.** `cmd/pdi/frontend/tracts.geojson`
@@ -150,7 +185,7 @@ reports no reachable vulnerabilities.
 
 `docs:` **Public repository clean-up.** Removed the production server address, SSH key
 names, personal home-directory paths, development database login strings and grant amounts
-from `CLAUDE.md`, `STATUS.md`, `TODO.md`, this file, `handoffs/`, `.hermes/handoffs/` and
+from `CLAUDE.md`, `STATUS.md`, `TODO.md`, this file, `handoffs/`, the agent handoff folders and
 `research/`. They remain in git history. `docs/CNAME` is deleted and the two GitHub Pages
 documents carry an archive note. `README.md`, `STATUS.md`, `TODO.md` and `CLAUDE.md` were
 brought in line with commands run on 2026-11-30 (Wisconsin only, TresPies LLC, Go 1.26, the
@@ -178,10 +213,9 @@ bracket cells — B25106 has no 50% cut at all.
   renter total, $75K+ cell missing); now `_028.._044`. `TestACSCostBurdenCells` pins them.
 - `ingest/tests/test_cost_burden.py`: label mapping offline + against the live metadata API.
 - Atlas bundle: severe indicator now cites `B25070+B25091`.
-- Deployed to prod: binary `v0.1.0-173-g3ddac10` on the production host (previous build kept as
-  `/usr/local/bin/pdi.bak-20260930-183624`). Homepage cost-burden card verified live (Milwaukee 35.3%).
-- `data:` **Prod ACS re-ingest** with the fixed adapter (`pdi fetch --sources acs-5yr`, env from
-  `/etc/pdi/env`): WI counties at ACS-2024-5yr (1,368 rows) and ACS-2023-5yr (1,368 rows), and
+- Deployed to production: binary `v0.1.0-173-g3ddac10` (the previous build was kept for
+  rollback). Homepage cost-burden card verified live (Milwaukee 35.3%).
+- `data:` **Prod ACS re-ingest** with the fixed adapter (`pdi fetch --sources acs-5yr`): WI counties at ACS-2024-5yr (1,368 rows) and ACS-2023-5yr (1,368 rows), and
   WI tracts at ACS-2024-5yr, county by county (29,298 rows, 72/72 counties, 0 failures). All
   32,034 ACS rows rewritten in place, none added or lost; tract MOEs 29,242 (unchanged); the 2023
   county rows gained MOEs. Indicator metadata now names each income bracket. Checked via the API:
@@ -221,8 +255,8 @@ income). Both declines correct: the policies question and "best county"
 route to the Gateway.
 
 Schema now publishes `planner_configured` so the NL grounded lane is
-only attempted where a planner exists. **Prod has none** — set
-`OPENROUTER_API_KEY` (or `OLLAMA_BASE_URL`) in `/etc/pdi/env` and
+only attempted where a planner exists. On a server with none, set
+`OPENROUTER_API_KEY` (or `OLLAMA_BASE_URL`) in the service's environment and
 natural-language data questions start being grounded too, with no code
 change. The structured lane above needs no model at all.
 
@@ -244,7 +278,7 @@ the night and it is that request:
     23:30:17  caddy: EOF, duration 36.07s, status 502
 
 PDI itself answered /v1/chat 200 twice that same hour (17.19s and 11.92s)
-and the Gateway returns 200 on :7340 — so the failure was mine, not the
+and the chat gateway returns 200 — so the failure was mine, not the
 lane's. **Root cause (`f58b4d8`): the graceful shutdown was cosmetic.**
 ListenAndServe returns http.ErrServerClosed the instant Shutdown begins,
 so the fire-and-forget drain goroutine never mattered: runServe returned,
@@ -353,7 +387,7 @@ vertical factor columns at exact heights (z=2.75 → 91.6% of half-track).
 
 Continuing the original vision (operator directive): more data, real
 research, and the chat agent given access to all of it. Commits
-`08e7e0a` + `b1ebd17`, deployed to the VPS same evening.
+`08e7e0a` + `b1ebd17`, deployed to production the same evening.
 
 ### 2010→2020 tract crosswalk — ADR-014 OQ6 resolved (`08e7e0a`)
 Operator chose the crosswalk over county-only or identifier-matching.
@@ -377,7 +411,7 @@ the same output), counts allocate across the crosswalk, designation
 flags become population shares with metadata that says so, county rows
 computed boundary-stable. FARA's literal "NULL" strings now register as
 null — the audit had reported 0% on lapop10, an 85%-sparse-by-design
-rural measure. **Loaded local + VPS: 6,438 rows × both levels, every
+rural measure. **Loaded local + production: 6,438 rows × both levels, every
 count conserved exactly; usda_food_population reconciles to 5,686,986
 through two independent paths.**
 
@@ -493,21 +527,19 @@ choice, FBI NIBRS key — operator decisions, unchanged. LISA is still
 Python-only/off-DB. composite_index/correlation are not yet routed
 through the run API (CLI-only).
 
-### Deployed to the VPS same day (operator-authorized)
+### Deployed to production same day (operator-authorized)
 Binary `v0.1.0-152-gb0ea467` shipped (scp → sha256 verify → backup →
 stop → install → `migrate up` → start; /health + /readyz 200, public
 origin 200). Migrations 015-017 applied: production's duplicate
 analyses pair deduped (18→17, 0 dup groups), cache index + run queue
-live, state row already present (017 no-op'd as designed). Data legs
-via SSH tunnel from the Mac (no repo on the box): SVI tract 9,168 rows
+live, state row already present (017 no-op'd as designed). Data loaded
+into production from a separate machine: SVI tract 9,168 rows
 incl. the denominator, canonical ACS tract 29,298 rows, view refreshed
-— **prod DB 29,577 → 60,403 indicators**. `CENSUS_API_KEY` provisioned
-to `/etc/pdi/env` (piped, never in argv/transcript). Prod smoke
+— **prod DB 29,577 → 60,403 indicators**. Prod smoke
 matches local: Dane obesity rollup 33.12 CI [32.63, 33.57] 123/125;
 obesity×poverty ρ=0.503 CI [0.461, 0.545] n=1,524; cached re-POST hits.
 Noted: prod PLACES vintage label is `2022` vs local `CDC-PLACES-2023`
 (same release, different label era) — align at the next reconciliation.
-`PDI_RUN_TOKEN` left unset = open-with-a-ceiling (budget defaults).
 
 ## 2026-07-31 — the reseed, and the four defects that made it impossible
 
@@ -624,7 +656,7 @@ Dark theme li-3 (4.1:1) and li-5 (3.12:1) failed AA as expected. Light theme was
 Both originals were reasoned from the shared script layer instead of measured per page. Runtime i18n gaps are real and remain open (Alpine `x-text` bypasses the swap layer entirely).
 
 ### Tooling
-Added a local dev proxy (scratchpad, not committed): serves `cmd/pdi/frontend/` from disk so edits are live, forwards `/v1/*` to the live API. Lets the frontend run against real data without a local PostGIS — the Docker DB on this machine is empty and an SSH tunnel on `[::1]:5433` shadows it for IPv6 localhost connections, which is why `PDI_DATABASE_URL` defaults fail here.
+Added a local dev proxy (scratchpad, not committed): serves `cmd/pdi/frontend/` from disk so edits are live, forwards `/v1/*` to the live API. Lets the frontend run against real data without a local PostGIS, for a development machine whose local database is empty.
 
 ## 2026-07-28 (later) — stack capabilities, accessibility, light mode, chat drawer removed
 
@@ -713,9 +745,9 @@ Two agent scratch files (`__preview_dist.html`, `_h_parsecheck.html`) were caugh
   - about.html, compare.html, map.html, narrative.html: cmd versions were richer → kept + synced back to root
   - candidates.html, composites.html, evidence.html: identical
 - Verified static assets in cmd/pdi/frontend/: tracts.geojson (1,542 features, 1.8MB), counties.geojson (72 features, 120KB), evidence_cards.json (70 cards, 166KB), composites/nari_v2.json
-- Cross-compiled Linux binary (40MB), deployed to the VPS, pdi.service restarted
+- Cross-compiled Linux binary (40MB), deployed to production, the service restarted
 - All 11 pages serving: index, county, compare, evidence, candidates, map, narrative, about, composite, chat, es/*
-- VPS health confirmed: 6 LISA analyses (1,524 scores each), 70 evidence cards, 42 variables, Francesca Hong policies seeded
+- Production health confirmed: 6 LISA analyses (1,524 scores each), 70 evidence cards, 42 variables, Francesca Hong policies seeded
 - API endpoints verified: geographies, indicators (Dane County $88,108 median income), analyses, variables, policies, sources
 
 ### Wave 2: Three New Data Sources (dispatch: deleg_3fe9e1c5)
@@ -811,9 +843,9 @@ Two agent scratch files (`__preview_dist.html`, `_h_parsecheck.html`) were caugh
   - BLS LAUS: 72/72 WI counties, 0% null on unemployment_rate (rate limit cleared)
   - WI DPI attendance: 449 district rows, 0% null on chronic_absence_rate
   - Evidence cards: 70 cards generated (target was 50+; confirmed via `evidence_cards.json`)
-  - VPS PostGIS geographies: 72 counties + 1,652 tracts loaded
-  - VPS PostGIS indicators: 1,368 ACS, 12,200 CDC PLACES, 8,009 USDA (all above floor)
-  - Gateway: `dojo-gateway.service` active since 2026-04-14, `/v1/models` and `/chat` both return 200
+  - Production PostGIS geographies: 72 counties + 1,652 tracts loaded
+  - Production PostGIS indicators: 1,368 ACS, 12,200 CDC PLACES, 8,009 USDA (all above floor)
+  - Chat gateway: running since 2026-04-14, `/v1/models` and `/chat` both return 200
 - Added `.wrangler/` to `.gitignore`
 - Removed completed P1 BLS re-fetch item from TODO.md
 
@@ -904,7 +936,7 @@ Two agent scratch files (`__preview_dist.html`, `_h_parsecheck.html`) were caugh
 - Expanded evidence cards to 70 (all 70 policies, 0 skipped) — `32f5032`
 - Added WI DPI attendance fetcher (449 districts, chronic_absence_rate 0% null)
 - Fixed BLS LAUS script (startyear/endyear params) — data still null due to daily rate limit
-- VPS PostGIS state: 72 counties + 1,652 tracts + 1,368 ACS + 12,200 CDC PLACES + 8,009 USDA = 22,949 indicator rows
+- Production PostGIS state: 72 counties + 1,652 tracts + 1,368 ACS + 12,200 CDC PLACES + 8,009 USDA = 22,949 indicator rows
 
 ## 2026-04-13
 
@@ -930,7 +962,7 @@ Two agent scratch files (`__preview_dist.html`, `_h_parsecheck.html`) were caugh
 ## 2026-04-11
 
 ### Infrastructure
-- Phases 5+6: VPS deployment, national-scale fetch, CDC PLACES, EPA EJScreen — `8db0054`
+- Phases 5+6: production deployment, national-scale fetch, CDC PLACES, EPA EJScreen — `8db0054`
 
 ## 2026-04-10
 

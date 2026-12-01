@@ -1,6 +1,7 @@
 package gateway
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -52,8 +53,20 @@ func (p *PolicyPlugin) handleListGeographies(c *gin.Context) {
 	q.ParentGEOID = c.Query("parent_geoid")
 	q.StateFIPS = c.Query("state_fips")
 	q.NameSearch = c.Query("name")
-	q.IncludeRetired = queryBool(c, "include_retired")
-	q.RetiredOnly = queryBool(c, "retired_only")
+	if cf, present := c.GetQuery("county_fips"); present {
+		if !reCountyFIPS.MatchString(cf) {
+			badRequest(c, msgCountyFIPS)
+			return
+		}
+		q.CountyFIPS = cf
+	}
+	var ok bool
+	if q.IncludeRetired, ok = queryBool(c, "include_retired"); !ok {
+		return
+	}
+	if q.RetiredOnly, ok = queryBool(c, "retired_only"); !ok {
+		return
+	}
 
 	limit, offset, ok := queryPaging(c, 50)
 	if !ok {
@@ -171,6 +184,15 @@ func (p *PolicyPlugin) handleGetChildren(c *gin.Context) {
 		return
 	}
 
+	includeRetired, ok := queryBool(c, "include_retired")
+	if !ok {
+		return
+	}
+	retiredOnly, ok := queryBool(c, "retired_only")
+	if !ok {
+		return
+	}
+
 	childLevel, ok := geo.ChildLevel(parent.Level)
 	if !ok {
 		c.JSON(http.StatusOK, GeographyListResponse{Items: []GeographyResponse{}, Total: 0, Count: 0, Limit: limit, Offset: offset})
@@ -180,8 +202,8 @@ func (p *PolicyPlugin) handleGetChildren(c *gin.Context) {
 	childQ := store.GeoQuery{
 		Level:          childLevel,
 		ParentGEOID:    geoid,
-		IncludeRetired: queryBool(c, "include_retired"),
-		RetiredOnly:    queryBool(c, "retired_only"),
+		IncludeRetired: includeRetired,
+		RetiredOnly:    retiredOnly,
 		Limit:          limit,
 		Offset:         offset,
 	}
@@ -232,13 +254,23 @@ func (p *PolicyPlugin) handleGetIndicators(c *gin.Context) {
 		q.Vintages = parseCSV(v)
 		q.LatestOnly = false
 	}
-	if latest := c.Query("latest"); latest == "false" {
-		q.LatestOnly = false
+	if raw := c.Query("latest"); raw != "" {
+		latest, err := strconv.ParseBool(raw)
+		if err != nil {
+			badRequest(c, "latest must be true or false.")
+			return
+		}
+		if !latest {
+			q.LatestOnly = false
+		}
 	}
 
 	inds, err := p.store.QueryIndicators(c.Request.Context(), q)
 	if err != nil {
 		internalError(c, err)
+		return
+	}
+	if len(inds) == 0 && !p.geographyExists(c, geoid) {
 		return
 	}
 
@@ -261,6 +293,9 @@ func (p *PolicyPlugin) handleGetRanks(c *gin.Context) {
 		internalError(c, err)
 		return
 	}
+	if len(ranks) == 0 && !p.geographyExists(c, geoid) {
+		return
+	}
 	c.JSON(http.StatusOK, gin.H{"geoid": geoid, "ranks": ranks, "total": len(ranks)})
 }
 
@@ -273,6 +308,9 @@ func (p *PolicyPlugin) handleGetFactors(c *gin.Context) {
 	scores, err := p.store.QueryFactorScores(c.Request.Context(), geoid)
 	if err != nil {
 		internalError(c, err)
+		return
+	}
+	if len(scores) == 0 && !p.geographyExists(c, geoid) {
 		return
 	}
 
@@ -291,6 +329,23 @@ func (p *PolicyPlugin) handleGetFactors(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"geoid": geoid, "factors": items, "total": len(items)})
 }
 
+// geographyExists is the check behind an empty answer on a geography
+// sub-endpoint (seam S13): a known GEOID with no data stays 200 with an
+// empty list, an unknown one is 404. It answers the request and returns
+// false when the geography is missing or cannot be read.
+func (p *PolicyPlugin) geographyExists(c *gin.Context, geoid string) bool {
+	if _, err := p.store.GetGeography(c.Request.Context(), geoid); err != nil {
+		storeError(c, err, msgNoGeography)
+		return false
+	}
+	return true
+}
+
+const (
+	msgNoGeography = "No geography has that GEOID."
+	msgNoAnalysis  = "No analysis has that id."
+)
+
 // ── POST /query ─────────────────────────────────────────────────────────────
 
 // handleQuery runs a flexible geography query with optional inline indicator
@@ -308,9 +363,14 @@ func (p *PolicyPlugin) handleQuery(c *gin.Context) {
 		abortError(c, http.StatusBadRequest, CodeInvalidPaging, pagingMessage, nil)
 		return
 	}
+	if req.CountyFIPS != "" && !reCountyFIPS.MatchString(req.CountyFIPS) {
+		badRequest(c, msgCountyFIPS)
+		return
+	}
 	q := store.GeoQuery{
 		ParentGEOID:    req.ParentGEOID,
 		StateFIPS:      req.StateFIPS,
+		CountyFIPS:     req.CountyFIPS,
 		NameSearch:     req.NameSearch,
 		IncludeRetired: req.IncludeRetired,
 		RetiredOnly:    req.RetiredOnly,
@@ -618,7 +678,6 @@ func (p *PolicyPlugin) handleServeNarrative(c *gin.Context) {
 	if !ok {
 		return
 	}
-
 	scope := c.DefaultQuery("scope", "")
 	if scope != "" && !reGEOID.MatchString(scope) {
 		badRequest(c, "scope must be a GEOID of 2, 5, 11 or 12 digits.")
@@ -629,7 +688,20 @@ func (p *PolicyPlugin) handleServeNarrative(c *gin.Context) {
 		abortError(c, http.StatusNotFound, CodeNotFound, msgUnknownTemplate, nil)
 		return
 	}
+	// An unknown analysis is a 404 in the shared error shape (seam S13),
+	// not a 200 brief about nothing. Checked after the cheap input checks.
+	analysis, err := p.store.GetAnalysis(c.Request.Context(), analysisID)
+	if err != nil {
+		storeError(c, err, msgNoAnalysis)
+		return
+	}
 	count := 5
+	// The scope named in the heading: ?scope= when given, else the
+	// analysis's own scope (already read above, so not fetched again).
+	nameGEOID := scope
+	if nameGEOID == "" && analysis != nil {
+		nameGEOID = analysis.ScopeGEOID
+	}
 
 	ctx := c.Request.Context()
 	eng := narrative.NewEngine(p.store)
@@ -640,7 +712,7 @@ func (p *PolicyPlugin) handleServeNarrative(c *gin.Context) {
 	doc, err := eng.Generate(ctx, narrative.GenerateRequest{
 		Template:     tmpl,
 		ScopeGEOID:   scope,
-		ScopeName:    resolveScopeName(ctx, p.store, scope, analysisID),
+		ScopeName:    resolveScopeName(ctx, p.store, nameGEOID, ""),
 		AnalysisID:   analysisID,
 		ChapterCount: count,
 	})
@@ -772,6 +844,11 @@ func (p *PolicyPlugin) handlePipelineEvents(c *gin.Context) {
 // database, ordered most-recent first. Frontends use this to discover
 // analysis_ids for use in score queries and narrative generation.
 func (p *PolicyPlugin) handleListAnalyses(c *gin.Context) {
+	// Paging is validated (400 invalid_paging) but not applied: the list is
+	// not paged, and a valid request gets every run.
+	if _, _, ok := queryPaging(c, 50); !ok {
+		return
+	}
 	summaries, err := p.store.ListAnalyses(c.Request.Context())
 	if err != nil {
 		internalError(c, err)
@@ -788,6 +865,7 @@ func (p *PolicyPlugin) handleListAnalyses(c *gin.Context) {
 			Vintage:    as.Vintage,
 			ComputedAt: as.ComputedAt,
 			ScoreCount: as.ScoreCount,
+			Parameters: parametersObject(as.Parameters),
 		})
 	}
 
@@ -796,6 +874,16 @@ func (p *PolicyPlugin) handleListAnalyses(c *gin.Context) {
 		Total:    len(items), // the list is not paged
 		Count:    len(items),
 	})
+}
+
+// parametersObject returns raw when it is a JSON object, else {}, so the
+// parameters field of an analyses row is always an object (seam S6).
+func parametersObject(raw json.RawMessage) json.RawMessage {
+	t := bytes.TrimSpace(raw)
+	if len(t) > 0 && t[0] == '{' && json.Valid(t) {
+		return json.RawMessage(t)
+	}
+	return json.RawMessage("{}")
 }
 
 // ── Narrative stub ──────────────────────────────────────────────────────────
@@ -840,12 +928,19 @@ func (p *PolicyPlugin) handleGetAnalysis(c *gin.Context) {
 		storeError(c, err, "No analysis has that id.")
 		return
 	}
+	// parameters is always an object, as in the list (seam S6).
+	params := json.RawMessage("{}")
+	if len(result.Parameters) > 0 {
+		if raw, err := json.Marshal(result.Parameters); err == nil {
+			params = parametersObject(raw)
+		}
+	}
 	c.JSON(http.StatusOK, gin.H{
 		"id":          result.ID,
 		"type":        result.Type,
 		"scope_geoid": result.ScopeGEOID,
 		"scope_level": result.ScopeLevel,
-		"parameters":  result.Parameters,
+		"parameters":  params,
 		"results":     result.Results,
 		"vintage":     result.Vintage,
 	})
@@ -857,6 +952,10 @@ func (p *PolicyPlugin) handleGetAnalysis(c *gin.Context) {
 func (p *PolicyPlugin) handleGetAnalysisScores(c *gin.Context) {
 	id, ok := requireUUIDParam(c, "id")
 	if !ok {
+		return
+	}
+	if _, err := p.store.GetAnalysis(c.Request.Context(), id); err != nil {
+		storeError(c, err, msgNoAnalysis)
 		return
 	}
 	tier := c.Query("tier")
@@ -1315,6 +1414,10 @@ func (p *PolicyPlugin) geoFromStore(g geo.Geography, inds []store.Indicator, sco
 		Lat:         g.Lat,
 		Lon:         g.Lon,
 	}
+	if g.RetiredAt != nil {
+		resp.Retired = true
+		resp.RetiredAt = g.RetiredAt.UTC().Format("2006-01-02")
+	}
 	for _, ind := range inds {
 		resp.Indicators = append(resp.Indicators, p.indicatorToResponse(ind))
 	}
@@ -1549,17 +1652,27 @@ func formatInt(n int) string {
 // queryBool reads an optional boolean query parameter. An absent, empty, or
 // unparseable value yields false, so a malformed flag degrades to the safe
 // default rather than rejecting the request.
-func queryBool(c *gin.Context, key string) bool {
-	v := c.Query(key)
-	if v == "" {
-		return false
+// queryBool reads a boolean query parameter. Absent or empty is false;
+// anything strconv.ParseBool accepts (1, t, true, TRUE, 0, f, false, ...)
+// is its value. Any other value is answered with 400 invalid_request naming
+// the parameter, and ok is false: the caller returns.
+func queryBool(c *gin.Context, key string) (v bool, ok bool) {
+	raw := c.Query(key)
+	if raw == "" {
+		return false, true
 	}
-	b, err := strconv.ParseBool(v)
+	b, err := strconv.ParseBool(raw)
 	if err != nil {
-		return false
+		badRequest(c, key+" must be true or false.")
+		return false, false
 	}
-	return b
+	return b, true
 }
+
+// reCountyFIPS is a county FIPS code within a state: exactly three digits.
+var reCountyFIPS = regexp.MustCompile(`^[0-9]{3}$`)
+
+const msgCountyFIPS = "county_fips must be a 3-digit county FIPS code."
 
 func parseCSV(s string) []string {
 	if s == "" {
@@ -1644,6 +1757,11 @@ func (p *PolicyPlugin) handleGetLISACountyProfile(c *gin.Context) {
 			// nobody can name.
 			profile = &store.LISACountyProfile{GEOID: geoid}
 		}
+	}
+
+	if profile.AnalysisID == "" && profile.TotalTracts == 0 && len(profile.Clusters) == 0 &&
+		len(profile.AnalysesAvailable) == 0 && !p.geographyExists(c, geoid) {
+		return
 	}
 
 	clusters := make([]LISAClusterEntryResponse, 0, len(profile.Clusters))

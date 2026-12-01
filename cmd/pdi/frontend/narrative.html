@@ -5,7 +5,8 @@
 <script>(function(d){var r=d.documentElement;r.classList.add('js');
 try{var t=localStorage.getItem('tp-theme');if(t==='light'||t==='dark'){r.setAttribute('data-theme',t);}}catch(e){}
 if(d.hidden){r.classList.add('motion-failed');}
-window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed');},2000);})(document);</script>
+window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed');},2000);
+window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.add('nav-failed');}});})(document);</script>
 <style>html.motion-failed .reveal,html.motion-failed .reveal.in{opacity:1!important;transform:none!important;transition:none!important}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Briefs — PDI</title>
@@ -54,6 +55,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
      alpine.min.js can boot. -->
 <script src="/static/lang-toggle.js"></script>
 <script defer src="/static/nav.js"></script>
+<script defer src="/static/lib/var-labels.js"></script>
 <script defer src="/static/alpine.min.js"></script>
 
 <style>
@@ -71,6 +73,13 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     margin-inline: auto;
     padding-inline: clamp(16px, 3vw, 24px);
   }
+
+  /* A brief with one chapter has no sidebar: the prose takes the page. */
+  .narrative-layout.no-sidebar {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: var(--wrap-narrow, 880px);
+  }
+  main#main { min-height: 100svh; }
 
   /* ── Chapter Sidebar ────────────────────────────────────────────── */
   .chapter-sidebar {
@@ -176,6 +185,8 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   .prose .cover::before { display: none; }
   .prose .cover h1 {
     font-size: clamp(1.6rem, 5vw, 2.6rem);
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .prose .cover .subtitle {
     color: var(--muted);
@@ -583,13 +594,15 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   .pick-list {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 8px;
+    gap: 6px;
   }
   .pick-item {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25em;
-    padding: 0.75em 0.9em;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 0.75em;
+    row-gap: 0.15em;
+    align-items: baseline;
+    padding: 0.45em 0.9em;
     background: var(--surface);
     border: 1px solid var(--border);
     border-left: 3px solid var(--accent);
@@ -605,16 +618,29 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     transform: translateX(2px);
   }
   .pick-name {
+    line-height: 1.25;
     font-size: 0.88rem;
     font-weight: 600;
     color: var(--text);
   }
+  .pick-name,
+  .pick-meta { grid-column: 1 / -1; }
+  .pick-type {
+    line-height: 1.3;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
   .pick-meta {
     font-size: 0.72rem;
     color: var(--quiet);
-    font-family: var(--font-mono);
+    font-family: inherit;
+    line-height: 1.3;
   }
   .pick-action {
+    grid-column: 2;
+    grid-row: 2;
+    white-space: nowrap;
+    line-height: 1.25;
     font-size: 0.78rem;
     font-weight: 600;
     color: var(--accent);
@@ -846,8 +872,9 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
       <div class="pick-list" x-show="catalogState === 'ready' && catalog.length > 0" x-cloak>
         <template x-for="a in catalog" :key="a.id">
-          <a class="pick-item" :href="'/narrative?analysis_id=' + encodeURIComponent(a.id)">
+          <a class="pick-item" :href="'/narrative?analysis_id=' + encodeURIComponent(a.id)" @click="rememberCounty(a)">
             <span class="pick-name" x-text="placeLabel(a)"></span>
+            <span class="pick-type" x-text="typeLabel(a.type)"></span>
             <span class="pick-meta" x-text="metaLabel(a)"></span>
             <span class="pick-action" x-text="t('Read the brief', 'Leer el informe') + ' →'"></span>
           </a>
@@ -872,7 +899,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   </div>
 
   <!-- ── Narrative + Sidebar ──────────────────────────────────────── -->
-  <div class="narrative-layout reveal" x-show="!loading && !error && narrativeHTML" x-cloak>
+  <div class="narrative-layout reveal" :class="{ 'no-sidebar': chapters.length <= 1 }" x-show="!loading && !error && narrativeHTML" x-cloak>
 
     <!-- Chapter Navigation Sidebar -->
     <aside class="chapter-sidebar" x-show="chapters.length > 1">
@@ -931,7 +958,10 @@ function narrativeReader() {
     rawAnalyses: [],           // every analysis, newest first
     catalogState: 'loading',   // 'loading' | 'ready' | 'error'
     countyNames: {},           // geoid -> "Dane County"
+    varNames: {},              // measure id -> the API's English name
     lang: 'en',
+    briefCounty: '',           // API name of the county whose brief is open
+    briefShown: false,         // true only once that brief has loaded
 
     /* Dynamic strings can't carry data-en/data-es (Alpine owns their
        textContent), so they pick a language through here instead. */
@@ -943,6 +973,7 @@ function narrativeReader() {
                   (document.documentElement.getAttribute('lang') || 'en').slice(0, 2);
       document.addEventListener('tp:langchange', (e) => {
         this.lang = (e && e.detail && e.detail.lang) || 'en';
+        this.syncBriefTitle();
       });
 
       const params = new URLSearchParams(window.location.search);
@@ -951,6 +982,8 @@ function narrativeReader() {
 
       // Deep link — unchanged behaviour.
       if (this.analysisId) {
+        // A brief opened from the list: the list stored its county's name.
+        try { this.briefCounty = sessionStorage.getItem('pdi-brief-county:' + this.analysisId) || ''; } catch (_) { /* generic title */ }
         this.loadNarrative();
         return;
       }
@@ -999,30 +1032,53 @@ function narrativeReader() {
       }
     },
 
-    /* The list endpoint does not say which measure an analysis covers, and
-       runs over different measures share a type, scope and vintage. Read each
-       analysis's parameters so only true repeats are merged. A failure just
-       leaves that row without a measure name. */
+    /* Each list row carries its analysis's parameters, so the measures an
+       analysis covers come from the row itself, with no request per analysis.
+       Runs over different measures share a type, scope and vintage, so the
+       measure ids are kept: only true repeats are merged. A row without
+       parameters just has no measure names. */
     async attachSubjects(list) {
       let names = {};
       try {
         const r = await fetch(window.location.origin + '/v1/policy/variables?limit=1000');
         if (r.ok) ((await r.json()).variables || []).forEach((v) => { names[v.id] = v.name; });
-      } catch (_) { /* ids are shown instead */ }
-      await Promise.all(list.map(async (a) => {
-        a.subject = '';
-        try {
-          const r = await fetch(window.location.origin + '/v1/policy/analyses/' + encodeURIComponent(a.id));
-          if (!r.ok) return;
-          const d = await r.json();
-          const p = d.parameters || {};
-          let ids = [];
-          if (p.variable_id) ids = [p.variable_id];
-          else if (Array.isArray(p.variables)) ids = p.variables;
-          else if (p.group_pair) ids = [String(p.group_pair)];
-          a.subject = ids.map((id) => names[id] || String(id).replace(/_/g, ' ')).join(', ');
-        } catch (_) { /* no measure name */ }
-      }));
+      } catch (_) { /* the label helper falls back to the id's own words */ }
+      this.varNames = names;
+      list.forEach((a) => {
+        const p = (a && a.parameters) || {};
+        let ids = [];
+        const one = p.variable_id || p.variable;
+        if (one) ids = [String(one)];
+        else if (Array.isArray(p.variables)) ids = p.variables.map(String);
+        else if (p.group_pair) ids = [String(p.group_pair)];
+        a.subjectIsPair = !one && !Array.isArray(p.variables) && !!p.group_pair;
+        a.subjectIds = ids;
+        a.subject = ids.join(',');
+      });
+    },
+
+    varName(id) {
+      const L = window.PDIVarLabels;
+      const fb = this.varNames[id];
+      if (L) return L.name(id, this.lang, fb);
+      return fb || String(id).replace(/_/g, ' ');
+    },
+
+    countyLabel(name) {
+      const L = window.PDIVarLabels;
+      return L ? L.countyName(name, this.lang) : name;
+    },
+
+    /* Up to three measure names, otherwise how many. */
+    subjectLabel(a) {
+      const ids = a.subjectIds || [];
+      if (ids.length === 0) return '';
+      if (ids.length > 3) return ids.length + ' ' + this.t('measures', 'medidas');
+      if (a.subjectIsPair) {
+        const L = window.PDIVarLabels;
+        return ids.map((id) => (L && L.groupPair ? L.groupPair(id, this.lang) : this.varName(id))).join(', ');
+      }
+      return ids.map((id) => this.varName(id)).join(', ');
     },
 
     /* ── Curate the catalog for a reader ──────────────────────────
@@ -1052,7 +1108,7 @@ function narrativeReader() {
         if (p) return p;
         const t = this.typeLabel(x.type).localeCompare(this.typeLabel(y.type));
         if (t) return t;
-        return (x.subject || '').localeCompare(y.subject || '');
+        return this.subjectLabel(x).localeCompare(this.subjectLabel(y));
       });
     },
 
@@ -1067,14 +1123,34 @@ function narrativeReader() {
       const match = this.countyMatches();
       if (match.length === 0) return;  // stay on the list; the note explains
       this.analysisId = match[0].id;
+      this.briefCounty = this.countyNames[this.geoid] || '';
       this.loadNarrative();
+    },
+
+    /* The list already holds each row's county name: keep it for the tab
+       title of the brief the row opens (no request). */
+    rememberCounty(a) {
+      if (!a || a.scope_level !== 'county') return;
+      const name = this.countyNames[a.scope_geoid];
+      if (!name) return;
+      try { sessionStorage.setItem('pdi-brief-county:' + a.id, name); } catch (_) { /* generic title */ }
+    },
+
+    /* The tab title names the county once its brief is open; any other
+       page state keeps the generic title. */
+    syncBriefTitle() {
+      if (!this.briefCounty || !this.briefShown) return;
+      const L = window.PDIVarLabels;
+      document.title = this.lang === 'es'
+        ? 'Informe: ' + (L ? L.countyName(this.briefCounty, 'es', 'inline') : this.briefCounty) + ' | PDI'
+        : 'Brief: ' + this.briefCounty + ' | PDI';
     },
 
     /* ── Labels ──────────────────────────────────────────────── */
     placeLabel(a) {
       const gid = a.scope_geoid || '';
       if (a.scope_level === 'county') {
-        return this.countyNames[gid] || this.t('County ', 'Condado ') + gid;
+        return this.countyLabel(this.countyNames[gid]) || this.t('County ', 'Condado ') + gid;
       }
       if (a.scope_level === 'state') {
         return gid === '55'
@@ -1117,7 +1193,7 @@ function narrativeReader() {
     },
 
     metaLabel(a) {
-      const bits = [this.typeLabel(a.type) + (a.subject ? ': ' + a.subject : ''), this.vintageLabel(a.vintage)];
+      const bits = [this.subjectLabel(a), this.vintageLabel(a.vintage)];
       const n = a.score_count || 0;
       if (n > 0) {
         bits.push(n + ' ' + (n === 1 ? this.t('place scored', 'lugar evaluado') : this.t('places scored', 'lugares evaluados')));
@@ -1131,16 +1207,20 @@ function narrativeReader() {
     noAnalysisNote() {
       if (!this.geoid || this.catalogState !== 'ready') return '';
       if (this.countyMatches().length > 0) return '';
-      const name = this.countyNames[this.geoid] || this.geoid;
+      const raw = this.countyNames[this.geoid];
+      const L = window.PDIVarLabels;
+      let esName = raw ? (L ? L.countyName(raw, 'es', 'inline') : raw) : this.geoid;
+      if (/^condado de /.test(esName)) esName = 'el ' + esName;
       return this.t(
-        `There is no brief for ${name} yet.`,
-        `Todavía no hay un informe para ${name}.`
+        `There is no brief for ${raw || this.geoid} yet.`,
+        `Todavía no hay un informe para ${esName}.`
       );
     },
 
     /* ── Load narrative HTML ──────────────────────────────────── */
     async loadNarrative() {
       this.loading = true;
+      this.briefShown = false;
       this.error = '';
       this.canRetry = false;
       this.narrativeHTML = '';
@@ -1168,6 +1248,8 @@ function narrativeReader() {
         }
 
         this.loading = false;
+        this.briefShown = true;
+        this.syncBriefTitle();  // the language script's first title swap may have run after init
 
         // Wait for Alpine to render the x-html, then build chapter nav
         await this.$nextTick();

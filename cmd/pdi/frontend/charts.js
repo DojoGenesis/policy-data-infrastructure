@@ -100,7 +100,8 @@
 
   /* ═══════════════════════════════════════════════════════════════
    * buildBarChart(data, opts) -> SVG string
-   *   data: [{ label, value }, ...]
+   *   data: [{ label, value, title? }, ...]   (title: the bar's tooltip
+   *         text when the axis label is a short code; defaults to label)
    *   opts: { width, height, unit, valuePrefix, decimals, ariaId }
    *
    * Honest-scale rule (DATAVIZ-RULES.md): the value axis ALWAYS starts
@@ -136,7 +137,7 @@
       var barH = axisMax > 0 ? (d.value / axisMax) * plotH : 0;
       var y = padT + plotH - barH;
       var color = catColor(b);
-      bars += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(0, barH).toFixed(1) + '" rx="3" fill="' + esc(color) + '"><title>' + esc(d.label) + ': ' + esc(fmt(d.value, opts.decimals)) + (opts.unit ? ' ' + esc(opts.unit) : '') + '</title></rect>';
+      bars += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(0, barH).toFixed(1) + '" rx="3" fill="' + esc(color) + '"><title>' + esc(d.title || d.label) + ': ' + esc(fmt(d.value, opts.decimals)) + (opts.unit ? ' ' + esc(opts.unit) : '') + '</title></rect>';
       /* value label ABOVE the bar, on the plot background, in the
          standard UI text color — never inside the colored fill, so no
          per-bar-color foreground contrast computation is needed

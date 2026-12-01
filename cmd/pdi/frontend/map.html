@@ -5,7 +5,8 @@
 <script>(function(d){var r=d.documentElement;r.classList.add('js');
 try{var t=localStorage.getItem('tp-theme');if(t==='light'||t==='dark'){r.setAttribute('data-theme',t);}}catch(e){}
 if(d.hidden){r.classList.add('motion-failed');}
-window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed');},2000);})(document);</script>
+window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed');},2000);
+window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.add('nav-failed');}});})(document);</script>
 <style>html.motion-failed .reveal,html.motion-failed .reveal.in{opacity:1!important;transform:none!important;transition:none!important}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Map of spatial clusters — PDI</title>
@@ -30,6 +31,16 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 <link rel="stylesheet" href="/static/motion.css">
 <link rel="stylesheet" href="/static/styles.css">
 <link rel="stylesheet" href="/static/leaflet/leaflet.css">
+<!-- The two boundary files start downloading while the head parses, instead of
+     waiting for Leaflet, Alpine and init(). fetchGeoJSON()'s plain fetch()
+     (mode cors, same-origin credentials) matches `as=fetch crossorigin`, so it
+     picks up these responses rather than asking a second time.
+     fetchpriority="low": the 1.9 MB tract file must not compete with the
+     stylesheets and the blocking lang-toggle.js the first paint waits for
+     (at High priority it pushed Lighthouse's simulated slow-4G LCP from
+     4.0 s to 14.4 s). -->
+<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="/static/tracts.geojson">
+<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="/static/counties.geojson">
 <!-- P0 FIX (map rendered "L is not defined" instead of tracts): Leaflet MUST
      precede Alpine. Deferred scripts execute in document order, and the parser
      sets readyState to "interactive" BEFORE running them — so alpine.min.js
@@ -72,7 +83,8 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     'map.no_data_suffix': { en: ' (no data)', es: ' (sin datos)' },
     'map.five_year_suffix': { en: ' 5-Year', es: ' · 5 años' },
     'map.significant_of': { en: ' of ', es: ' de ' },
-    'map.significant_suffix': { en: ' tracts significant (p &lt; 0.05)', es: ' secciones censales significativas (p &lt; 0.05)' },
+    'map.significant_suffix': { en: ' tracts significant (p < 0.05)', es: ' secciones censales significativas (p < 0.05)' },
+    'map.no_clusters_for': { en: 'The map has no tract clusters for {name}; showing {fallback}.', es: 'El mapa no tiene agrupamientos por sección censal para «{name}»; se muestra «{fallback}».' },
     'map.missing_tracts_suffix': { en: ' tracts with no score data', es: ' secciones censales sin datos de puntuación' },
     'map.loading_lisa': { en: 'Loading spatial cluster analyses…', es: 'Cargando análisis de agrupamientos espaciales…' },
     'map.loading_lib': { en: 'Loading map library…', es: 'Cargando la biblioteca del mapa…' },
@@ -80,7 +92,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     'map.no_lisa_found': { en: 'No spatial cluster analyses found — showing tracts without cluster colors', es: 'No se encontraron análisis de agrupamientos espaciales — mostrando las secciones sin colores de agrupamiento' },
     'map.mapping_analyses': { en: ' LISA analyses to variables…', es: ' análisis LISA a variables…' },
     'map.mapping_prefix': { en: 'Mapping ', es: 'Vinculando ' },
-    'map.fetching_scores_prefix': { en: 'Fetching scores for ', es: 'Obteniendo puntuaciones de ' },
+    'map.fetching_scores_for': { en: 'Fetching scores for {name}…', es: 'Obteniendo puntuaciones de «{name}»…' },
     'map.fetching_scores_suffix': { en: ' variables…', es: ' variables…' },
     'map.status_loading': { en: 'loading…', es: 'cargando…' },
     'map.status_failed': { en: 'failed', es: 'falló' },
@@ -139,6 +151,9 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   });
 </script>
 <script defer src="/static/nav.js"></script>
+<!-- Shared Spanish names (tract, county, measure) and data-year labels.
+     Deferred and before Alpine, so window.PDIVarLabels exists for the first render. -->
+<script defer src="/static/lib/var-labels.js"></script>
 <script defer src="/static/alpine.min.js"></script>
 <!-- Motion engine. P0 FIX: motion.css declares `html.js:not(.no-motion) .reveal { opacity: 0 }`
      and ONLY motion.js adds the `.in` class that reverses it. Without this tag the 2000ms
@@ -209,6 +224,11 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     border: 1px solid var(--border);
     border-radius: var(--r-card);
     min-height: 480px;
+    /* Own stacking context. Leaflet's panes (z 400) and controls (800-1000),
+       the loading overlay (1000) and the tract panel (1010) then stack inside
+       this card, below the sticky site header (z 50), instead of painting over
+       it and swallowing taps on Menu, language and theme. */
+    isolation: isolate;
   }
   #leaflet-map {
     width: 100%;
@@ -535,25 +555,55 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     padding: clamp(14px, 2vw, 20px);
     min-width: 260px;
     max-width: 340px;
+    /* The panel is 440-560 px tall and the card clips (overflow: hidden), so
+       cap it to the card and let it scroll: both action buttons stay reachable. */
+    max-height: calc(100% - 20px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     pointer-events: auto;
     animation: mp-enter 180ms ease;
+  }
+  /* Phones: dock across the bottom of the map. !important beats the inline
+     left/top the click handler writes for wider screens. */
+  @media (max-width: 600px) {
+    .mini-profile-panel {
+      left: 10px !important;
+      right: 10px;
+      bottom: 10px;
+      top: auto !important;
+      min-width: 0;
+      max-width: none;
+      max-height: 60%;   /* part of the map stays in view above it */
+    }
   }
   @keyframes mp-enter {
     from { opacity: 0; transform: translateY(6px); }
     to   { opacity: 1; transform: translateY(0); }
   }
 
+  /* Sticky, floated into the top-right corner, so it stays in view while the
+     panel's content scrolls (an absolute button scrolled away with it). The
+     negative margins undo the panel's padding to keep it where it was. */
   .mp-close {
-    position: absolute;
-    top: 8px;
-    right: 10px;
-    background: none;
+    position: sticky;
+    top: calc(2px - clamp(14px, 2vw, 20px));
+    float: right;
+    z-index: 1;
+    margin: calc(2px - clamp(14px, 2vw, 20px)) calc(2px - clamp(14px, 2vw, 20px)) 0 0;
+    border-radius: 50%;
+    /* 32 x 32 tap area; the glyph stays where it was. */
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--raised);   /* text scrolling under it stays behind */
     border: none;
     color: var(--muted);
     cursor: pointer;
     font-size: 1.1rem;
     line-height: 1;
-    padding: 2px 4px;
+    padding: 0;
   }
   .mp-close:hover { color: var(--text); }
 
@@ -562,7 +612,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     align-items: baseline;
     gap: 8px;
     margin-bottom: 10px;
-    padding-right: 20px;
+    padding-right: 30px;
   }
   .mp-name {
     font-size: 0.95rem;
@@ -685,6 +735,19 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     margin-bottom: 8px;
   }
   .mp-county-link:hover { text-decoration: underline; }
+
+  /* Says so when a link asked for a measure the map has no clusters for. */
+  /* The shared .thread margin (--section-gap) left ~220 px of blank space
+     between the hero and the controls here. main.map-page is a flex column
+     whose row gap already spaces the rule, so it needs no margin of its own. */
+  hr.thread { margin-block: 0; }
+
+  .map-fallback-note {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.45;
+  }
 </style>
 </head>
 <body>
@@ -750,8 +813,11 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     <div style="display:flex;align-items:center;gap:8px;">
       <label for="var-select" style="font-size:0.75rem;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:var(--muted);" data-en="Indicator" data-es="Indicador">Indicator</label>
       <select id="var-select" x-model="selectedVariable" @change="onVariableChange()">
+        <!-- :selected, because x-model writes the select's value before
+             x-for has rendered any option, so a ?indicator= link showed the
+             first option while the page mapped another one. -->
         <template x-for="v in availableVariables" :key="v.id">
-          <option :value="v.id" x-text="varLabelFor(v) + (analysisMap[v.id] ? '' : $store.i18n.t('map.no_data_suffix'))"></option>
+          <option :value="v.id" :selected="v.id === selectedVariable" x-text="varLabelFor(v) + (analysisMap[v.id] ? '' : $store.i18n.t('map.no_data_suffix'))"></option>
         </template>
       </select>
       <span x-show="analysisStatus[selectedVariable]" x-text="analysisStatus[selectedVariable]" style="font-size:0.7rem;color:var(--quiet);margin-left:4px;"></span>
@@ -782,6 +848,10 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     </button>
   </div>
 
+  <!-- A link asked for a measure with no cluster analysis: say which one is
+       shown instead, rather than swapping maps silently. -->
+  <p class="map-fallback-note" role="status" x-show="fallbackNoteText" x-cloak x-text="fallbackNoteText"></p>
+
   <!-- ═══════════ BOUNDARY FILES FAILED ═══════════
        Says which file failed and why. Retry shows only when trying again can
        help (network error, 5xx, 429), never for a 404 or a file that parsed badly. -->
@@ -807,7 +877,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
       <div id="leaflet-map"></div>
 
       <!-- Loading overlay -->
-      <div x-show="mapLoading" x-cloak class="map-loadover">
+      <div x-show="mapLoading" x-cloak class="map-loadover" role="status">
         <div>
           <div class="spinner"></div>
           <p style="margin-top:8px;font-size:0.85rem;color:var(--muted);" x-text="loadingMessage"></p>
@@ -820,7 +890,9 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         <template x-if="mpTract">
           <div>
             <div class="mp-header">
-              <span class="mp-name" x-text="mpTract.name"></span>
+              <!-- Translated at display time only: mpTract.name stays English
+                   because askAboutTract() hands it to the chat context. -->
+              <span class="mp-name" x-text="window.PDIVarLabels ? PDIVarLabels.tractName(mpTract.name, lang) : mpTract.name"></span>
             </div>
             <div class="mp-geoid" x-text="'GEOID: ' + mpTract.geoid"></div>
             <!-- county_name from tracts.geojson ALREADY ends in " County"
@@ -828,10 +900,9 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                  rendered "Brown County County →". Nobody had reported it
                  because this panel never opened — the bug was only visible
                  once the display fix above made the panel reachable.
-                 English uses the name as-is; Spanish strips the English
-                 suffix before its own prefix, so "Condado de Brown →"
-                 rather than "Condado de Brown County →". -->
-            <a x-show="mpTract.countyName" :href="'/county?geoid=' + mpTract.countyGeoid" class="mp-county-link" x-text="$store.i18n.is('es') ? ('Condado de ' + mpTract.countyName.replace(/ County$/, '') + ' →') : (mpTract.countyName + ' →')"></a>
+                 English uses the name as-is; Spanish gets "Condado de Brown →"
+                 from the shared PDIVarLabels.countyName(). -->
+            <a x-show="mpTract.countyName" :href="'/county?geoid=' + mpTract.countyGeoid" class="mp-county-link" x-text="(window.PDIVarLabels ? PDIVarLabels.countyName(mpTract.countyName, lang) : mpTract.countyName) + ' →'"></a>
 
             <div class="mp-stats">
               <div class="mp-stat" x-show="mpTract.poverty != null">
@@ -997,6 +1068,32 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 <script src="/static/theme-toggle.js"></script>
 <script src="/static/lib/deeplink.js"></script>
 <script>
+/* Big, non-template objects live HERE, outside the Alpine x-data object.
+   Anything in x-data is wrapped in a reactive proxy, and Leaflet walked the
+   1,542-feature tract GeoJSON (and its own map and layer objects) through
+   those proxies on every render. Measured at 4x CPU: renderGeoJSON took
+   3.1-4.9 s, almost all of it proxy traps. No template binding reads any of
+   these, so nothing is lost by keeping them plain. */
+var MAP = {
+  map: null,          // L.Map
+  tractLayer: null,   // L.GeoJSON
+  countyLayer: null,  // L.GeoJSON (county borders toggle)
+  focusLayer: null,   // outline of the county a ?geoid= link asked for
+  focusGeoid: null,   // that county's 5-digit GEOID, kept in the URL by syncMapURL
+  tracts: null,       // tracts.geojson FeatureCollection
+  counties: null,     // counties.geojson FeatureCollection
+  scorePending: {},   // variable_id -> Promise of its /scores fetch
+  switchWait: null,   // variable_id the loading overlay waits for after a switch
+  // Per-render style inputs, set once by renderGeoJSON() and read by
+  // tractStyle() for every feature (see renderGeoJSON).
+  style: { scores: {}, hasScores: false, fills: {}, missing: '', stroke: '' }
+};
+
+// The county page and older links say median_household_income; this map's
+// analyses (and the variables API's LISA runs) use median_hh_income.
+var INDICATOR_ALIAS = { median_household_income: 'median_hh_income' };
+function mapIndicatorId(id) { return INDICATOR_ALIAS[id] || id; }
+
 function lisaMap() {
   return {
     // ── State ──────────────────────────────────────────────────
@@ -1005,7 +1102,11 @@ function lisaMap() {
     // `defer` to that tag and an unguarded call here would throw INSIDE x-data
     // — killing the whole component, so not even the error card would render.
     // Same class of load-order hazard as the Leaflet race; same treatment.
-    selectedVariable: (window.PDIDeepLink ? window.PDIDeepLink.getParam('indicator', 'poverty_rate') : 'poverty_rate'),
+    selectedVariable: mapIndicatorId(window.PDIDeepLink ? window.PDIDeepLink.getParam('indicator', 'poverty_rate') : 'poverty_rate'),
+    // Set when a ?indicator= link asked for a measure with no cluster analysis:
+    // the id that was asked for and the one shown instead (fallbackNoteText).
+    fallbackFrom: '',
+    fallbackTo: '',
     selectedVintage: '',
     availableVintages: [],
     showCounties: false,
@@ -1022,9 +1123,8 @@ function lisaMap() {
     analysisMap: {},       // variable_id → {analysisId, vintage, computedAt}
     scoresByVariable: {},  // variable_id → {geoid → {cluster, score, moran_i, p_value}}
     analysisStatus: {},    // variable_id → status string
-
-    tractGeoJSON: null,
-    countyGeoJSON: null,
+    // The tract and county GeoJSON and the Leaflet map and layers are in MAP
+    // (top of this script), not here: see the comment there.
 
     stats: { total: 0, significant: 0, missingTracts: 0, rows: [] },
 
@@ -1032,11 +1132,11 @@ function lisaMap() {
     mpVisible: false,
     mpTract: null,
 
-    // Leaflet refs
-    _map: null,
-    _tractLayer: null,
-    _countyLayer: null,
     _urlSyncBound: false,
+
+    // Read-only handle on the Leaflet map for tests and the console. Page
+    // code uses MAP.map directly; reading it through `this` would wrap it.
+    get _map() { return MAP.map; },
 
     /* ── Color scale (5-tier — Rainbow categorical) ────────── */
     /* HH/HL reassigned from ember/red (dE 20.2 normal, but 4.2 under
@@ -1075,6 +1175,7 @@ function lisaMap() {
     },
     // Name plus its code, without repeating the code when the name already ends with it.
     clusterNameWithCode(tier) {
+      if (!tier) return '';   // a tract with no score (water-only); its x-text still runs
       var name = this.clusterLabels[tier] || tier;
       return name.indexOf('(' + tier + ')') >= 0 ? name : name + ' (' + tier + ')';
     },
@@ -1162,11 +1263,34 @@ function lisaMap() {
       return fallback[id] || 'neutral';
     },
 
+    // Same short data-year label as the county and compare pages
+    // (PDIVarLabels.vintage: 'ACS-2024-5yr' -> 'ACS 2020–2024'); the page's own
+    // longer strings only when the shared function does not know the code.
     vintageLabel(v) {
       if (!v) return '';
+      if (window.PDIVarLabels) {
+        var shared = PDIVarLabels.vintage(v, '', this.lang);
+        if (shared && shared !== v) return shared;
+      }
       if (v === 'ACS-2024-5yr') return this.t('map.vintage_acs');
       if (v === 'CDC-PLACES-2023') return this.t('map.vintage_cdc');
       return v;
+    },
+
+    // Display name of any indicator id, in the page language: this map's own
+    // five labels first, then the shared catalogue, then the API's name.
+    indicatorName(id) {
+      var own = this.availableVariables.find(function (x) { return x.id === id; });
+      if (own) return this.varLabelFor(own);
+      var m = this.variableMeta[id];
+      if (window.PDIVarLabels) return PDIVarLabels.name(id, this.lang, m && m.name);
+      return (m && m.name) || String(id).replace(/_/g, ' ');
+    },
+    get fallbackNoteText() {
+      if (!this.fallbackFrom || !this.fallbackTo) return '';
+      return this.t('map.no_clusters_for')
+        .replace('{name}', this.indicatorName(this.fallbackFrom))
+        .replace('{fallback}', this.indicatorName(this.fallbackTo));
     },
 
     // ── Boundary-file failures ──
@@ -1183,11 +1307,14 @@ function lisaMap() {
       return what.charAt(0).toUpperCase() + what.slice(1) + ' ' + how + '.';
     },
     // One line per analysis that was found, for when the map cannot be drawn.
+    // A measure whose scores have not arrived yet (they load in the background
+    // after the first map) is listed without a count, not as failed.
     get analysisRows() {
       var self = this;
       return Object.keys(this.analysisMap).map(function (id) {
         var info = self.analysisMap[id];
-        var n = Object.keys(self.scoresByVariable[id] || {}).length;
+        var sm = self.scoresByVariable[id];   // tracked, so a late arrival re-renders
+        var n = sm ? Object.keys(Alpine.raw(sm)).length : 0;
         var name = self.varLabelFor({ id: id, label: id });
         var bits = [name, self.vintageLabel(info.vintage)];
         if (n > 0) bits.push(n + ' ' + (self.lang === 'es' ? 'secciones censales' : 'census tracts'));
@@ -1250,9 +1377,11 @@ function lisaMap() {
       var indicatorParam = this._param('indicator', '');
 
       // Apply indicator from URL (cross-page link from county profile or evidence)
-      if (indicatorParam) {
-        this.selectedVariable = indicatorParam;
+      var requestedIndicator = indicatorParam ? mapIndicatorId(indicatorParam) : '';
+      if (requestedIndicator) {
+        this.selectedVariable = requestedIndicator;
       }
+      this.fallbackFrom = ''; this.fallbackTo = '';
 
       try {
         // Wait for Leaflet rather than assuming it. Surfaces the existing
@@ -1269,52 +1398,49 @@ function lisaMap() {
         // Apply URL view params after map init
         if (!isNaN(latParam) && !isNaN(lngParam)) {
           var z = !isNaN(zoomParam) ? zoomParam : 7;
-          this._map.setView([latParam, lngParam], z);
+          MAP.map.setView([latParam, lngParam], z);
         }
 
-        await this.loadVariables();
-        // Boundary failures are recorded, not thrown: the analyses are still
-        // discovered and listed even when the outlines cannot be drawn.
-        await this.fetchGeoJSON();
-        await this.discoverAnalyses();
-        await this.fetchAllScores();
+        // The three lookups need nothing from each other, so they run at once
+        // (the boundary files were already requested by the <link rel=preload>
+        // tags in <head>). Boundary failures are recorded, not thrown: the
+        // analyses are still discovered and listed even when the outlines
+        // cannot be drawn.
+        // init() is also Retry: start from no scores, so a measure whose fetch
+        // failed last time (stored as {}) is fetched again, as before.
+        this.scoresByVariable = {};
+        MAP.scorePending = {};
+        await Promise.all([this.loadVariables(), this.fetchGeoJSON(), this.discoverAnalyses()]);
+
+        // Only the measure on screen is needed for the first map; the other
+        // four load in the background once it is drawn (loadOtherScores).
+        if (this.variablesLoaded > 0) {
+          this.loadingMessage = this.t('map.fetching_scores_for').replace('{name}', this.varLabel);
+          await this.ensureScores(this.selectedVariable);
+        } else {
+          this.loadingMessage = this.t('map.no_lisa_found');
+        }
         this.renderGeoJSON();
         this.updateStats();
         this.mapReady = !this.tractsFailed;
+        this.loadOtherScores();
 
-        // Zoom to specific tract if geoid provided
-        if (geoidParam && this.tractGeoJSON) {
-          var self = this;
-          this.tractGeoJSON.features.some(function(f) {
-            var props = f.properties || {};
-            var fGeoid = (props.GEOID || '').toString().trim();
-            if (fGeoid === geoidParam) {
-              var layer = L.geoJSON(f);
-              var bounds = layer.getBounds();
-              if (bounds.isValid()) {
-                self._map.fitBounds(bounds, { maxZoom: 12, padding: [40, 40] });
-              }
-              // Open popup after a short delay for rendering
-              setTimeout(function() {
-                self._tractLayer.eachLayer(function(l) {
-                  var lp = l.feature && l.feature.properties;
-                  var lg = lp && (lp.GEOID || '').toString().trim();
-                  if (lg === geoidParam) {
-                    l.fire('click');
-                  }
-                });
-              }, 500);
-              return true;
-            }
-          });
+        // A link asked for a measure this map has no cluster analysis for:
+        // discoverAnalyses() already fell back to another; say so.
+        if (requestedIndicator && this.variablesLoaded > 0 && requestedIndicator !== this.selectedVariable) {
+          this.fallbackFrom = requestedIndicator;
+          this.fallbackTo = this.selectedVariable;
         }
+
+        // A saved view (lat/lng in the link) wins over the county fit.
+        if (geoidParam && MAP.tracts) this.focusGeoid(geoidParam, !isNaN(latParam) && !isNaN(lngParam));
 
         // Listen for map move/zoom to sync URL. Bound once — init() re-runs on
         // every Retry click, and .on() would stack a fresh listener each time.
         if (!this._urlSyncBound) {
           var syncMapURL = this.syncMapURL.bind(this);
-          this._map.on('moveend', syncMapURL);
-          this._map.on('zoomend', syncMapURL);
+          MAP.map.on('moveend', syncMapURL);
+          MAP.map.on('zoomend', syncMapURL);
           this._urlSyncBound = true;
         }
       } catch (e) {
@@ -1322,15 +1448,66 @@ function lisaMap() {
         console.error('Map init failed:', e);
       } finally {
         this.mapLoading = false;
-        if (this._map) {
+        if (MAP.map) {
           // Delay invalidateSize so CSS transition finishes
-          setTimeout(() => this._map.invalidateSize(), 100);
+          setTimeout(() => MAP.map.invalidateSize(), 100);
         }
       }
 
       // Tell the chat adapter what indicator map we're showing
       if (window.ChatAdapter) {
         ChatAdapter.setPageContext({ page: 'map', indicator: this.selectedVariable });
+      }
+    },
+
+    // ═══════════════ ?geoid= FOCUS ══════
+    // 11 digits: zoom to that tract and open its panel (as before).
+    // 5 digits: fit the county's tracts (GEOID starts with it) and outline the
+    // county from counties.geojson when it loaded. Anything else: no change.
+    // A focused county stays in the address bar (MAP.focusGeoid, written by
+    // syncMapURL), so Copy link and a reload draw its outline again; keepView
+    // (the link also has lat/lng) skips the fit so the saved view wins.
+    focusGeoid(geoid, keepView) {
+      var g = String(geoid).trim();
+      MAP.focusGeoid = null;
+      if (MAP.focusLayer) { MAP.map.removeLayer(MAP.focusLayer); MAP.focusLayer = null; }
+      if (/^\d{11}$/.test(g)) {
+        var hit = null;
+        MAP.tractLayer.eachLayer(function (l) {
+          var lp = l.feature && l.feature.properties;
+          if (!hit && lp && (lp.GEOID || '').toString().trim() === g) hit = l;
+        });
+        if (!hit) return;
+        var tb = hit.getBounds();
+        if (tb.isValid()) MAP.map.fitBounds(tb, { maxZoom: 12, padding: [40, 40] });
+        // Open the panel after a short delay for rendering
+        setTimeout(function () { hit.fire('click'); }, 500);
+        return;
+      }
+      if (!/^\d{5}$/.test(g)) return;
+      // Water-only tracts (GEOID ending 990000) reach far into Lake Michigan
+      // and would push the land into a corner: fit the land tracts, and the
+      // water ones only when a county has nothing else.
+      var bounds = L.latLngBounds([]), water = L.latLngBounds([]);
+      MAP.tractLayer.eachLayer(function (l) {
+        var lp = l.feature && l.feature.properties;
+        var id = lp ? (lp.GEOID || '').toString().trim() : '';
+        if (id.indexOf(g) !== 0) return;
+        (/990000$/.test(id) ? water : bounds).extend(l.getBounds());
+      });
+      if (!bounds.isValid()) bounds = water;
+      if (!bounds.isValid()) return;
+      MAP.focusGeoid = g;
+      if (!keepView) MAP.map.fitBounds(bounds, { padding: [24, 24] });
+      var county = MAP.counties && MAP.counties.features.find(function (f) {
+        var p = f.properties || {};
+        return String(p.GEOID || p.geoid || '').trim() === g;
+      });
+      if (county) {
+        MAP.focusLayer = L.geoJSON(county, {
+          interactive: false,   // taps still reach the tracts underneath
+          style: { fill: false, color: this._resolveColor('var(--text)'), weight: 2.5, opacity: 0.9 }
+        }).addTo(MAP.map);
       }
     },
 
@@ -1343,7 +1520,7 @@ function lisaMap() {
       // when the x-init double-call above stopped being masked by the L error.
       // Reuse the existing map + layers; init() re-fetches and re-renders into
       // them, which is exactly what a retry should do.
-      if (this._map) return;
+      if (MAP.map) return;
 
       // Second line of defence: init() already awaited _leafletReady(), but
       // this method is a plausible thing for future code to call directly.
@@ -1357,7 +1534,7 @@ function lisaMap() {
       const mapEl = document.getElementById('leaflet-map');
       if (!mapEl) return;
 
-      this._map = L.map(mapEl, {
+      MAP.map = L.map(mapEl, {
         center: [44.5, -89.5],
         zoom: 7,
         minZoom: 6,
@@ -1371,16 +1548,16 @@ function lisaMap() {
       L.control.attribution({
         prefix: false,
         position: 'bottomright'
-      }).setPrefix('').addAttribution('PDI · Census TIGER/ACS').addTo(this._map);
+      }).setPrefix('').addAttribution('PDI · Census TIGER/ACS').addTo(MAP.map);
 
       // ── Tract layer (rendered after data loads) ──
-      this._tractLayer = L.geoJSON(null, {
+      MAP.tractLayer = L.geoJSON(null, {
         style: this.tractStyle.bind(this),
         onEachFeature: this.onEachTract.bind(this)
-      }).addTo(this._map);
+      }).addTo(MAP.map);
 
       // ── County layer (starts hidden) ──
-      this._countyLayer = L.geoJSON(null, {
+      MAP.countyLayer = L.geoJSON(null, {
         style: this.countyStyle.bind(this),
         onEachFeature: this.onEachCounty.bind(this)
       });
@@ -1412,12 +1589,12 @@ function lisaMap() {
         }
       };
       const [tracts, counties] = await Promise.all([load('/static/tracts.geojson', 'tracts.geojson'), load('/static/counties.geojson', 'counties.geojson')]);
-      this.tractGeoJSON = tracts;
+      MAP.tracts = tracts;
       this.tractCount = tracts ? tracts.features.length : 0;
-      this.countyGeoJSON = counties;
-      if (this._countyLayer) {
-        this._countyLayer.clearLayers();   // init() re-runs on Retry
-        if (counties) this._countyLayer.addData(counties);
+      MAP.counties = counties;
+      if (MAP.countyLayer) {
+        MAP.countyLayer.clearLayers();   // init() re-runs on Retry
+        if (counties) MAP.countyLayer.addData(counties);
       }
       this.boundaryProblems = problems;
     },
@@ -1450,31 +1627,31 @@ function lisaMap() {
           return;
         }
 
-        this.loadingMessage = this.t('map.mapping_prefix') + lisaAnalyses.length + this.t('map.mapping_analyses');
+        // No loading message here: this runs alongside fetchGeoJSON(), whose
+        // 'Loading tract boundaries…' must stay up until that large file lands.
 
-        const detailPromises = lisaAnalyses.map(async a => {
-          try {
-            const dr = await fetch(`/v1/policy/analyses/${encodeURIComponent(a.id)}`);
-            if (!dr.ok) return null;
-            const detail = await dr.json();
-            const params = detail.parameters || {};
-            const variable = params.variable || params.variable_id || null;
-            if (!variable) {
+        // Each list row carries its run's parameters (API contract: always an
+        // object), so no /analyses/{id} request is needed to learn which
+        // measure a run covers. A run with a `variables` array is a
+        // multi-variable run this map cannot draw: skipped quietly. Only a run
+        // with none of the three keys is worth a warning.
+        const details = lisaAnalyses.map(a => {
+          const params = (a.parameters && typeof a.parameters === 'object') ? a.parameters : {};
+          const variable = params.variable_id || params.variable || null;
+          if (!variable) {
+            if (Array.isArray(params.variables)) {
+              console.debug(`Analysis ${a.id} is a multi-variable run; not mapped.`);
+            } else {
               console.warn(`Analysis ${a.id} has no variable in parameters:`, Object.keys(params));
             }
-            return {
-              id: a.id, type: a.type,
-              vintage: a.vintage || detail.vintage || '',
-              computedAt: a.computed_at || '',
-              variable: variable
-            };
-          } catch (e) {
-            console.warn(`Failed to fetch detail for ${a.id}:`, e.message);
-            return null;
           }
+          return {
+            id: a.id, type: a.type,
+            vintage: a.vintage || '',
+            computedAt: a.computed_at || '',
+            variable: variable
+          };
         });
-
-        const details = (await Promise.all(detailPromises)).filter(Boolean);
 
         // Store all analyses for vintage filtering
         this._allAnalyses = details;
@@ -1502,6 +1679,11 @@ function lisaMap() {
 
         this.analysisMap = byVar;
         this.variablesLoaded = Object.keys(this.analysisMap).length;
+        // Scores arrive one measure at a time now; until each does, its badge
+        // says loading (never failed).
+        for (const v of Object.keys(byVar)) {
+          if (!this.analysisStatus[v]) this.analysisStatus[v] = this.t('map.status_loading');
+        }
 
         if (this.variablesLoaded > 0) {
           this.analysisVintage = Object.values(this.analysisMap)[0].vintage || 'ACS 2020–2024';
@@ -1517,18 +1699,30 @@ function lisaMap() {
       }
     },
 
-    // ═══════════════ FETCH ALL SCORES ═
-    async fetchAllScores() {
-      const vars = Object.keys(this.analysisMap);
-      if (vars.length === 0) {
-        this.loadingMessage = this.t('map.no_lisa_found');
-        return;
+    // ═══════════════ FETCH SCORES ═══════
+    // One measure's scores, fetched at most once at a time: a second caller
+    // (a quick indicator switch, the background loader) gets the same
+    // promise. Resolves when scoresByVariable[variableId] is set (to {} on
+    // failure, with the failed badge, exactly as before).
+    ensureScores(variableId) {
+      const info = this.analysisMap[variableId];
+      if (!info) return Promise.resolve(null);
+      if (this.scoresByVariable[variableId]) return Promise.resolve(true);
+      if (!MAP.scorePending[variableId]) {
+        MAP.scorePending[variableId] = this.fetchScores(variableId, info)
+          .finally(() => { delete MAP.scorePending[variableId]; });
       }
+      return MAP.scorePending[variableId];
+    },
 
-      this.loadingMessage = this.t('map.fetching_scores_prefix') + vars.length + this.t('map.fetching_scores_suffix');
+    // The four measures not on screen, after the first map is drawn.
+    loadOtherScores() {
+      Object.keys(this.analysisMap).forEach(v => {
+        if (v !== this.selectedVariable) this.ensureScores(v);
+      });
+    },
 
-      const scorePromises = vars.map(async variableId => {
-        const info = this.analysisMap[variableId];
+    async fetchScores(variableId, info) {
         this.analysisStatus[variableId] = this.t('map.status_loading');
         try {
           const resp = await fetch(`/v1/policy/analyses/${encodeURIComponent(info.analysisId)}/scores`);
@@ -1563,11 +1757,6 @@ function lisaMap() {
           this.analysisStatus[variableId] = this.t('map.status_failed');
           return null;
         }
-      });
-
-      await Promise.all(scorePromises);
-      const loadedCount = Object.values(this.scoresByVariable).filter(m => Object.keys(m).length > 0).length;
-      console.log(`Fetched scores for ${loadedCount}/${vars.length} variables`);
     },
 
     // The stored quadrant code is the truth (1 HH, 2 LH, 3 LL, 4 HL); a stored label that
@@ -1579,7 +1768,25 @@ function lisaMap() {
     },
 
     // ═══════════════ VARIABLE CHANGE ═══
-    onVariableChange() {
+    async onVariableChange() {
+      // The reader chose a measure, so the note about a link's fallback is done.
+      this.fallbackFrom = ''; this.fallbackTo = '';
+      // Its scores may still be on the way (they load in the background after
+      // the first map): show the loading overlay until they land.
+      // MAP.switchWait names the measure the overlay is waiting for, so a
+      // quick second switch keeps it up until the measure now chosen is in.
+      const wanted = this.selectedVariable;
+      if (!this.scoresByVariable[wanted] && this.analysisMap[wanted]) {
+        this.loadingMessage = this.t('map.fetching_scores_for').replace('{name}', this.varLabel);
+        MAP.switchWait = wanted;
+        this.mapLoading = true;
+        try { await this.ensureScores(wanted); } finally {
+          if (MAP.switchWait === wanted) { MAP.switchWait = null; this.mapLoading = false; }
+        }
+        if (this.selectedVariable !== wanted) return;   // switched again meanwhile; that call draws
+      } else if (MAP.switchWait) {
+        MAP.switchWait = null; this.mapLoading = false;   // back to a measure already loaded
+      }
       this.renderGeoJSON();
       this.updateStats();
       this.syncMapURL();
@@ -1591,12 +1798,16 @@ function lisaMap() {
     },
 
     // ═══════════════ VINTAGE CHANGE ═══
-    onVintageChange() {
+    async onVintageChange() {
       // Filter analyses to selected vintage and re-render
       const v = this.selectedVintage;
       if (!v) return;
       // Re-discover analyses filtered by vintage
       this.filterAnalysesByVintage(v);
+      if (!this.scoresByVariable[this.selectedVariable] && this.analysisMap[this.selectedVariable]) {
+        this.mapLoading = true;
+        try { await this.ensureScores(this.selectedVariable); } finally { this.mapLoading = false; }
+      }
       this.renderGeoJSON();
       this.updateStats();
     },
@@ -1623,11 +1834,12 @@ function lisaMap() {
 
     // ═══════════════ MAP URL SYNC ══════
     syncMapURL() {
-      if (!this._map || !window.PDIDeepLink) return;
-      var center = this._map.getCenter();
-      var zoom = this._map.getZoom();
+      if (!MAP.map || !window.PDIDeepLink) return;
+      var center = MAP.map.getCenter();
+      var zoom = MAP.map.getZoom();
       window.PDIDeepLink.syncURL({
         indicator: this.selectedVariable,
+        geoid: MAP.focusGeoid,   // the county a ?geoid= link outlined, if any
         lat: center.lat.toFixed(4),
         lng: center.lng.toFixed(4),
         zoom: zoom,
@@ -1635,32 +1847,49 @@ function lisaMap() {
     },
 
     // ═══════════════ RENDER GEOJSON ════
+    // Everything tractStyle() needs is worked out ONCE here, from raw
+    // (unproxied) objects, and parked in MAP.style. tractStyle() runs once per
+    // tract (1,542 times); it used to read this.scoresByVariable (Alpine
+    // reactive state) and run Object.keys() over the ~1,525-entry proxied map
+    // on every call, about 2.3M proxied reads per render: a 3-5 s freeze at
+    // load and on every indicator or vintage switch. Do not Object.freeze the
+    // score maps instead: Alpine's reactive get then throws a proxy invariant.
     renderGeoJSON() {
-      if (!this._tractLayer || !this.tractGeoJSON) return;
-      this._tractLayer.clearLayers();
-      this._tractLayer.addData(this.tractGeoJSON);
+      if (!MAP.tractLayer || !MAP.tracts) return;
+      const scores = Alpine.raw(this.scoresByVariable)[this.selectedVariable] || {};
+      const fills = {};
+      ['HH', 'HL', 'LL', 'LH', 'NS'].forEach(k => { fills[k] = this._resolveColor(this.clusterColors[k]); });
+      MAP.style = {
+        scores: scores,
+        hasScores: Object.keys(scores).length > 0,
+        fills: fills,
+        missing: this._resolveColor(this.MISSING_COLOR),
+        stroke: this._resolveColor('var(--tract-stroke)')
+      };
+      MAP.tractLayer.clearLayers();
+      MAP.tractLayer.addData(MAP.tracts);
     },
 
     // ═══════════════ TRACT STYLE ══════
+    // Reads only MAP.style (set by renderGeoJSON just before addData).
     tractStyle(feature) {
+      const st = MAP.style;
       const props = feature.properties || {};
       const geoid = (props.GEOID || '').toString().trim();
-      const currentScores = this.scoresByVariable[this.selectedVariable] || {};
-      const scoreInfo = currentScores[geoid] || null;
-      const hasScores = Object.keys(currentScores).length > 0;
+      const scoreInfo = st.scores[geoid] || null;
 
-      let color = this._resolveColor(this.MISSING_COLOR);
+      let color = st.missing;
       if (scoreInfo) {
-        color = this._resolveColor(this.clusterColors[scoreInfo.cluster] || this.clusterColors['NS']);
-      } else if (!hasScores) {
-        // No scores loaded at all — show a dark neutral
-        color = this._resolveColor('var(--plane-sunk)');
+        color = st.fills[scoreInfo.cluster] || st.fills.NS;
+      } else if (!st.hasScores) {
+        // No scores loaded at all — show a dark neutral (--plane-sunk, as MISSING_COLOR)
+        color = st.missing;
       }
 
       return {
         fillColor: color,
         weight: 0.5,
-        color: this._resolveColor('var(--tract-stroke)'),
+        color: st.stroke,
         fillOpacity: 0.88
       };
     },
@@ -1715,7 +1944,7 @@ function lisaMap() {
         let valStr = '—';
         if (indicatorVal != null) {
           valStr = unit === '$'
-            ? '$' + Number(indicatorVal).toLocaleString()
+            ? '$' + Number(indicatorVal).toLocaleString('en-US')
             : Number(indicatorVal).toFixed(1) + unit;
         }
 
@@ -1732,7 +1961,7 @@ function lisaMap() {
           countyName: countyName,
           countyGeoid: countyGeoid,
           poverty: povertyVal != null ? (parseFloat(povertyVal).toFixed(1) + '%') : null,
-          income: incomeVal != null ? ('$' + Math.round(parseFloat(incomeVal)).toLocaleString()) : null,
+          income: incomeVal != null ? ('$' + Math.round(parseFloat(incomeVal)).toLocaleString('en-US')) : null,
           poc: pocVal != null ? (parseFloat(pocVal).toFixed(1) + '%') : null,
           uninsured: uninsuredVal != null ? (parseFloat(uninsuredVal).toFixed(1) + '%') : null,
           lisaTier: scoreInfo ? (scoreInfo.cluster || 'NS') : null,
@@ -1750,16 +1979,26 @@ function lisaMap() {
         };
         self.mpVisible = true;
 
-        // Position the panel near the click
+        // Position the panel near the click, clamped with its REAL size (it
+        // is 440-560 px tall, taller than the old 300 px guess, which left
+        // its buttons below the card's clipped edge). Phones dock it in CSS.
         setTimeout(function() {
           var panel = document.getElementById('mini-profile');
-          if (panel && e.originalEvent) {
-            var mapRect = self._map.getContainer().getBoundingClientRect();
+          if (panel && !e.originalEvent) {
+            // Opened by a ?geoid= link (a synthetic click, no pointer): the
+            // map's top-left corner, inside the card, instead of below it.
+            panel.scrollTop = 0;
+            panel.style.left = '10px';
+            panel.style.top = '10px';
+          } else if (panel) {
+            panel.scrollTop = 0;
+            var mapRect = MAP.map.getContainer().getBoundingClientRect();
+            var pw = panel.offsetWidth, ph = panel.offsetHeight;
             var left = e.originalEvent.clientX - mapRect.left + 10;
             var top = e.originalEvent.clientY - mapRect.top - 10;
             // Keep panel within map bounds
-            if (left + 350 > mapRect.width) left = mapRect.width - 350 - 10;
-            if (top + 300 > mapRect.height) top = mapRect.height - 300 - 10;
+            if (left + pw > mapRect.width - 10) left = mapRect.width - pw - 10;
+            if (top + ph > mapRect.height - 10) top = mapRect.height - ph - 10;
             if (left < 10) left = 10;
             if (top < 10) top = 10;
             panel.style.left = left + 'px';
@@ -1789,37 +2028,41 @@ function lisaMap() {
       layer.on('mouseover', function() {
         layer.setStyle({ weight: 1.5, color: 'rgba(255,255,255,0.3)' });
         if (!layer.isPopupOpen()) {
-          layer.bindTooltip(self._esc(name), { sticky: true, direction: 'top', className: 'lisa-tooltip' }).openTooltip();
+          if (!layer.getTooltip()) layer.bindTooltip(self._esc(name), { sticky: true, direction: 'top', className: 'lisa-tooltip' });
+          layer.openTooltip();
         }
       });
 
+      // Close, not unbind: Leaflet leaves the tooltip's focus listener on the
+      // path after unbindTooltip(), so focusing that tract later threw
+      // "Cannot set properties of null (setting '_source')".
       layer.on('mouseout', function() {
         layer.setStyle({ weight: 0.5, color: self._resolveColor('var(--tract-stroke)') });
-        layer.unbindTooltip();
+        layer.closeTooltip();
       });
     },
 
     // ═══════════════ COUNTY TOGGLE ═════
     toggleCounties() {
-      if (!this._map || !this._countyLayer) return;
+      if (!MAP.map || !MAP.countyLayer) return;
       if (this.showCounties) {
-        this._countyLayer.addTo(this._map);
-        this._countyLayer.bringToBack();
+        MAP.countyLayer.addTo(MAP.map);
+        MAP.countyLayer.bringToBack();
       } else {
-        this._map.removeLayer(this._countyLayer);
+        MAP.map.removeLayer(MAP.countyLayer);
       }
     },
 
     // ═══════════════ DOWNLOAD AS PNG ═══
     async downloadPNG() {
-      // _map stays null when init() bailed (e.g. Leaflet never loaded). The
+      // MAP.map stays null when init() bailed (e.g. Leaflet never loaded). The
       // button is still clickable next to the error card, so guard rather than
       // throw an uncaught TypeError.
-      if (!this._map) {
+      if (!MAP.map) {
         alert(this.t('map.alert_not_loaded'));
         return;
       }
-      const mapContainer = this._map.getContainer();
+      const mapContainer = MAP.map.getContainer();
       const svgEl = mapContainer.querySelector('svg');
       if (!svgEl) {
         alert(this.t('map.alert_must_be_visible'));
@@ -1903,11 +2146,11 @@ function lisaMap() {
 
     // ═══════════════ UPDATE STATS ══════
     updateStats() {
-      const currentScores = this.scoresByVariable[this.selectedVariable] || {};
+      const currentScores = Alpine.raw(this.scoresByVariable)[this.selectedVariable] || {};
       const scoreEntries = Object.values(currentScores);
       const total = scoreEntries.length;
       const significant = scoreEntries.filter(s => s.cluster !== 'NS').length;
-      const allTracts = this.tractGeoJSON ? this.tractGeoJSON.features.length : 0;
+      const allTracts = MAP.tracts ? MAP.tracts.features.length : 0;
       const missingTracts = Math.max(0, allTracts - total);
 
       const counts = { HH: 0, HL: 0, LL: 0, LH: 0, NS: 0 };

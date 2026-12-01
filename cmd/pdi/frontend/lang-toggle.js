@@ -269,6 +269,9 @@
     d.documentElement.setAttribute('lang', currentLang);
     swapDOM(currentLang);
     syncTitle();
+    /* motion.css keeps a Spanish page's .reveal-now hero hidden until this
+       class is set, so it never paints in English first. */
+    d.documentElement.classList.add('lang-ready');
     inited = true;
     startObserver();
 

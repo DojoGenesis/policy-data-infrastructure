@@ -378,8 +378,8 @@ in your completion summary — do not edit it.
 - Site and API: `https://policydatainfrastructure.com` and `https://api.policydatainfrastructure.com` — one Go binary on the production host (port 8340), behind Caddy and Cloudflare. The frontend is embedded in the binary, so a deploy is a rebuild.
 - Database: native PostgreSQL + PostGIS on the production host; credentials in `/etc/pdi/env` there.
 - Service: `pdi.service` (systemd). Files, backup, rollback and monitoring: `deploy/OPERATIONS.md`.
-- `docs/` is a static copy of an April 2026 report and an old landing page. It no longer serves the production domain (the custom-domain file was removed; switching GitHub Pages off is a repository setting).
-- Production version as of 2026-09-30: `v0.1.0-173-g3ddac10`. The fixes in the 2026-11-30 CHANGELOG entry are not deployed until a rebuild and release.
+- `docs/` holds the current API reference (`docs/API.md`) plus a static copy of an April 2026 report and an old landing page (archived). The archived pages no longer serve the production domain (the custom-domain file was removed; switching GitHub Pages off is a repository setting).
+- Production runs the commit that /health reports (deploy/OPERATIONS.md section 1). The audit fix set (38ff034) was deployed on 2026-11-30 and merged into main on 2026-12-01.
 
 ## Security
 - Never hardcode API keys — all keys via environment variables

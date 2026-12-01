@@ -24,6 +24,7 @@ import (
 
 	"github.com/DojoGenesis/policy-data-infrastructure/internal/version"
 	"github.com/DojoGenesis/policy-data-infrastructure/pkg/gateway"
+	"github.com/DojoGenesis/policy-data-infrastructure/pkg/geo"
 	"github.com/DojoGenesis/policy-data-infrastructure/pkg/store"
 )
 
@@ -286,7 +287,11 @@ func runServe(host string, port int) error {
 		chatCfg.PerClientDailyUSD(), chatCfg.ExchangesPerClientPerDay())
 
 	// Pages, /es pages, root files, /static and the 404 handler.
-	if err := gateway.RegisterSite(r, feFS, gateway.SiteOptions{LastModified: buildTime()}); err != nil {
+	// The county table gives each county page its own head and sitemap
+	// entry. It is read once here (a restart picks up a reload); if the read
+	// fails, every county keeps the generic head and serve goes on.
+	counties := loadCountyTable(ctx, s)
+	if err := gateway.RegisterSite(r, feFS, gateway.SiteOptions{LastModified: buildTime(), Counties: counties}); err != nil {
 		return fmt.Errorf("serve: %w", err)
 	}
 
@@ -669,4 +674,30 @@ func healthHandler(c *gin.Context) {
 		"version": version.Version,
 		"commit":  version.Commit,
 	})
+}
+
+// loadCountyTable reads Wisconsin's counties for the server-written county
+// heads (contract W2, seams S8 and S15). It returns nil, after one log line,
+// when the read fails or finds nothing, so the pages keep the generic head.
+func loadCountyTable(ctx context.Context, s store.Store) map[string]gateway.CountyInfo {
+	qctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	rows, err := s.QueryGeographies(qctx, store.GeoQuery{Level: geo.County, StateFIPS: "55", Limit: 100})
+	if err != nil {
+		fmt.Printf("  counties: could not read the county table (%v); county pages keep the generic head\n", err)
+		return nil
+	}
+	m := map[string]gateway.CountyInfo{}
+	for _, g := range rows {
+		if len(g.GEOID) != 5 || strings.TrimSpace(g.Name) == "" {
+			continue
+		}
+		m[g.GEOID] = gateway.CountyInfo{Name: g.Name, Population: int64(g.Population)}
+	}
+	if len(m) == 0 {
+		fmt.Println("  counties: the county table is empty; county pages keep the generic head")
+		return nil
+	}
+	fmt.Printf("  counties: %d county heads\n", len(m))
+	return m
 }

@@ -350,9 +350,86 @@ const ChatAdapter = {
 
   // ── Suggested Questions ─────────────────────────────────────────────────────
 
+  // True on a Spanish page: LangToggle when it has loaded, the /es URL until then.
+  _es() {
+    if (window.LangToggle && typeof window.LangToggle.isES === 'function') {
+      return !!window.LangToggle.isES();
+    }
+    var p = window.location.pathname;
+    return p === '/es' || p.indexOf('/es/') === 0;
+  },
+
+  // A county name for the middle of a Spanish question: 'Dane County' becomes
+  // 'el condado de Dane' when var-labels.js is loaded; otherwise the API's own
+  // name is used as it is.
+  _esCounty(name, fallback) {
+    if (!name) return fallback;
+    var L = window.PDIVarLabels;
+    if (L && typeof L.countyName === 'function') {
+      var c = L.countyName(name, 'es', 'inline');
+      if (c !== name) return 'el ' + c;
+    }
+    return name;
+  },
+
   // Returns context-aware suggested question prompts for the current page.
+  // On a Spanish page the same questions come back in Spanish.
   _getSuggestedQuestions() {
     var ctx = this._pageContext;
+
+    if (this._es()) {
+      var L = window.PDIVarLabels;
+      var cn = ChatAdapter._esCounty(ctx && ctx.name, 'este condado');
+      // 'a' / 'de' + 'el condado de X' contract to 'al' / 'del'.
+      var aCn = /^el /.test(cn) ? 'al ' + cn.slice(3) : 'a ' + cn;
+      var deCn = /^el /.test(cn) ? 'del ' + cn.slice(3) : 'de ' + cn;
+      switch (ctx && ctx.page) {
+        case 'county':
+          return [
+            'Guíame por ' + cn,
+            '¿Cómo se compara ' + cn + ' con el promedio estatal?',
+            'Compara este condado con el promedio estatal',
+            '¿Cómo ha cambiado la pobreza en ' + cn + ' desde 2019?',
+            '¿Qué debo hacer al respecto?',
+            '¿Qué políticas ayudarían más ' + aCn + '?',
+            '¿Cuáles son las mayores disparidades dentro ' + deCn + '?'
+          ];
+        case 'map':
+          // The measure's name keeps its own capital and gender, so it is
+          // quoted after 'el indicador' rather than run into the sentence.
+          var indName = ctx.indicator
+            ? (L && typeof L.name === 'function' ? L.name(ctx.indicator, 'es', ctx.indicator) : ctx.indicator)
+            : '';
+          var ind = indName ? 'el indicador «' + indName + '»' : 'este indicador';
+          var deInd = indName ? 'del indicador «' + indName + '»' : 'de este indicador';
+          return [
+            '¿Por qué esta sección censal es un valor atípico?',
+            '¿Dónde están las agrupaciones más grandes?',
+            '¿Por qué se agrupan las secciones censales según ' + ind + '?',
+            '¿Qué se correlaciona más con ' + ind + '?',
+            'Muéstrame la distribución ' + deInd + ' por sección censal'
+          ];
+        case 'compare':
+          var n1 = ChatAdapter._esCounty(ctx.name1, 'el condado A');
+          var n2 = ChatAdapter._esCounty(ctx.name2, 'el condado B');
+          return [
+            '¿Por qué ' + n1 + ' lidera en salud?',
+            '¿Cuál es la mayor brecha entre estos dos condados?',
+            'Muéstrame las mayores diferencias entre ' + n1 + ' y ' + n2,
+            '¿Qué explica las diferencias entre estos dos condados?',
+            '¿Qué puesto ocupan estos condados en los indicadores clave en todo el estado?'
+          ];
+        default:
+          return [
+            '¿Qué condado tiene la tasa de pobreza más alta?',
+            '¿Cuáles son los 5 condados con la mayor tasa de personas sin seguro médico?',
+            '¿Está correlacionada la pobreza con la carga del costo de vivienda en todo Wisconsin?',
+            'Compara el condado de Menominee con el condado de Dane',
+            'Muéstrame la distribución del ingreso mediano del hogar en los condados de Wisconsin',
+            '¿Qué políticas se enfocan en los condados con mayor carga?'
+          ];
+      }
+    }
 
     switch (ctx && ctx.page) {
       case 'county':
@@ -1052,67 +1129,103 @@ ${this._buildPageContextBlock()}`;
     }
   },
 
-  // Per-status plain-English cause. Operators and visitors both read this.
+  // Per-status plain-language cause, for a visitor, in the page's language.
   _statusHint(status) {
+    var es = ChatAdapter._es();
     if (status === 401 || status === 403) {
-      return 'The chat backend rejected this site’s credential, so the question never reached a model. This is a server configuration problem — rewording the question will not help.';
+      return es
+        ? 'El servicio de chat no aceptó la solicitud de este sitio, así que la pregunta nunca llegó a un modelo. Reformularla no ayudará; vuelve a intentarlo más tarde.'
+        : 'The chat service did not accept this site’s request, so the question never reached a model. Rewording it will not help; try again later.';
     }
     if (status === 404) {
-      return 'This deployment has no chat backend: nothing is serving /v1/chat. Static builds of the Atlas ship without one.';
+      return es
+        ? 'El chat no forma parte de esta copia del sitio, así que no hay nada que responda tu pregunta.'
+        : 'Chat is not part of this copy of the site, so there is nothing to answer your question.';
     }
     if (status === 429) {
-      return 'The chat backend is rate-limited right now. Waiting a minute and asking again may work.';
+      return es
+        ? 'El servicio de chat está ocupado en este momento. Es posible que funcione esperar un minuto y volver a preguntar.'
+        : 'The chat service is busy right now. Waiting a minute and asking again may work.';
     }
     if (status === 503) {
-      return 'The chat backend is not configured or not running. An operator has to fix it — retrying will not.';
+      return es
+        ? 'El chat no está disponible en este momento. Vuelve a intentarlo más tarde; las páginas de condado, el mapa, las comparaciones y las tarjetas de evidencia siguen funcionando.'
+        : 'Chat is not available right now. Try again later; the county pages, map, comparisons and evidence cards still work.';
     }
     if (status >= 500) {
-      return 'The chat backend failed while handling the question. This is a server-side fault, not a problem with what you asked.';
+      return es
+        ? 'El servicio de chat falló al procesar tu pregunta. Es un fallo de nuestra parte, no un problema con lo que preguntaste.'
+        : 'The chat service failed while handling your question. This is a fault on our side, not a problem with what you asked.';
     }
-    return 'The chat backend refused the request.';
+    return es ? 'El servicio de chat rechazó la solicitud.' : 'The chat service refused the request.';
   },
 
   // Builds the notice. Single line — no newlines anywhere — because chat.html
   // runs .replace(/\n/g,'<br>') over the rendered string, and a <br> injected
   // inside a tag would corrupt the markup. Every interpolated value is escaped.
+  // The wording is chosen here, when the notice is rendered. On a Spanish page the
+  // HTTP status and the server's own reason line are English, so they sit in
+  // <code lang="en">.
   _unavailableHtml(kind, info) {
     var esc = ChatAdapter._escapeHtml;
-    var title, lead, cause = '', reason = info.detail || '';
+    var es = ChatAdapter._es();
+    var codeLang = es ? ' lang="en"' : '';
+    var title, leadHtml, cause = '', reason = info.detail || '';
 
     if (kind === 'server-error') {
-      title = 'Not an answer — chat backend returned an error';
-      lead = 'Your question was sent but not answered. The chat backend replied with HTTP ' +
-             esc(String(info.status)) + '. Nothing below this line comes from the dataset.';
+      var status = '<code' + codeLang + '>HTTP ' + esc(String(info.status)) + '</code>';
+      title = es ? 'No es una respuesta: el servicio de chat devolvió un error'
+                 : 'Not an answer — the chat service returned an error';
+      leadHtml = es
+        ? esc('Tu pregunta se envió, pero no se respondió. El servicio de chat respondió con ') + status +
+          esc('. Nada de lo que sigue viene del conjunto de datos.')
+        : esc('Your question was sent but not answered. The chat service replied with ') + status +
+          esc('. Nothing below this line comes from the dataset.');
       cause = ChatAdapter._statusHint(info.status);
     } else if (kind === 'unreadable') {
-      title = 'Not an answer — unreadable reply from the chat backend';
-      lead = 'The chat backend responded, but its reply contained no answer. Nothing here comes from the dataset.';
-      cause = 'This usually means the backend is misconfigured or returned an unexpected payload shape.';
+      title = es ? 'No es una respuesta: el servicio de chat no devolvió ninguna respuesta'
+                 : 'Not an answer — the chat service sent back no answer';
+      leadHtml = esc(es
+        ? 'El servicio de chat respondió, pero la respuesta venía vacía. Nada de esto viene del conjunto de datos.'
+        : 'The chat service responded, but its reply contained no answer. Nothing here comes from the dataset.');
+      cause = es
+        ? 'Por lo general significa que el servicio devolvió algo inesperado. Vuelve a intentarlo más tarde.'
+        : 'This usually means the service sent back something unexpected. Try again later.';
     } else {
-      title = 'Not an answer — chat backend unreachable';
-      lead = 'Your question was not delivered. The browser could not reach the chat backend, so there is no answer to give and nothing here comes from the dataset.';
-      cause = 'You may be offline, or the chat backend may be down.';
+      title = es ? 'No es una respuesta: no se pudo conectar con el servicio de chat'
+                 : 'Not an answer — the chat service could not be reached';
+      leadHtml = esc(es
+        ? 'Tu pregunta no se entregó. El navegador no pudo comunicarse con el servicio de chat, así que no hay respuesta que dar y nada de esto viene del conjunto de datos.'
+        : 'Your question was not delivered. The browser could not reach the chat service, so there is no answer to give and nothing here comes from the dataset.');
+      cause = es
+        ? 'Es posible que no tengas conexión o que el servicio de chat no esté disponible.'
+        : 'You may be offline, or the chat service may be down.';
     }
 
     var h = '<div class="chat-unavailable" role="alert" style="border-left:3px solid var(--tp-red);background:var(--tp-red-soft);border-radius:6px;padding:12px 14px;color:var(--text)">';
     h += '<div style="font-weight:700;text-transform:uppercase;letter-spacing:0.06em;font-size:0.7rem;margin-bottom:8px">' + esc(title) + '</div>';
-    h += '<div style="margin-bottom:8px">' + esc(lead) + '</div>';
+    h += '<div style="margin-bottom:8px">' + leadHtml + '</div>';
     h += '<div style="margin-bottom:8px">' + esc(cause) + '</div>';
 
     if (reason) {
-      h += '<div style="font-size:0.78rem;opacity:0.85;margin-bottom:8px">Backend said: <code style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-word">' +
+      h += '<div style="font-size:0.78rem;opacity:0.85;margin-bottom:8px">' + esc(es ? 'Motivo que dio el servicio:' : 'The service said:') +
+           ' <code' + codeLang + ' style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-word">' +
            esc(reason) + '</code></div>';
     }
 
     // The graceful part: what genuinely still works, and what the visitor will be
     // able to ask once chat is back. Framed in the future tense so it can never be
     // read as a reply to what they just asked.
-    h += '<div style="font-size:0.82rem;opacity:0.9">The rest of the Atlas is unaffected — county profiles, the cluster map, comparisons, and evidence cards are all still live.</div>';
+    h += '<div style="font-size:0.82rem;opacity:0.9">' + esc(es
+      ? 'El resto del sitio no se ve afectado: los perfiles de condado, el mapa de agrupaciones, las comparaciones y las tarjetas de evidencia siguen disponibles.'
+      : 'The rest of this site is unaffected — county profiles, the cluster map, comparisons, and evidence cards are all still live.') + '</div>';
 
     var qs = [];
     try { qs = ChatAdapter._getSuggestedQuestions() || []; } catch (_) {}
     if (qs.length) {
-      h += '<div style="font-size:0.82rem;opacity:0.9;margin-top:8px">Once chat is working again, questions like these will be answerable:</div>';
+      h += '<div style="font-size:0.82rem;opacity:0.9;margin-top:8px">' + esc(es
+        ? 'Cuando el chat vuelva a funcionar, podrás hacer preguntas como estas:'
+        : 'Once chat is working again, questions like these will be answerable:') + '</div>';
       h += '<ul style="margin:6px 0 0;padding-left:20px;font-size:0.82rem;opacity:0.9">';
       for (var i = 0; i < Math.min(qs.length, 3); i++) {
         h += '<li>' + esc(qs[i]) + '</li>';

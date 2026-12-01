@@ -61,8 +61,8 @@ Three waves completed in this session:
 
 ## Deploy
 - Cross-compile: `GOOS=linux GOARCH=amd64 go build -ldflags "..." -o pdi-linux ./cmd/pdi`
-- SCP: `scp -i <deploy key> pdi-linux <user>@<production host>:/usr/local/bin/pdi.new`
-- SSH: `ssh -i <deploy key> <user>@<production host> "mv /usr/local/bin/pdi.new /usr/local/bin/pdi && chown dojo:dojo /usr/local/bin/pdi && systemctl restart pdi"`
+- Copy the binary to the server as `pdi.new` with the deploy account's key.
+- On the server, as the deploy account: move `pdi.new` over `/usr/local/bin/pdi`, set its owner to the deploy account, then restart the `pdi` service.
 
 ## Gates (before marking done)
 - `make build` ✅

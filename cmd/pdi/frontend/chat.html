@@ -5,7 +5,8 @@
 <script>(function(d){var r=d.documentElement;r.classList.add('js');
 try{var t=localStorage.getItem('tp-theme');if(t==='light'||t==='dark'){r.setAttribute('data-theme',t);}}catch(e){}
 if(d.hidden){r.classList.add('motion-failed');}
-window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed');},2000);})(document);</script>
+window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed');},2000);
+window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.add('nav-failed');}});})(document);</script>
 <style>html.motion-failed .reveal,html.motion-failed .reveal.in{opacity:1!important;transform:none!important;transition:none!important}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chat — PDI</title>
@@ -37,7 +38,9 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 <link rel="stylesheet" href="/static/styles.css">
 <style>
   [x-cloak] { display:none!important; }
-  .chat-wrap { max-width:720px; margin:0 auto; height:calc(100vh - 56px); display:flex; flex-direction:column; }
+  /* 100vh is the fallback line; 100dvh follows the phone's real viewport. --header-h is
+     the measured header height, set by the script at the bottom of this page. */
+  .chat-wrap { max-width:720px; margin:0 auto; height:calc(100vh - 56px); height:calc(100dvh - var(--header-h, 56px)); display:flex; flex-direction:column; }
   .chat-msgs { flex:1; overflow-y:auto; padding:clamp(16px,3vw,24px); display:flex; flex-direction:column; gap:12px; }
   /* Vertically center the greeting while the conversation is still empty,
      so the cold screen reads as one composed layout instead of a header
@@ -68,8 +71,11 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
      this file), and a failed/partial fetch must fall back to nothing
      shown here, never a broken or half-populated row. */
   .chat-stats-eyebrow { display:block; font-size:0.68rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); margin:18px 0 2px; }
-  .chat-stats { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+  .chat-stats { display:flex; flex-wrap:nowrap; justify-content:center; gap:8px; }
   .chat-stats[hidden] { display:none; }
+  /* Above 600px the four tiles share one row inside the 720px wrap. */
+  .chat-stats .stat-callout { flex:1 1 0; min-width:0; margin:4px 0 12px; padding:8px 10px; }
+  .chat-stats .stat-callout .stat-label { overflow-wrap:anywhere; }
   .thinking { display:flex;align-items:center;gap:6px;padding:12px 16px;color:var(--muted);font-size:0.85rem; }
   .thinking .dot { width:6px;height:6px;border-radius:50%;background:var(--accent);animation:bounce 1.4s infinite; }
   .thinking .dot:nth-child(2){animation-delay:0.2s;} .thinking .dot:nth-child(3){animation-delay:0.4s;}
@@ -81,6 +87,34 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   .suggest { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
   .suggest button { padding:5px 12px; font-size:0.75rem; background:var(--plane-base); border:1px solid var(--border); border-radius:var(--r-chip); color:var(--muted); cursor:pointer; transition:all 0.15s; font-family:inherit; }
   .suggest button:hover { border-color:var(--accent); color:var(--text); }
+  @media (max-width:600px) {
+    .chat-input-wrap { padding:10px 16px 12px; }
+    /* The conversation gets the screen: suggestions become one scrollable row and go away once a message lands. */
+    .suggest { flex-wrap:nowrap; overflow-x:auto; margin-top:8px; padding-bottom:2px; }
+    .suggest button { flex:0 0 auto; white-space:nowrap; }
+    #messages:not(.is-empty) ~ .chat-input-wrap .suggest { display:none; }
+    .chat-stats { display:grid; grid-template-columns:1fr 1fr; }
+    .chat-stats .stat-callout { margin:0; padding:6px 8px; }
+    .chat-stats-eyebrow { margin-top:10px; }
+    .chat-msgs { padding:12px 16px; }
+    .msg.system h1 { font-size:1.2rem; margin-bottom:4px; }
+    .chat-stats .stat-callout .stat-label { font-size:0.68rem; }
+  }
+  /* Narrowest phones (320px): a smaller input and Send button so the Spanish placeholder fits, and a tighter greeting so the stat tiles stay inside the log. */
+  @media (max-width:360px) {
+    .chat-input-wrap { padding-left:12px; padding-right:12px; }
+    .chat-input-wrap .row { gap:6px; }
+    .chat-input-wrap input { font-size:0.8rem; padding-left:10px; padding-right:10px; }
+    .chat-input-wrap .btn { padding-left:0.9em; padding-right:0.9em; }
+    .chat-msgs.is-empty { padding:6px 10px; gap:4px; }
+    .msg.system h1 { margin-bottom:2px; }
+    #chat-intro { font-size:0.8rem; line-height:1.28; margin:0; }
+    .chat-stats-eyebrow { margin-top:2px; margin-bottom:2px; }
+    .chat-stats { gap:4px; }
+    .chat-stats .stat-callout { padding:2px 4px; min-width:0; }
+    .chat-stats .stat-callout .stat-value { font-size:0.95rem; line-height:1.1; }
+    .chat-stats .stat-callout .stat-label { font-size:0.66rem; line-height:1.15; margin-top:0; }
+  }
 
   /* ── Rich Response Components ──────────────────────────────────────────── */
 
@@ -215,9 +249,9 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   </div>
 </header>
 <main id="main" class="chat-wrap">
-  <div id="messages" class="chat-msgs is-empty">
+  <div id="messages" class="chat-msgs is-empty" role="log" tabindex="0" aria-live="polite" aria-relevant="additions" aria-label="Conversation" data-en-aria-label="Conversation" data-es-aria-label="Conversación">
     <div class="msg system">
-      <h1 data-en="Ask the Data" data-es="Pregúntale a los Datos">Ask the Data</h1>
+      <h1 data-en="Ask the Data" data-es="Pregúntales a los datos">Ask the Data</h1>
       <!-- The two counts in this sentence used to be typed directly into
            the data-en/data-es strings (72, 85) — the same hardcoded-stat
            failure class as commit dc84998 (a hardcoded "42" on
@@ -243,7 +277,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   <div class="chat-input-wrap">
     <p class="chat-notice" id="chat-notice" data-en="Your question is sent to an outside AI model, which writes the answer. Please don't include personal information." data-es="Tu pregunta se envía a un modelo de IA externo, que escribe la respuesta. Por favor, no incluyas información personal.">Your question is sent to an outside AI model, which writes the answer. Please don't include personal information.</p>
     <label for="input" class="visually-hidden" data-en="Your question" data-es="Tu pregunta">Your question</label>
-    <div class="row"><input id="input" aria-describedby="chat-notice" type="text" placeholder="Ask about counties, indicators, or policies…" data-en-placeholder="Ask about counties, indicators, or policies…" data-es-placeholder="Pregunta sobre condados, indicadores o políticas…" autofocus><button id="send" class="btn btn-primary" data-en="Send" data-es="Enviar">Send</button></div>
+    <div class="row"><input id="input" aria-describedby="chat-notice" type="text" aria-label="Ask about counties, indicators, or policies" data-en-aria-label="Ask about counties, indicators, or policies" data-es-aria-label="Pregunta sobre condados, indicadores o políticas" placeholder="Ask about the data…" data-en-placeholder="Ask about the data…" data-es-placeholder="Pregunta sobre los datos…" autofocus><button id="send" class="btn btn-primary" data-en="Send" data-es="Enviar">Send</button></div>
     <div id="suggestions" class="suggest"></div>
   </div>
 </main>
@@ -264,11 +298,21 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 <script src="/static/theme-toggle.js"></script>
 <script src="/static/lib/api.js"></script>
 <script src="/static/lib/domain.js"></script>
+<script src="/static/lib/var-labels.js"></script>
 <script src="/static/lib/chat.js"></script>
 <script src="/static/lib/deeplink.js"></script>
 <script>
 (function(){
   var msgs=document.getElementById('messages'), input=document.getElementById('input'), sendBtn=document.getElementById('send'), sug=document.getElementById('suggestions');
+
+  // Measured header height for the .chat-wrap height rule (CSS falls back to 56px).
+  function setHeaderH() {
+    var h = document.querySelector('.site-header');
+    if (h) { document.documentElement.style.setProperty('--header-h', h.offsetHeight + 'px'); }
+  }
+  setHeaderH();
+  window.addEventListener('load', setHeaderH);
+  window.addEventListener('resize', setHeaderH);
 
   // ── Chat page string registration ───────────────────────────────────────
   // This page has no Alpine (chat.html deliberately does not load it — see
@@ -332,6 +376,14 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   // Probe these with `typeof`, never as a property of the global object.
   function hasAdapter() { return typeof ChatAdapter !== 'undefined' && ChatAdapter !== null; }
 
+  // Long chips are cut to 82 characters, but never inside a quoted «name»: the cut moves past the closing ».
+  function shortChip(q) {
+    if (q.length <= 85) return q;
+    var cut = 82, open = q.lastIndexOf('\u00ab', cut - 1);
+    if (open !== -1 && q.indexOf('\u00bb', open) >= cut) { cut = q.indexOf('\u00bb', open) + 1; if (q.charAt(cut) === '?') cut++; }
+    return cut >= q.length ? q : q.slice(0, cut) + '\u2026';
+  }
+
   function refreshSuggestions() {
     sug.innerHTML = '';
     var questions = [];
@@ -343,7 +395,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     questions.forEach(function(rawQ) {
       var q = localizeSuggestion(rawQ);
       var b = document.createElement('button');
-      b.textContent = q.length > 85 ? q.slice(0, 82) + '\u2026' : q;
+      b.textContent = shortChip(q);
       b.onclick = function() { input.value = q; send(); };
       sug.appendChild(b);
     });
@@ -517,7 +569,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     return d;
   }
 
-  function thinking(show) {
+  function thinking(show, keepBusy) {
     var el = document.getElementById('thinking');
     if (show && !el) {
       el = document.createElement('div');
@@ -525,8 +577,11 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
       el.className = 'thinking';
       el.innerHTML = '<span class=dot></span><span class=dot></span><span class=dot></span> ' + tr('chat.thinking', 'Thinking\u2026');
       msgs.appendChild(el);
+      msgs.setAttribute('aria-busy', 'true');
       msgs.scrollTop = msgs.scrollHeight;
     }
+    // keepBusy: the first streamed chunk removes the dots but the log stays busy until the reply is finished, so a screen reader announces it once.
+    if (!show && !keepBusy) { msgs.removeAttribute('aria-busy'); }
     if (!show && el) el.remove();
   }
 
@@ -549,11 +604,12 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         try { failed = !!ChatAdapter._lastFailure; } catch (_) {}
         renderFinal(asstEl, full, failed);
       }
+      msgs.removeAttribute('aria-busy');
     }
     try {
       await ChatAdapter.send(text,
         function(chunk) {
-          if (first) { thinking(false); asstEl = add('asst', ''); first = false; }
+          if (first) { thinking(false, true); asstEl = add('asst', ''); first = false; }
           full += chunk;
           // Partial text is shown as plain text; the finished reply is parsed once, in finish().
           if (asstEl) { renderReply(asstEl, full, false); }

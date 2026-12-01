@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -46,6 +47,9 @@ type mockStore struct {
 	variableMeta   []store.VariableMeta
 	queryFactorsFn func(ctx context.Context, geoid string) ([]store.FactorScore, error)
 	queryVarsFn    func(ctx context.Context) ([]store.VariableMeta, error)
+
+	// analyses is what ListAnalyses returns.
+	analyses []store.AnalysisSummary
 }
 
 func (m *mockStore) PutGeographies(_ context.Context, geos []geo.Geography) error {
@@ -78,7 +82,10 @@ func (m *mockStore) matchesGeoQuery(g geo.Geography, q store.GeoQuery) bool {
 	if q.StateFIPS != "" && g.StateFIPS != q.StateFIPS {
 		return false
 	}
-	retired := m.retiredGEOIDs[g.GEOID]
+	if q.CountyFIPS != "" && g.CountyFIPS != q.CountyFIPS {
+		return false
+	}
+	retired := m.retiredGEOIDs[g.GEOID] || g.RetiredAt != nil
 	switch {
 	case q.RetiredOnly:
 		return retired
@@ -227,10 +234,16 @@ func (m *mockStore) QueryVariables(_ context.Context) ([]store.VariableMeta, err
 	return m.variableMeta, nil
 }
 func (m *mockStore) ListAnalyses(_ context.Context) ([]store.AnalysisSummary, error) {
-	return nil, nil
+	return m.analyses, nil
 }
-func (m *mockStore) GetAnalysis(_ context.Context, _ string) (*store.AnalysisResult, error) {
-	return nil, fmt.Errorf("not found")
+
+// GetAnalysis knows one analysis, testAnalysisID, with no scope; any other
+// id is not found.
+func (m *mockStore) GetAnalysis(_ context.Context, id string) (*store.AnalysisResult, error) {
+	if id == testAnalysisID {
+		return &store.AnalysisResult{ID: testAnalysisID, Type: "lisa"}, nil
+	}
+	return nil, errNotFound{}
 }
 func (m *mockStore) PutPolicies(_ context.Context, _ []store.PolicyRecord) error { return nil }
 func (m *mockStore) QueryPolicies(_ context.Context, _ store.PolicyQuery) ([]store.PolicyRecord, error) {
@@ -779,10 +792,18 @@ func TestListGeographies_RetiredFiltering(t *testing.T) {
 		t.Errorf("retired_only returned %q", only.Items[0].GEOID)
 	}
 
-	// A malformed flag degrades to the safe default instead of 400-ing.
-	junk := get(t, "/v1/geographies?level=tract&include_retired=yesplease")
-	if junk.Total != 2 {
-		t.Errorf("unparseable include_retired should fall back to excluding retired, got total=%d", junk.Total)
+	// A value strconv.ParseBool refuses is 400 invalid_request (wave 2,
+	// seam S13); it used to fall back silently to the default.
+	for _, q := range []string{"include_retired=yesplease", "retired_only=maybe"} {
+		w := httptest.NewRecorder()
+		req, _ := http.NewRequest(http.MethodGet, "/v1/geographies?level=tract&"+q, nil)
+		r.ServeHTTP(w, req)
+		if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), `"code":"invalid_request"`) {
+			t.Errorf("%s: %d %s", q, w.Code, w.Body.String())
+		}
+	}
+	if tr := get(t, "/v1/geographies?level=tract&include_retired=True"); tr.Total != 3 {
+		t.Errorf("include_retired=True (ParseBool accepts it) should show all 3, got %d", tr.Total)
 	}
 }
 
@@ -1144,7 +1165,8 @@ func TestGetFactors_Success(t *testing.T) {
 }
 
 func TestGetFactors_Empty(t *testing.T) {
-	s := &mockStore{}
+	// A known county with no factor scores: 200 with an empty list.
+	s := &mockStore{geographies: []geo.Geography{{GEOID: "55025", Level: geo.County}}}
 	r := newTestRouter(s)
 	w := httptest.NewRecorder()
 	req, _ := http.NewRequest(http.MethodGet, "/v1/geographies/55025/factors", nil)
@@ -1569,3 +1591,297 @@ func TestHandleServeNarrative_NoScopeFallsBackToGenericLabel(t *testing.T) {
 }
 
 func ptrF(v float64) *float64 { return &v }
+
+// ── Wave 2: parameters on GET /analyses rows (seam S6) ─────────────────────
+
+func TestListAnalysesCarriesParameters(t *testing.T) {
+	ms := &mockStore{analyses: []store.AnalysisSummary{
+		{ID: testAnalysisID, Type: "lisa", ComputedAt: "2026-11-30", ScoreCount: 3,
+			Parameters: json.RawMessage(`{"variable_id":"poverty_rate","permutations":999}`)},
+		{ID: "22222222-2222-4333-8444-555555555555", Type: "composite_index", ComputedAt: "2026-11-29",
+			Parameters: json.RawMessage(`{"variables":["a","b"]}`)},
+		{ID: "33333333-2222-4333-8444-555555555555", Type: "ols", ComputedAt: "2026-11-28"},
+		{ID: "44444444-2222-4333-8444-555555555555", Type: "ols", ComputedAt: "2026-11-27", Parameters: json.RawMessage(`null`)},
+	}}
+	r := newTestRouter(ms)
+	w := httptest.NewRecorder()
+	req, _ := http.NewRequest(http.MethodGet, "/v1/analyses", nil)
+	r.ServeHTTP(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("status %d: %s", w.Code, w.Body.String())
+	}
+	var body struct {
+		Analyses []map[string]any `json:"analyses"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if len(body.Analyses) != 4 {
+		t.Fatalf("%d rows", len(body.Analyses))
+	}
+	for i, a := range body.Analyses {
+		if _, ok := a["parameters"].(map[string]any); !ok {
+			t.Errorf("row %d: parameters %v is not an object", i, a["parameters"])
+		}
+		for _, k := range []string{"id", "type", "computed_at", "score_count"} {
+			if _, ok := a[k]; !ok {
+				t.Errorf("row %d lost field %s", i, k)
+			}
+		}
+	}
+	p0 := body.Analyses[0]["parameters"].(map[string]any)
+	if p0["variable_id"] != "poverty_rate" || p0["permutations"] != float64(999) {
+		t.Errorf("parameters did not round-trip: %v", p0)
+	}
+	if v, ok := body.Analyses[1]["parameters"].(map[string]any)["variables"].([]any); !ok || len(v) != 2 {
+		t.Errorf("multi-variable parameters: %v", body.Analyses[1]["parameters"])
+	}
+	for _, i := range []int{2, 3} {
+		if len(body.Analyses[i]["parameters"].(map[string]any)) != 0 {
+			t.Errorf("row %d: want {}", i)
+		}
+	}
+}
+
+// ── Wave 2: retired and retired_at on geography answers (seam S7) ──────────
+
+func retiredFixture() *mockStore {
+	at := time.Date(2023, 1, 1, 3, 0, 0, 0, time.FixedZone("CST", -6*3600)) // 2023-01-01 09:00 UTC
+	return &mockStore{geographies: []geo.Geography{
+		{GEOID: "55001", Level: geo.County, Name: "Adams County", StateFIPS: "55", CountyFIPS: "001", ParentGEOID: "55"},
+		{GEOID: "55001950202", Level: geo.Tract, Name: "Tract 9502.02", StateFIPS: "55", CountyFIPS: "001", ParentGEOID: "55001", RetiredAt: &at},
+		{GEOID: "55001950100", Level: geo.Tract, Name: "Tract 9501", StateFIPS: "55", CountyFIPS: "001", ParentGEOID: "55001"},
+	}}
+}
+
+func getJSON(t *testing.T, r *gin.Engine, path string) (int, []byte) {
+	t.Helper()
+	w := httptest.NewRecorder()
+	req, _ := http.NewRequest(http.MethodGet, path, nil)
+	r.ServeHTTP(w, req)
+	return w.Code, w.Body.Bytes()
+}
+
+func TestGeographyRetiredFields(t *testing.T) {
+	r := newTestRouter(retiredFixture())
+
+	code, body := getJSON(t, r, "/v1/geographies/55001950202")
+	var g map[string]any
+	_ = json.Unmarshal(body, &g)
+	if code != 200 || g["retired"] != true || g["retired_at"] != "2023-01-01" {
+		t.Errorf("retired tract: %d %s", code, body)
+	}
+	if _, ok := g["retired_reason"]; ok {
+		t.Error("retired_reason must not be exposed")
+	}
+	code, body = getJSON(t, r, "/v1/geographies/55001950100")
+	if code != 200 || strings.Contains(string(body), "retired") {
+		t.Errorf("current tract must carry no retired keys: %d %s", code, body)
+	}
+
+	// Lists built through geoFromStore carry them too.
+	code, body = getJSON(t, r, "/v1/geographies?level=tract&retired_only=true")
+	if code != 200 || !strings.Contains(string(body), `"retired":true,"retired_at":"2023-01-01"`) || strings.Contains(string(body), "55001950100") {
+		t.Errorf("retired_only list: %d %s", code, body)
+	}
+	code, body = getJSON(t, r, "/v1/geographies/55001/children?include_retired=true")
+	if code != 200 || strings.Count(string(body), `"retired":true`) != 1 {
+		t.Errorf("children with include_retired: %d %s", code, body)
+	}
+}
+
+// ── Wave 2: unknown ids are 404, bad flags and paging are 400 (seam S13) ───
+
+func decodeErr(t *testing.T, body []byte) (code, msg string) {
+	t.Helper()
+	var e struct {
+		Error string `json:"error"`
+		Code  string `json:"code"`
+	}
+	_ = json.Unmarshal(body, &e)
+	return e.Code, e.Error
+}
+
+// emptyRanksStore answers ranks the way the real store does for a GEOID with
+// no data: an empty map (the plain mock returns a fixed rank for any GEOID).
+type emptyRanksStore struct{ *mockStore }
+
+func (emptyRanksStore) QueryStateRanks(context.Context, string) (map[string]float64, error) {
+	return map[string]float64{}, nil
+}
+
+func TestUnknownGeographySubEndpointsAre404(t *testing.T) {
+	ms := &mockStore{geographies: []geo.Geography{
+		{GEOID: "55", Level: geo.State, Name: "Wisconsin"},
+		{GEOID: "55025", Level: geo.County, Name: "Dane County", StateFIPS: "55", CountyFIPS: "025"},
+		{GEOID: "55025000100", Level: geo.Tract, Name: "Tract 1", StateFIPS: "55", CountyFIPS: "025", ParentGEOID: "55025"},
+	}}
+	r := newTestRouter(emptyRanksStore{ms})
+	for _, e := range []string{"indicators", "ranks", "factors", "lisa-profile"} {
+		code, body := getJSON(t, r, "/v1/geographies/99999/"+e)
+		c, msg := decodeErr(t, body)
+		if code != http.StatusNotFound || c != CodeNotFound || msg != "No geography has that GEOID." {
+			t.Errorf("99999/%s: %d %s", e, code, body)
+		}
+		// A known geography with no data stays 200 with an empty list.
+		if code, body := getJSON(t, r, "/v1/geographies/55025/"+e); code != http.StatusOK {
+			t.Errorf("55025/%s: %d %s", e, code, body)
+		}
+	}
+	for _, p := range []string{"/v1/geographies/55/indicators", "/v1/geographies/55025000100/indicators", "/v1/geographies/55025000100/ranks"} {
+		if code, body := getJSON(t, r, p); code != http.StatusOK {
+			t.Errorf("%s: %d %s", p, code, body)
+		}
+	}
+	// An unknown 11-digit tract is 404 too; malformed stays 400.
+	if code, _ := getJSON(t, r, "/v1/geographies/55025999999/indicators"); code != http.StatusNotFound {
+		t.Errorf("unknown tract indicators: %d", code)
+	}
+	if code, _ := getJSON(t, r, "/v1/geographies/5502/indicators"); code != http.StatusBadRequest {
+		t.Errorf("malformed geoid: %d", code)
+	}
+	if code, _ := getJSON(t, r, "/v1/geographies/55025000100/lisa-profile"); code != http.StatusBadRequest {
+		t.Errorf("lisa-profile for a tract keeps its 400: %d", code)
+	}
+	// latest: ParseBool values only.
+	if code, body := getJSON(t, r, "/v1/geographies/55025/indicators?latest=maybe"); code != http.StatusBadRequest {
+		t.Errorf("latest=maybe: %d %s", code, body)
+	}
+	for _, v := range []string{"false", "0", "TRUE", "t"} {
+		if code, _ := getJSON(t, r, "/v1/geographies/55025/indicators?latest="+v); code != http.StatusOK {
+			t.Errorf("latest=%s: %d", v, code)
+		}
+	}
+}
+
+func TestUnknownAnalysisScoresAndNarrativeAre404(t *testing.T) {
+	r := newTestRouter(&mockStore{})
+	const unknown = "00000000-0000-0000-0000-000000000000"
+	code, body := getJSON(t, r, "/v1/analyses/"+unknown+"/scores")
+	if c, msg := decodeErr(t, body); code != http.StatusNotFound || c != CodeNotFound || msg != "No analysis has that id." {
+		t.Errorf("scores for an unknown analysis: %d %s", code, body)
+	}
+	if code, body := getJSON(t, r, "/v1/analyses/"+testAnalysisID+"/scores"); code != http.StatusOK {
+		t.Errorf("scores for a known analysis with none: %d %s", code, body)
+	}
+
+	w := httptest.NewRecorder()
+	req, _ := http.NewRequest(http.MethodGet, "/v1/generate/narrative/"+unknown, nil)
+	r.ServeHTTP(w, req)
+	if c, msg := decodeErr(t, w.Body.Bytes()); w.Code != http.StatusNotFound || c != CodeNotFound || msg != "No analysis has that id." ||
+		!strings.HasPrefix(w.Header().Get("Content-Type"), "application/json") {
+		t.Errorf("narrative for an unknown analysis: %d %q %s", w.Code, w.Header().Get("Content-Type"), w.Body.String())
+	}
+}
+
+func TestCountyFIPSAndBooleanAndPagingValidation(t *testing.T) {
+	ms := &mockStore{geographies: []geo.Geography{
+		{GEOID: "55025", Level: geo.County, Name: "Dane County", StateFIPS: "55", CountyFIPS: "025", ParentGEOID: "55"},
+		{GEOID: "55025000100", Level: geo.Tract, Name: "Tract 1", StateFIPS: "55", CountyFIPS: "025", ParentGEOID: "55025"},
+		{GEOID: "55025000200", Level: geo.Tract, Name: "Tract 2", StateFIPS: "55", CountyFIPS: "025", ParentGEOID: "55025"},
+		{GEOID: "55079000100", Level: geo.Tract, Name: "Tract 1", StateFIPS: "55", CountyFIPS: "079", ParentGEOID: "55079"},
+	}}
+	for i := 0; i < 12; i++ {
+		ms.analyses = append(ms.analyses, store.AnalysisSummary{ID: fmt.Sprintf("%08d-0000-4000-8000-000000000000", i), Type: "lisa"})
+	}
+	for i := 0; i < 3; i++ {
+		ms.variableMeta = append(ms.variableMeta, store.VariableMeta{VariableID: fmt.Sprintf("v%d", i), SourceID: "acs-5yr"})
+	}
+	r := newTestRouter(ms)
+
+	var list GeographyListResponse
+	code, body := getJSON(t, r, "/v1/geographies?level=tract&county_fips=025&limit=1")
+	_ = json.Unmarshal(body, &list)
+	if code != 200 || list.Total != 2 || len(list.Items) != 1 {
+		t.Errorf("county_fips=025: %d total=%d %s", code, list.Total, body)
+	}
+	for _, bad := range []string{"25", "0250", "abc", ""} {
+		code, body := getJSON(t, r, "/v1/geographies?level=tract&county_fips="+bad)
+		if c, _ := decodeErr(t, body); code != http.StatusBadRequest || c != CodeInvalidRequest {
+			t.Errorf("county_fips=%q: %d %s", bad, code, body)
+		}
+	}
+
+	post := func(b string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		req, _ := http.NewRequest(http.MethodPost, "/v1/query", strings.NewReader(b))
+		req.Header.Set("Content-Type", "application/json")
+		r.ServeHTTP(w, req)
+		return w
+	}
+	if w := post(`{"level":"tract","county_fips":"079"}`); w.Code != 200 || !strings.Contains(w.Body.String(), `"total":1`) {
+		t.Errorf("POST /query county_fips=079: %d %s", w.Code, w.Body.String())
+	}
+	if w := post(`{"level":"tract","county_fips":"79"}`); w.Code != http.StatusBadRequest {
+		t.Errorf("POST /query county_fips=79: %d %s", w.Code, w.Body.String())
+	}
+
+	for p, want := range map[string]int{
+		"/v1/geographies/55025/children?include_retired=maybe": 400,
+		"/v1/geographies/55025/children?retired_only=2":        400,
+		"/v1/geographies/55025/children?include_retired=True":  200,
+		"/v1/geographies/55025/children?include_retired=":      200,
+		"/v1/geographies?retired_only=nope":                    400,
+		"/v1/analyses?limit=abc":                               400,
+		"/v1/analyses?limit=-1":                                400,
+		"/v1/analyses?limit=10001":                             400,
+		"/v1/analyses?offset=-1":                               400,
+		"/v1/variables?limit=abc":                              400,
+		"/v1/sources?offset=-1":                                400,
+		"/v1/sources?limit=10":                                 200,
+	} {
+		code, body := getJSON(t, r, p)
+		if code != want {
+			t.Errorf("%s: %d, want %d: %s", p, code, want, body)
+		}
+		if want == 400 {
+			c, _ := decodeErr(t, body)
+			wantCode := CodeInvalidRequest
+			if strings.Contains(p, "limit") || strings.Contains(p, "offset") {
+				wantCode = CodeInvalidPaging
+			}
+			if c != wantCode {
+				t.Errorf("%s: code %s, want %s", p, c, wantCode)
+			}
+		}
+	}
+	// Valid paging still returns the full list.
+	for _, p := range []string{"/v1/analyses", "/v1/analyses?limit=10"} {
+		var al AnalysisListResponse
+		_, body := getJSON(t, r, p)
+		_ = json.Unmarshal(body, &al)
+		if len(al.Analyses) != 12 {
+			t.Errorf("%s: %d rows, want all 12", p, len(al.Analyses))
+		}
+	}
+	var vl VariableListResponse
+	code, body = getJSON(t, r, "/v1/variables?limit=1000")
+	_ = json.Unmarshal(body, &vl)
+	if code != 200 || len(vl.Variables) != 3 {
+		t.Errorf("/variables?limit=1000: %d %d rows", code, len(vl.Variables))
+	}
+	// Unknown parameter names stay ignored.
+	if code, _ := getJSON(t, r, "/v1/analyses?whatever=1"); code != 200 {
+		t.Errorf("unknown parameter: %d", code)
+	}
+}
+
+// The detail route sends parameters as an object even when the store holds
+// none (seam S6, like the list).
+func TestAnalysisDetailParametersIsObject(t *testing.T) {
+	r := newTestRouter(&mockStore{})
+	code, body := getJSON(t, r, "/v1/analyses/"+testAnalysisID)
+	if code != http.StatusOK {
+		t.Fatalf("detail: %d %s", code, body)
+	}
+	var got map[string]json.RawMessage
+	if err := json.Unmarshal(body, &got); err != nil {
+		t.Fatal(err)
+	}
+	if string(got["parameters"]) != "{}" {
+		t.Errorf("parameters = %s, want {}", got["parameters"])
+	}
+	if len(got) != 7 {
+		t.Errorf("fields changed: %d keys", len(got))
+	}
+}

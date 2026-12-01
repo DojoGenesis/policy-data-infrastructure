@@ -6,6 +6,7 @@ package store
 
 import (
 	"context"
+	"encoding/json"
 
 	"github.com/DojoGenesis/policy-data-infrastructure/pkg/geo"
 )
@@ -66,6 +67,8 @@ type AnalysisSummary struct {
 	Vintage    string
 	ComputedAt string // ISO 8601 timestamp
 	ScoreCount int    // number of scores in this analysis
+	// Parameters is the stored analyses.parameters object ({} when NULL).
+	Parameters json.RawMessage
 }
 
 // AnalysisResult represents a computed analysis.
