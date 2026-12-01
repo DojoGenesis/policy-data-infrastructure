@@ -279,6 +279,10 @@ func (m *mockStore) Close() error                         { return nil }
 // tests exercise the 404 path without importing pgx.
 type errNotFound struct{}
 
+// testAnalysisID is a well-formed analysis id: malformed ids are refused
+// with 400 before any query (contract 5), so tests use a real UUID shape.
+const testAnalysisID = "11111111-2222-4333-8444-555555555555"
+
 func (errNotFound) Error() string { return "record not found" }
 
 // ── test router helper ───────────────────────────────────────────────────────
@@ -404,6 +408,11 @@ func TestListSources_LoadedCount(t *testing.T) {
 			{VariableID: "v4", SourceID: "fcc-broadband", SourceName: "FCC Broadband"},
 			{VariableID: "v5", SourceID: "", SourceName: ""}, // defensively excluded, not counted as a source
 		},
+		indicators: []store.Indicator{
+			{GEOID: "55025", VariableID: "v1", Vintage: "2022", Value: ptrF(12)},
+			{GEOID: "55025000100", VariableID: "v2", Vintage: "2022", Value: ptrF(3)},
+			{GEOID: "55025", VariableID: "v3", Vintage: "2022", Value: nil}, // a null row is not data
+		},
 	}
 	r := newTestRouter(s)
 	w := httptest.NewRecorder()
@@ -427,9 +436,31 @@ func TestListSources_LoadedCount(t *testing.T) {
 		t.Errorf("expected sources_loaded_ok=true, got %v", body["sources_loaded_ok"])
 	}
 
+	// The list is the database's sources (3 with catalogued variables) plus
+	// EJScreen, listed on purpose as retired. It used to be a hard-coded
+	// catalog of 9 adapters regardless of the database.
 	total, _ := body["total"].(float64)
-	if total != 9 {
-		t.Errorf("expected total to remain the static 9-adapter catalog regardless of DB contents, got %v", total)
+	if total != 4 {
+		t.Errorf("expected 4 sources (3 from the database + retired EJScreen), got %v", total)
+	}
+	status := map[string]string{}
+	vars := map[string]float64{}
+	for _, raw := range body["sources"].([]interface{}) {
+		src := raw.(map[string]interface{})
+		status[src["id"].(string)], _ = src["status"].(string)
+		vars[src["id"].(string)], _ = src["variables"].(float64)
+		if note, _ := src["note"].(string); note == "" || strings.Contains(note, "countys") {
+			t.Errorf("source %v has no plain note: %q", src["id"], note)
+		}
+	}
+	want := map[string]string{"cdc-svi": "loaded", "fbi-nibrs": "not_loaded", "fcc-broadband": "not_loaded", "epa-ejscreen": "retired"}
+	for id, st := range want {
+		if status[id] != st {
+			t.Errorf("source %s status = %q, want %q", id, status[id], st)
+		}
+	}
+	if vars["cdc-svi"] != 2 || vars["fbi-nibrs"] != 1 || vars["epa-ejscreen"] != 0 {
+		t.Errorf("variable counts wrong: %v", vars)
 	}
 }
 
@@ -467,9 +498,10 @@ func TestListSources_QueryError(t *testing.T) {
 		t.Errorf("expected sources_loaded_ok=false to flag the fallback as unknown (not confirmed zero), got %v", body["sources_loaded_ok"])
 	}
 
-	total, _ := body["total"].(float64)
-	if total <= 0 {
-		t.Errorf("expected total to remain populated even when the loaded-count query fails, got %v", total)
+	// The list now comes from the database, so a failed lookup yields an
+	// empty list (still a 200, with sources_loaded_ok=false saying why).
+	if srcs, ok := body["sources"].([]interface{}); !ok || srcs == nil {
+		t.Errorf("sources must stay an array on a failed lookup, got %v", body["sources"])
 	}
 }
 
@@ -594,10 +626,11 @@ func TestListGeographies_InvalidOffset(t *testing.T) {
 	}
 }
 
-// ── Test: GET /v1/geographies — limit cap at 1000 ────────────────────────────
+// ── Test: GET /v1/geographies — paging range (contract 9f) ─────────────────
 
-func TestListGeographies_LimitCappedAt1000(t *testing.T) {
-	// Seed 10 geographies; request limit=5000 — should get all 10, cap=1000.
+// The limit used to be capped silently at 1000. Contract 9f serves 1 to
+// 10,000 and refuses anything outside with 400 invalid_paging, on purpose.
+func TestListGeographies_LimitRange(t *testing.T) {
 	s := &mockStore{}
 	for i := 0; i < 10; i++ {
 		s.geographies = append(s.geographies, geo.Geography{
@@ -607,21 +640,35 @@ func TestListGeographies_LimitCappedAt1000(t *testing.T) {
 		})
 	}
 	r := newTestRouter(s)
-	w := httptest.NewRecorder()
-	req, _ := http.NewRequest(http.MethodGet, "/v1/geographies?limit=5000", nil)
-	r.ServeHTTP(w, req)
-
-	if w.Code != http.StatusOK {
-		t.Fatalf("expected 200, got %d", w.Code)
+	get := func(q string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		req, _ := http.NewRequest(http.MethodGet, "/v1/geographies"+q, nil)
+		r.ServeHTTP(w, req)
+		return w
 	}
 
+	w := get("?limit=5000")
+	if w.Code != http.StatusOK {
+		t.Fatalf("limit=5000: expected 200, got %d", w.Code)
+	}
 	var resp GeographyListResponse
 	if err := json.NewDecoder(w.Body).Decode(&resp); err != nil {
 		t.Fatalf("decode failed: %v", err)
 	}
-	// Cap is applied to the limit field in response.
-	if resp.Limit > 1000 {
-		t.Errorf("limit should be capped at 1000, got %d", resp.Limit)
+	if resp.Limit != 5000 || resp.Count != 10 {
+		t.Errorf("limit=5000 should be served as asked: limit=%d count=%d", resp.Limit, resp.Count)
+	}
+	for _, q := range []string{"?limit=10001", "?limit=-1", "?offset=-1", "?limit=abc"} {
+		w := get(q)
+		if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), `"code":"invalid_paging"`) {
+			t.Errorf("%s: want 400 invalid_paging, got %d %s", q, w.Code, w.Body.String())
+		}
+	}
+	if w := get("?limit=10000"); w.Code != http.StatusOK {
+		t.Errorf("limit=10000 must be served, got %d", w.Code)
+	}
+	if w := get("?limit=0"); w.Code != http.StatusOK {
+		t.Errorf("limit=0 means the default, got %d", w.Code)
 	}
 }
 
@@ -1263,10 +1310,12 @@ func TestComposite_WithWeights(t *testing.T) {
 		indicators: []store.Indicator{
 			{GEOID: "55025", VariableID: "var_a", Vintage: "2022", Value: &val1},
 			{GEOID: "55025", VariableID: "var_b", Vintage: "2022", Value: &val2},
+			{GEOID: "55001", VariableID: "var_a", Vintage: "2022", Value: &val2},
+			{GEOID: "55001", VariableID: "var_b", Vintage: "2022", Value: &val1},
 		},
 	}
 	r := newTestRouter(s)
-	body := `{"geoids":["55025"],"variable_ids":["var_a","var_b"],"weights":{"var_a":3,"var_b":1}}`
+	body := `{"geoids":["55025","55001"],"variable_ids":["var_a","var_b"],"weights":{"var_a":3,"var_b":1}}`
 	w := httptest.NewRecorder()
 	req, _ := http.NewRequest(http.MethodPost, "/v1/composite", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
@@ -1280,8 +1329,8 @@ func TestComposite_WithWeights(t *testing.T) {
 	if err := json.NewDecoder(w.Body).Decode(&resp); err != nil {
 		t.Fatalf("decode failed: %v", err)
 	}
-	if len(resp.Scores) != 1 {
-		t.Fatalf("expected 1 score, got %d", len(resp.Scores))
+	if len(resp.Scores) != 2 {
+		t.Fatalf("expected 2 scores, got %d", len(resp.Scores))
 	}
 	if resp.Scores[0].Score == nil {
 		t.Error("expected non-nil score")
@@ -1295,10 +1344,12 @@ func TestComposite_CustomPerturbation(t *testing.T) {
 		indicators: []store.Indicator{
 			{GEOID: "55025", VariableID: "var_a", Vintage: "2022", Value: &val1},
 			{GEOID: "55025", VariableID: "var_b", Vintage: "2022", Value: &val2},
+			{GEOID: "55001", VariableID: "var_a", Vintage: "2022", Value: &val2},
+			{GEOID: "55001", VariableID: "var_b", Vintage: "2022", Value: &val1},
 		},
 	}
 	r := newTestRouter(s)
-	body := `{"geoids":["55025"],"variable_ids":["var_a","var_b"],"perturbation":0.30}`
+	body := `{"geoids":["55025","55001"],"variable_ids":["var_a","var_b"],"perturbation":0.30}`
 	w := httptest.NewRecorder()
 	req, _ := http.NewRequest(http.MethodPost, "/v1/composite", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
@@ -1325,7 +1376,7 @@ func TestComposite_NoMatchingIndicators(t *testing.T) {
 	// Store has no indicators matching the request → z-scores will all be nil.
 	s := &mockStore{}
 	r := newTestRouter(s)
-	body := `{"geoids":["55025"],"variable_ids":["var_a","var_b"]}`
+	body := `{"geoids":["55025","55001"],"variable_ids":["var_a","var_b"]}`
 	w := httptest.NewRecorder()
 	req, _ := http.NewRequest(http.MethodPost, "/v1/composite", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
@@ -1347,7 +1398,7 @@ func TestComposite_StoreError_QueryIndicators(t *testing.T) {
 	// follow the same c.JSON(500, ErrorResponse{...}) pattern.
 	// This test at least verifies the handler compiles against the mock.
 	r := newTestRouter(&mockStore{})
-	body := `{"geoids":["55025"],"variable_ids":["var_a","var_b"]}`
+	body := `{"geoids":["55025","55001"],"variable_ids":["var_a","var_b"]}`
 	w := httptest.NewRecorder()
 	req, _ := http.NewRequest(http.MethodPost, "/v1/composite", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
@@ -1366,10 +1417,12 @@ func TestComposite_MethodWeightedZScore(t *testing.T) {
 		indicators: []store.Indicator{
 			{GEOID: "55025", VariableID: "var_a", Vintage: "2022", Value: &val1},
 			{GEOID: "55025", VariableID: "var_b", Vintage: "2022", Value: &val2},
+			{GEOID: "55001", VariableID: "var_a", Vintage: "2022", Value: &val2},
+			{GEOID: "55001", VariableID: "var_b", Vintage: "2022", Value: &val1},
 		},
 	}
 	r := newTestRouter(s)
-	body := `{"geoids":["55025"],"variable_ids":["var_a","var_b"],"method":"weighted_zscore"}`
+	body := `{"geoids":["55025","55001"],"variable_ids":["var_a","var_b"],"method":"weighted_zscore"}`
 	w := httptest.NewRecorder()
 	req, _ := http.NewRequest(http.MethodPost, "/v1/composite", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
@@ -1413,12 +1466,12 @@ func TestHandleGenerateNarrative_TitleIncludesScopeName(t *testing.T) {
 			{GEOID: "55025000100", Level: geo.Tract, Name: "South Madison Tract 1"},
 		},
 		scores: []store.AnalysisScore{
-			{AnalysisID: "test-analysis", GEOID: "55025000100", Score: 92.0, Rank: &rank1, Percentile: 97.0, Tier: "critical"},
+			{AnalysisID: testAnalysisID, GEOID: "55025000100", Score: 92.0, Rank: &rank1, Percentile: 97.0, Tier: "critical"},
 		},
 	}
 	r := newTestRouter(s)
 
-	body := `{"geoid":"55025","analysis_id":"test-analysis"}`
+	body := `{"geoid":"55025","analysis_id":"` + testAnalysisID + `"}`
 	req, _ := http.NewRequest(http.MethodPost, "/v1/generate/narrative", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "text/html")
@@ -1457,12 +1510,12 @@ func TestHandleGenerateNarrative_UnresolvableGEOIDFallsBackGracefully(t *testing
 			{GEOID: "55025000100", Level: geo.Tract, Name: "South Madison Tract 1"},
 		},
 		scores: []store.AnalysisScore{
-			{AnalysisID: "test-analysis", GEOID: "55025000100", Score: 92.0, Rank: &rank1, Percentile: 97.0, Tier: "critical"},
+			{AnalysisID: testAnalysisID, GEOID: "55025000100", Score: 92.0, Rank: &rank1, Percentile: 97.0, Tier: "critical"},
 		},
 	}
 	r := newTestRouter(s)
 
-	body := `{"geoid":"99999","analysis_id":"test-analysis"}`
+	body := `{"geoid":"99999","analysis_id":"` + testAnalysisID + `"}`
 	req, _ := http.NewRequest(http.MethodPost, "/v1/generate/narrative", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "text/html")
@@ -1493,12 +1546,12 @@ func TestHandleServeNarrative_NoScopeFallsBackToGenericLabel(t *testing.T) {
 			{GEOID: "55025000100", Level: geo.Tract, Name: "South Madison Tract 1"},
 		},
 		scores: []store.AnalysisScore{
-			{AnalysisID: "test-analysis", GEOID: "55025000100", Score: 92.0, Rank: &rank1, Percentile: 97.0, Tier: "critical"},
+			{AnalysisID: testAnalysisID, GEOID: "55025000100", Score: 92.0, Rank: &rank1, Percentile: 97.0, Tier: "critical"},
 		},
 	}
 	r := newTestRouter(s)
 
-	req, _ := http.NewRequest(http.MethodGet, "/v1/generate/narrative/test-analysis", nil)
+	req, _ := http.NewRequest(http.MethodGet, "/v1/generate/narrative/"+testAnalysisID, nil)
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)
 
@@ -1514,3 +1567,5 @@ func TestHandleServeNarrative_NoScopeFallsBackToGenericLabel(t *testing.T) {
 		t.Errorf("expected generic fallback heading; got:\n%s", html)
 	}
 }
+
+func ptrF(v float64) *float64 { return &v }

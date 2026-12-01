@@ -50,7 +50,22 @@ func runMigrateUp(cmd *cobra.Command, args []string) error {
 	}
 	defer s.Close()
 
-	fmt.Fprintf(os.Stdout, "migrations applied successfully in %s\n", time.Since(start).Round(time.Millisecond))
+	// NewPostgresStore ran Migrate through the schema_migrations ledger;
+	// report what that call did rather than claiming every file ran.
+	rep := s.LastMigrateReport()
+	for _, name := range rep.Adopted {
+		fmt.Fprintf(os.Stdout, "  adopted (already in effect, recorded without running): %s\n", name)
+	}
+	for _, name := range rep.Applied {
+		fmt.Fprintf(os.Stdout, "  applied: %s\n", name)
+	}
+	pending, err := s.PendingMigrations(ctx)
+	if err != nil {
+		return fmt.Errorf("migrate up: %w", err)
+	}
+	fmt.Fprintf(os.Stdout, "migrations: %d applied now, %d adopted, %d already recorded, %d pending (%s)\n",
+		len(rep.Applied), len(rep.Adopted), rep.AlreadyApplied, len(pending),
+		time.Since(start).Round(time.Millisecond))
 	return nil
 }
 

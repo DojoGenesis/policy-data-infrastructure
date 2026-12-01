@@ -1,9 +1,9 @@
 # policy-data-infrastructure
 
 ## Project Overview
-National open-source policy data platform. Ingests Census ACS, TIGER, BLS LAUS, CDC PLACES, EPA EJScreen, USDA Food Access, WI DPI attendance, and other open datasets; stores indicators at multiple geographic levels in PostGIS; runs a statistical analysis engine; generates narrative summaries and evidence cards; exports HTMLCraft deliverables for policy audiences.
+Open-source policy data platform, a TresPies LLC project (Apache-2.0). The code can ingest any state; the public instance holds Wisconsin only (72 counties, 1,542 census tracts). Ingests Census ACS, TIGER, BLS LAUS, CDC PLACES, USDA Food Access, WI DPI attendance, and other open datasets; stores indicators at multiple geographic levels in PostGIS; runs a statistical analysis engine; generates narrative summaries and evidence cards; exports HTMLCraft deliverables for policy audiences. EPA EJScreen was taken down by the EPA on 2025-02-05: the adapter exists, but it is not a live source.
 
-Stack: Go 1.24+ (pgx/v5, cobra, gin), PostgreSQL 16 + PostGIS 3.4, Python 3.11+ (ingest/analysis scripts).
+Stack: Go 1.26 (see `go.mod`; pgx/v5, cobra, gin), PostgreSQL 16 + PostGIS 3.4, Python 3.11+ (ingest/analysis scripts).
 Module path: `github.com/DojoGenesis/policy-data-infrastructure`
 Remote: `DojoGenesis/policy-data-infrastructure` — push with `gh auth switch --user DojoGenesis` first.
 
@@ -39,7 +39,7 @@ analysis/         Python analysis scripts (evidence cards, county fetching)
 analysis/output/  Generated CSVs, JSON, HTML (DO NOT commit — in .gitignore)
 data/             Static manifests: sources.toml, crosswalks, policy CSVs
 schemas/          JSON Schema definitions for core data types
-deploy/           VPS deployment scripts (setup.sh, backup.sh)
+deploy/           Production files: pdi.service, backup-native.sh + timer, Caddyfile.example, OPERATIONS.md (Docker-only: setup.sh, backup.sh)
 research/         Research notes and methodology documentation
 ```
 
@@ -48,7 +48,7 @@ research/         Research notes and methodology documentation
 - Fix ALL type mismatches and compilation errors before moving on — never skip
 - Walk up from the edited file to find go.mod root; run build from there
 - Test files (*_test.go): run `go test ./...` not just build
-- Module root: `/Users/alfonsomorales/ZenflowProjects/policy-data-infra/`
+- Module root: the repository root (where `go.mod` is)
 
 ### Adding a new datasource
 1. Copy `pkg/datasource/cdc_places.go` as template
@@ -58,13 +58,14 @@ research/         Research notes and methodology documentation
 5. Add entry to `data/sources.toml`
 
 ### Adding a migration
-- New files: `migrations/00N_description.sql`
+- New files: `pkg/store/migrations/NNN_description.up.sql` and `.down.sql`
 - Each migration MUST be idempotent (`CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`)
-- Test: `go run ./cmd/pdi migrate up` then `go run ./cmd/pdi migrate down`
-- Migrations are embedded via `//go:embed migrations/*.sql` — filenames must sort lexicographically
+- Test: run `go run ./cmd/pdi migrate up` twice against a scratch database; the second run must apply nothing. `pdi migrate down` is not implemented.
+- Migrations are embedded and filenames must sort lexicographically
+- Applied migrations are recorded in a ledger table. `pdi serve` applies any pending ones at startup, so it is safe to start on its own; `pdi migrate up` does the same by hand (`pdi migrate down` is not implemented). Deploys may run `pdi migrate up` first, but must not depend on serve not migrating.
 
-### Known Makefile bug
-The Makefile ldflags target `cmd/pdi.Version` is wrong — version vars live in `internal/version/version.go`. The `.goreleaser.yml` is correct. Fix when touching version injection.
+### Version injection
+Version variables live in `internal/version/version.go`. The Makefile, `.goreleaser.yml` and the Dockerfile all set them with `-ldflags -X` against that package.
 
 ## Python Development
 ### Structure conventions
@@ -82,7 +83,7 @@ The Makefile ldflags target `cmd/pdi.Version` is wrong — version vars live in 
 - First run of ANY new script MUST use `--dry-run`
 
 ### Environment variables
-- `PDI_DATABASE_URL` — PostgreSQL connection. **Local PDI Postgres is on 5434**, set in `.env`
+- `PDI_DATABASE_URL` — PostgreSQL connection (`postgres://USER:PASSWORD@HOST:PORT/pdi`). **Local PDI Postgres is on 5434**, set in `.env`
   (`PDI_DB_PORT=5434`), which `ingest/lib/db.py` loads. Port 5432 is usually a different
   project's container — a loader pointed there writes successfully into the wrong database.
   `get_conn()` refuses a target with no `geographies` table for exactly this reason.
@@ -158,14 +159,14 @@ Before debugging null values:
 
 ## Database Connection
 - Connection string via `--db` flag or `PDI_DATABASE_URL` environment variable
-- Local: `postgres://pdi:pdi@localhost:5434/pdi?sslmode=disable` (the `5432` in the code default
+- Local: `postgres://USER:PASSWORD@localhost:5434/pdi?sslmode=disable` (the `5432` in the code default
   is a fallback only — `.env` is authoritative and is loaded by `ingest/lib/db.py`)
 - All queries use `pgx/v5` pool; never open raw `database/sql` connections
-- VPS PostGIS: `psql -h 5.161.84.125 -U pdi -d pdi` (key: dojo_deploy_ed25519)
+- Production: native PostgreSQL on the production host. Its connection string lives in `/etc/pdi/env` on that host, never in this repository.
 
 ## Data Health and Observability
 
-### Row count benchmarks (VPS PostGIS)
+### Row count benchmarks (production PostGIS)
 Expected minimums — if a query returns far below, the load failed silently:
 | Table | Level | Expected Rows |
 |-------|-------|--------------|
@@ -288,10 +289,9 @@ those elements and scores them as passing.
 6. Add equity dimensions to `DIMENSION_CONFIG` in `analysis/evidence_cards.py`
 7. Re-run evidence cards and verify card count increases
 
-### Grant context
-- Arnold Ventures: $591K application, decision ~May 2026
-- MCF LOI: $40-50K, due Jun 3 2026
-- For grant-facing analysis: always cite ACS vintage year and geography level
+### Grant-facing analysis
+- Always cite the ACS vintage ("ACS 2020-2024 5-year estimates") and the geography level.
+- Grant amounts, deadlines and funder names do not belong in this public repository.
 
 ## Architecture Patterns
 - Parallel agent work: define interface contracts first, then dispatch
@@ -375,15 +375,16 @@ in your completion summary — do not edit it.
 - Deploy: `deploy/`
 
 ### Live Infrastructure
-- API: `https://api.policydatainfrastructure.com` (VPS, port 8340, Caddy + Cloudflare)
-- PostGIS: `postgres://pdi:pdi@localhost:5432/pdi` on VPS
-- Service: `pdi.service` (systemd, user=dojo)
-- Static site: `https://policydatainfrastructure.com` (GitHub Pages, `docs/`)
+- Site and API: `https://policydatainfrastructure.com` and `https://api.policydatainfrastructure.com` — one Go binary on the production host (port 8340), behind Caddy and Cloudflare. The frontend is embedded in the binary, so a deploy is a rebuild.
+- Database: native PostgreSQL + PostGIS on the production host; credentials in `/etc/pdi/env` there.
+- Service: `pdi.service` (systemd). Files, backup, rollback and monitoring: `deploy/OPERATIONS.md`.
+- `docs/` is a static copy of an April 2026 report and an old landing page. It no longer serves the production domain (the custom-domain file was removed; switching GitHub Pages off is a repository setting).
+- Production version as of 2026-09-30: `v0.1.0-173-g3ddac10`. The fixes in the 2026-11-30 CHANGELOG entry are not deployed until a rebuild and release.
 
 ## Security
 - Never hardcode API keys — all keys via environment variables
 - Census API key: `CENSUS_API_KEY` env var
 - All source-specific keys listed in `data/sources.toml` under `api_key_env`
-- Default dev DB credentials (`pdi:pdi`) are acceptable for local development only
+- Local Docker Compose has no default database password: set `PDI_DB_PASSWORD` in `.env`. Never reuse a development password in production.
 - Escape user-supplied strings before embedding in HTML (`pkg/htmlcraft/bridge.go` has `htmlEscape()`)
 - Use `errors.Is(err, pgx.ErrNoRows)` — never match error strings

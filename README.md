@@ -1,8 +1,10 @@
 # Policy Data Infrastructure
 
-Open-source policy data platform built for national scale. Ingests census, health, housing, environmental, and education data at the census tract level. It can fetch all 50 states and DC (85,000+ tracts), but the public instance currently holds Wisconsin only: 1,542 tracts, checked 2026-10-23. `GET /v1/policy/geographies?level=state` lists what is loaded. Runs validated statistical analyses grounded in peer-reviewed methodology. Generates data-driven narratives and single-file HTML deliverables for policy audiences.
+Open-source policy data platform, a TresPies LLC project. Ingests census, health, housing, food-access and education data at the census tract level, runs statistical analyses grounded in peer-reviewed methodology, and generates data-driven narratives and single-file HTML deliverables for policy audiences.
 
-**Raw data is the foundation and a complex viewer is the deliverable: live at policydatainfrastructure.com and api.policydatainfrastructure.com!**
+The code can load other states. **The public instance holds Wisconsin only: 72 counties and 1,542 census tracts** (ACS 2020-2024 5-year estimates for the Census figures). `GET /v1/policy/geographies?level=state` lists what is loaded, and `GET /v1/policy/sources` reports which sources have data (`sources_with_data`).
+
+Live at [policydatainfrastructure.com](https://policydatainfrastructure.com) (site and API; `api.policydatainfrastructure.com` serves the same API). Contact: [trespiesdesign.com](https://trespiesdesign.com).
 
 ## Quick Start
 
@@ -14,7 +16,7 @@ docker compose up -d
 go run ./cmd/pdi migrate up
 
 # Fetch Dane County, WI data (as a test)
-go run ./cmd/pdi fetch --state 55 --county 025 --year 2023
+go run ./cmd/pdi fetch --state 55 --county 025 --year 2024
 
 # Run the full pipeline
 go run ./cmd/pdi pipeline run --state 55 --county 025
@@ -56,27 +58,29 @@ fetch → process → enrich → analyze → synthesize → deliver
   |    + clean    geography  validated  tipping   deliverable
   |                          features   points
   |
-  Census ACS, TIGER, CDC PLACES, EPA, BLS, USDA, HUD, HRSA
+  Census ACS, TIGER, CDC PLACES and SVI, USDA, BLS, HUD, HRSA, and others
 ```
 
 Stages run in concurrent waves using topological sort, bounded by parallelism settings.
 
 ## Data Sources
 
-| Source | Category | Status | Variables | Geo Level |
-|--------|----------|--------|-----------|-----------|
-| Census ACS 5-Year | Demographic | Live | Income, poverty, race, education, insurance | Tract, Block Group |
-| TIGER/Line | Geographic | Live | Boundaries at all levels | All |
-| CDC PLACES | Health | Live | 8 measures: BP, diabetes, obesity, mental health | Tract |
-| EPA EJScreen | Environment | Live | 12 EJ indicators: PM2.5, lead, superfund | Tract |
-| USDA Food Access | Food | Live | Food desert flags, supermarket distance | Tract |
-| BLS LAUS | Employment | Live | Unemployment, labor force | County |
-| WI DPI | Education | Live | Attendance, chronic absence by district | District |
-| HUD CHAS | Housing | Planned | Cost burden, crowding by income/race | Tract |
-| HOLC Redlining | Historical | Planned | Grades A-D for ~200 cities | Custom polygons |
-| HRSA HPSA | Health | Planned | Health professional shortage areas | County |
-| Eviction Lab | Housing | Planned | Filing rates, eviction rates | Tract |
-| GTFS | Transit | Planned | Frequency, stop density | Point/Route |
+Which sources have data in the public instance is answered by the API, not by this table: `GET /v1/policy/sources` (field `sources_with_data`) and `GET /v1/policy/variables` (each variable names its source). The table says what the code supports and what was loaded when it was written (2026-11-30).
+
+| Source | Category | In the public instance | Geo level |
+|--------|----------|------------------------|-----------|
+| Census ACS 5-year (2020-2024) | Demographic, housing | Loaded: county and tract | County, tract |
+| TIGER/Line | Geographic | Boundaries (embedded GeoJSON for the map) | All |
+| CDC PLACES | Health | Loaded: tract. Label: "CDC PLACES, 2025 release (2023 survey data)" | Tract |
+| CDC SVI | Vulnerability | Loaded | County, tract |
+| USDA Food Access Research Atlas | Food | Loaded | County, tract |
+| FBI NIBRS | Crime | Variables defined | County |
+| FCC broadband | Connectivity | Variables defined | County |
+| BLS LAUS | Employment | Adapter written, not loaded | County |
+| WI DPI | Education | Adapter written, not loaded | District |
+| HUD CHAS | Housing | Adapter written, not loaded | Tract |
+| EPA EJScreen | Environment | Not a live source: the EPA took it down on 2025-02-05 | Tract |
+| HOLC Redlining, HRSA HPSA, Eviction Lab, GTFS | Various | Planned or partial | Various |
 
 ## Statistical Engine
 
@@ -111,23 +115,27 @@ Generate data-driven policy documents mechanically from any geography:
 
 ## API
 
-Start with `pdi serve --port 8340`. All routes under `/v1/policy/`:
+Start with `pdi serve --port 8340`. Routes live under `/v1/policy/` (read-only GET routes are public; a few POST routes take a request body):
 
 ```
-GET  /geographies                  List geographic levels and counts
-GET  /geographies/:geoid           Full profile for a geography
-GET  /geographies/:geoid/children  Drill down to child geographies
-GET  /geographies/:geoid/indicators All indicators for a geography
-POST /query                        Flexible filter/aggregate/compare
-POST /compare                      Side-by-side comparison
-POST /generate/narrative           Generate narrative HTML
-POST /generate/deliverable         Generate full HTMLCraft deliverable
-POST /pipeline/run                 Trigger pipeline execution
-GET  /pipeline/events              SSE stream for pipeline progress
-GET  /sources                      List data sources with metadata
+GET  /geographies                   List geographies (counties, tracts), with total
+GET  /geographies/:geoid            One geography
+GET  /geographies/:geoid/children   Child geographies
+GET  /geographies/:geoid/indicators Indicator values for a geography
+GET  /geographies/:geoid/ranks      Ranks against the other geographies
+GET  /geographies/:geoid/lisa-profile  Spatial-cluster profile
+GET  /variables                     Variable catalog (source, unit, direction)
+GET  /sources                       Sources and which have data
+GET  /analyses, /analyses/:id       Stored analyses and their scores
+GET  /policies, /evidence-cards     Policy positions and their evidence cards
+POST /query, /compare, /composite   Flexible query, comparison, composite index
+POST /generate/narrative            Generate narrative HTML
+GET  /health  (site root)           {"status":"ok"} when the service is up
 ```
 
-## National Scale
+## Other states
+
+The pipeline can load other states; the public instance does not hold them. Nothing below changes what the public site serves.
 
 ```bash
 # Fetch all 50 states + DC (parallel, rate-limit aware)
@@ -148,21 +156,21 @@ pkg/datasource/   Data source adapters (Census, CDC, EPA, BLS, USDA, FIPS tables
 pkg/pipeline/     6-stage DAG engine (fetch -> process -> enrich -> analyze -> synthesize -> deliver)
 pkg/narrative/    Template engine with typed slots, geography selection, story assembly
 pkg/htmlcraft/    Single-file HTML deliverables (Leaflet maps, Chart.js, Web Components)
-pkg/gateway/      Gin REST API plugin (12 endpoints, SSE streaming)
+pkg/gateway/      Gin REST API plugin (read-only GET routes plus query, compare and generate)
 pkg/policy/       Policy record models, equity dimension crosswalk
 ingest/           Python scripts for data acquisition + Postgres bulk loading
 analysis/         Python analysis scripts (factor analysis, evidence cards)
 research/         Statistical methodology research (30 peer-reviewed sources)
 data/             Static manifests: sources.toml, crosswalks, policy CSVs
 schemas/          JSON Schema definitions for core data types
-deploy/           VPS deployment scripts (setup.sh, backup.sh, nginx.conf)
+deploy/           Production files: pdi.service, backup-native.sh + timer, Caddyfile.example, OPERATIONS.md (Docker Compose only: setup.sh, backup.sh)
 ```
 
 ## Requirements
 
-- Go 1.24+
+- Go 1.26 (the version in `go.mod`)
 - PostgreSQL 16 with PostGIS 3.4
-- Python 3.10+ (for ingest and analysis scripts)
+- Python 3.11+ (for ingest and analysis scripts)
 - Census API key (optional, increases rate limit from 45 to 500 req/min)
 
 ## Research
@@ -181,8 +189,8 @@ The statistical architecture is grounded in 30 peer-reviewed and technical sourc
 
 ## Origin
 
-PDI began as the Madison Equity Atlas — a 22-layer GIS platform analyzing 125 census tracts in Dane County, WI for Common Wealth Development. The Atlas produced "Five Mornings in Madison" (a narrative document profiling five households shaped by structural conditions), a founding partnership proposal, and 70 evidence cards mapping policy positions to tract-level data. PDI generalizes the Atlas methodology to national scale with a research-grounded statistical architecture.
+PDI began as the Madison Equity Atlas — a 22-layer GIS platform analyzing 125 census tracts in Dane County, WI for Common Wealth Development. The Atlas produced "Five Mornings in Madison" (a narrative document profiling five households shaped by structural conditions), a founding partnership proposal, and 70 evidence cards mapping policy positions to tract-level data. PDI generalizes the Atlas methodology with a research-grounded statistical architecture. Its public instance covers Wisconsin.
 
 ## License
 
-Apache-2.0
+Apache-2.0. A TresPies LLC project; see [trespiesdesign.com](https://trespiesdesign.com) to reach the team.

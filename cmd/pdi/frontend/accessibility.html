@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>(function(d){var r=d.documentElement;r.classList.add('js');
+try{var t=localStorage.getItem('tp-theme');if(t==='light'||t==='dark'){r.setAttribute('data-theme',t);}}catch(e){}})(document);</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accessibility — Policy Data Infrastructure</title>
+<meta name="description" content="PDI&#x27;s accessibility target (WCAG 2.2 AA), what was tested, and the known gaps that remain.">
+<meta name="pdi:title-es" content="Accesibilidad — Policy Data Infrastructure">
+<meta name="pdi:description-es" content="La meta de accesibilidad de PDI (WCAG 2.2 AA), qué se probó y qué problemas conocidos quedan.">
+<link rel="canonical" href="https://policydatainfrastructure.com/accessibility">
+<link rel="alternate" hreflang="en" href="https://policydatainfrastructure.com/accessibility">
+<link rel="alternate" hreflang="es" href="https://policydatainfrastructure.com/es/accessibility">
+<link rel="alternate" hreflang="x-default" href="https://policydatainfrastructure.com/accessibility">
+<meta property="og:url" content="https://policydatainfrastructure.com/accessibility">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Policy Data Infrastructure">
+<meta property="og:title" content="Accessibility — Policy Data Infrastructure">
+<meta property="og:description" content="PDI&#x27;s accessibility target (WCAG 2.2 AA), what was tested, and the known gaps that remain.">
+<meta property="og:image" content="https://policydatainfrastructure.com/static/og-card.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a14">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/static/pdi-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<link rel="stylesheet" href="/static/tokens.css">
+<link rel="stylesheet" href="/static/styles.css">
+<script src="/static/lang-toggle.js"></script>
+<style>
+.doc { padding-block: clamp(24px, 5vw, 56px); }
+.doc h1 { font-size: clamp(1.6rem, 4.6vw, 2.3rem); font-weight: 700; line-height: 1.15; margin: 0 0 0.35em; color: var(--text); }
+.doc .lede { color: var(--muted); font-size: 1.02rem; line-height: 1.6; margin: 0 0 1.6em; }
+.doc h2 { font-size: clamp(1.15rem, 3.2vw, 1.4rem); font-weight: 600; margin: 2em 0 0.5em; color: var(--text); }
+.doc p, .doc li { font-size: 0.95rem; line-height: 1.65; color: var(--text); }
+.doc p { margin: 0 0 1em; }
+.doc ul { padding-left: 1.3em; margin: 0.4em 0 1.1em; }
+.doc li { margin-bottom: 0.45em; }
+.doc a { text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.doc .note { border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--r-card); padding: 14px 18px; background: var(--plane-base, var(--surface)); margin: 1.2em 0; }
+.doc .note p:last-child { margin-bottom: 0; }
+.doc .stamp { font-size: 0.8rem; color: var(--quiet); margin-top: 2.4em; }
+.doc code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.88em; overflow-wrap: anywhere; }
+.doc .table-wrapper { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-card); margin: 0.8em 0 1.2em; }
+.doc table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.doc th { text-align: left; font-weight: 600; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.doc td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.5; }
+.doc tr:last-child td { border-bottom: none; }
+.doc td.nowrap { white-space: nowrap; }
+.doc #sources-table { min-width: 640px; }
+.doc .muted { color: var(--muted); }
+.doc .retired { color: var(--muted); }
+.doc .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 1.4em 0; }
+.doc .actions a { display: inline-block; padding: 10px 18px; border: 1px solid var(--accent); border-radius: var(--r-badge); font-weight: 600; text-decoration: none; min-height: 44px; line-height: 1.5; }
+.doc .actions a:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.doc .corrections { list-style: none; padding: 0; margin: 0.6em 0 0; }
+.doc .corrections li { padding: 0.8em 0; border-bottom: 1px solid var(--border); }
+.doc .corrections li:last-child { border-bottom: none; }
+.doc .cite { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85rem; line-height: 1.55; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--r-badge); background: var(--plane-base, var(--surface)); overflow-wrap: anywhere; margin: 0.6em 0 1em; }
+.doc .live-line { color: var(--muted); font-size: 0.9rem; }
+@media (max-width: 480px) { .doc th, .doc td { padding: 8px 9px; } }
+</style>
+</head>
+<body>
+
+<a class="skip-link" href="#main" data-en="Skip to content" data-es="Saltar al contenido">Skip to content</a>
+
+<header class="site-header">
+  <div class="site-header-inner">
+    <a href="/" class="site-logo"><span class="site-logo-accent">PDI</span> Policy Data Infrastructure</a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-en="Menu" data-es="Menú">Menu</button>
+    <nav class="site-nav" id="site-nav" aria-label="Main navigation" data-en-aria-label="Main navigation" data-es-aria-label="Navegación principal">
+      <a href="/" data-en="Explorer" data-es="Explorador">Explorer</a>
+      <a href="/evidence" data-en="Evidence" data-es="Evidencia">Evidence</a>
+      <a href="/candidates" data-en="Policies" data-es="Políticas">Policies</a>
+      <a href="/compare" data-en="Compare" data-es="Comparar">Compare</a>
+      <a href="/composite" data-en="Composites" data-es="Compuestos">Composites</a>
+      <a href="/map" data-en="Map" data-es="Mapa">Map</a>
+      <a href="/narrative" data-en="Briefs" data-es="Informes">Briefs</a>
+      <a href="/chat" data-en="Chat" data-es="Chat">Chat</a>
+      <a href="/about" data-en="About" data-es="Acerca de">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap-narrow doc">
+<h1 data-en="Accessibility" data-es="Accesibilidad">Accessibility</h1>
+<p class="lede" data-en="Our goal is for every page to meet WCAG 2.2 level AA. That is a target, not a claim: we have not had the site audited, and some parts fall short. This page says what we tested and what we know is still missing." data-es="Nuestra meta es que cada página cumpla el nivel AA de las WCAG 2.2. Es una meta, no una afirmación: el sitio no ha pasado por una auditoría y algunas partes no llegan. Esta página dice qué probamos y qué sabemos que aún falta.">Our goal is for every page to meet WCAG 2.2 level AA. That is a target, not a claim: we have not had the site audited, and some parts fall short. This page says what we tested and what we know is still missing.</p>
+<h2 data-en="What we tested in this round of fixes" data-es="Qué probamos en esta ronda de correcciones">What we tested in this round of fixes</h2>
+<p data-en="These checks ran on November 30, 2026, on the pages written or rewritten in this round: About, Privacy, Accessibility, Data and the 404 page." data-es="Estas revisiones se hicieron el 30 de noviembre de 2026 en las páginas escritas o reescritas en esta ronda: Acerca de, Privacidad, Accesibilidad, Datos y la página de error 404.">These checks ran on November 30, 2026, on the pages written or rewritten in this round: About, Privacy, Accessibility, Data and the 404 page.</p>
+<ul><li data-en="Automated checks with axe-core, using its WCAG 2.0, 2.1 and 2.2 level A and AA rules, ran on each of these pages in English and Spanish, in the light and dark themes, at desktop width and at phone width (375 pixels). After the fixes it reported no violations. That includes its colour-contrast and touch-target-size rules. Automated checks cover only part of what the guidelines require." data-es="Revisiones automáticas con axe-core, con sus reglas de nivel A y AA de las WCAG 2.0, 2.1 y 2.2, se ejecutaron en cada una de estas páginas en inglés y en español, con los temas claro y oscuro, en ancho de escritorio y de teléfono (375 píxeles). Después de las correcciones no informó ninguna infracción. Eso incluye sus reglas de contraste de color y de tamaño de los objetivos táctiles. Las revisiones automáticas cubren solo una parte de lo que exigen las pautas.">Automated checks with axe-core, using its WCAG 2.0, 2.1 and 2.2 level A and AA rules, ran on each of these pages in English and Spanish, in the light and dark themes, at desktop width and at phone width (375 pixels). After the fixes it reported no violations. That includes its colour-contrast and touch-target-size rules. Automated checks cover only part of what the guidelines require.</li><li data-en="Keyboard: the first Tab stop on each page is the Skip to content link, and it becomes visible with a focus outline." data-es="Teclado: la primera parada con la tecla Tab en cada página es el enlace Saltar al contenido, y se hace visible con un contorno de foco.">Keyboard: the first Tab stop on each page is the Skip to content link, and it becomes visible with a focus outline.</li><li data-en="Reflow: none of these pages scrolls sideways at 320, 375, 414 or 768 pixels wide. Wide tables scroll inside their own box, which can be reached with the keyboard." data-es="Reajuste del contenido: ninguna de estas páginas se desplaza hacia los lados con un ancho de 320, 375, 414 o 768 píxeles. Las tablas anchas se desplazan dentro de su propio recuadro, al que se llega con el teclado.">Reflow: none of these pages scrolls sideways at 320, 375, 414 or 768 pixels wide. Wide tables scroll inside their own box, which can be reached with the keyboard.</li><li data-en="Language: addresses that start with /es/ load with the page language set to Spanish, and the 404 page switches to Spanish on a Spanish address." data-es="Idioma: las direcciones que empiezan con /es/ cargan con el idioma de la página en español, y la página de error 404 cambia a español en una dirección en español.">Language: addresses that start with /es/ load with the page language set to Spanish, and the 404 page switches to Spanish on a Spanish address.</li><li data-en="Video: the videos on the About page load only when you press play, and show the browser&#x27;s own play and pause controls once they start." data-es="Video: los videos de la página Acerca de se cargan solo cuando pulsas reproducir, y muestran los controles de reproducción y pausa del propio navegador una vez que empiezan.">Video: the videos on the About page load only when you press play, and show the browser's own play and pause controls once they start.</li></ul>
+<p data-en="We did not test with a screen reader, with voice control, or on a range of real phones and assistive devices." data-es="No hicimos pruebas con un lector de pantalla, con control por voz ni en una variedad de teléfonos y dispositivos de asistencia reales.">We did not test with a screen reader, with voice control, or on a range of real phones and assistive devices.</p>
+<h2 data-en="Known gaps" data-es="Problemas conocidos">Known gaps</h2>
+<ul><li data-en="The interactive maps and charts are visual. We have not tested them with a screen reader or with a keyboard alone, and some of what they show is not available as text. County pages also list values as text." data-es="Los mapas y gráficos interactivos son visuales. No los hemos probado con un lector de pantalla ni solo con el teclado, y parte de lo que muestran no está disponible como texto. Las páginas de condado también listan los valores como texto.">The interactive maps and charts are visual. We have not tested them with a screen reader or with a keyboard alone, and some of what they show is not available as text. County pages also list values as text.</li><li data-en="The About page has a gallery of short animated videos explaining the methods. They have no captions or transcripts." data-es="La página Acerca de tiene una galería de videos animados cortos que explican los métodos. No tienen subtítulos ni transcripciones.">The About page has a gallery of short animated videos explaining the methods. They have no captions or transcripts.</li><li data-en="Some data tables are wide and scroll sideways on narrow screens." data-es="Algunas tablas de datos son anchas y se desplazan de lado en pantallas angostas.">Some data tables are wide and scroll sideways on narrow screens.</li><li data-en="We tested only the pages named above. The other pages of the site were changed by other work in the same round and are not covered by these results." data-es="Solo probamos las páginas mencionadas arriba. Las demás páginas del sitio se cambiaron en otros trabajos de la misma ronda y estos resultados no las cubren.">We tested only the pages named above. The other pages of the site were changed by other work in the same round and are not covered by these results.</li><li data-en="Reference titles and some method descriptions on the About page are in English even when the page is in Spanish." data-es="Los títulos de las referencias y algunas descripciones de métodos de la página Acerca de están en inglés aunque la página esté en español.">Reference titles and some method descriptions on the About page are in English even when the page is in Spanish.</li><li data-en="Generated briefs are in English even when the page is in Spanish." data-es="Los informes generados están en inglés aunque la página esté en español.">Generated briefs are in English even when the page is in Spanish.</li></ul>
+<h2 data-en="Tell us about a problem" data-es="Cuéntanos si encuentras un problema">Tell us about a problem</h2>
+<p><span data-en="If something on the site is hard or impossible for you to use, tell us what you were trying to do and which page it was on. Reach us through " data-es="Si algo del sitio te resulta difícil o imposible de usar, cuéntanos qué intentabas hacer y en qué página. Escríbenos a través de ">If something on the site is hard or impossible for you to use, tell us what you were trying to do and which page it was on. Reach us through </span><a href="https://trespiesdesign.com" rel="noopener" data-en="trespiesdesign.com" data-es="trespiesdesign.com">trespiesdesign.com</a><span data-en=". We will fix what we can and say here what we cannot." data-es=". Corregiremos lo que podamos y diremos aquí lo que no.">. We will fix what we can and say here what we cannot.</span></p>
+<p class="stamp" data-en="Last updated: November 30, 2026." data-es="Última actualización: 30 de noviembre de 2026.">Last updated: November 30, 2026.</p>
+</main>
+
+<footer class="site-footer">
+  <p><span data-en="Policy Data Infrastructure · a TresPies LLC project · Apache-2.0" data-es="Policy Data Infrastructure · un proyecto de TresPies LLC · Apache-2.0">Policy Data Infrastructure · a TresPies LLC project · Apache-2.0</span></p>
+  <nav class="footer-links" aria-label="Footer" data-en-aria-label="Footer" data-es-aria-label="Pie de página">
+    <a href="https://github.com/DojoGenesis/policy-data-infrastructure" rel="noopener" data-en="Source" data-es="Código fuente">Source</a>
+    <a href="/data" data-en="Data &amp; citation" data-es="Datos y cómo citar">Data &amp; citation</a>
+    <a href="/privacy" data-en="Privacy" data-es="Privacidad">Privacy</a>
+    <a href="/accessibility" data-en="Accessibility" data-es="Accesibilidad">Accessibility</a>
+    <a href="https://trespiesdesign.com" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
+  </nav>
+  <p class="footer-sister"><a href="https://madisonequitydata.org" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
+</footer>
+
+<script src="/static/theme-toggle.js"></script>
+<script defer src="/static/nav.js"></script>
+</body>
+</html>

@@ -2,8 +2,10 @@
 // PDI ACS Snapshot — embedded county table + derived rankings
 // ──────────────────────────────────────────────────────────────────
 // GENERATED FILE — do not hand-edit the COUNTIES table below.
-// Regenerate from cmd/pdi/frontend/explorer-data.js (the same embedded
-// ACS snapshot /explorer renders) with scripts/gen-acs-table.py.
+// Source: generated from the retired explorer data file (explorer-data.js,
+// ACS 2020-2024 5-year estimates), which is in the git history.
+// The regeneration script (scripts/gen-acs-table.py) no longer exists in this
+// tree, and the /explorer page that used that file is retired.
 //
 // WHY THIS EXISTS. On 2026-07-30 a spike hand-transcribed county
 // figures into the homepage and got them wrong — including naming the
@@ -12,7 +14,7 @@
 // impossible. Callers ask for a ranking and receive {county, value};
 // there is no code path here that lets a caller assert a leader.
 //
-// The table is geometry-free on purpose. explorer-data.js is ~120KB
+// The table is geometry-free on purpose. The retired explorer data file was ~120KB
 // dominated by polygon coordinates the homepage has no use for; this is
 // the same 72 counties x 10 fields at ~22KB, with no <script> dependency
 // on the map payload.
@@ -47,16 +49,16 @@
      pct_hispanic and pct_non_hispanic_black describe who lives somewhere,
      not how well they are doing. */
   var FIELDS = {
-    median_hh_income:           {en: 'Median household income',   es: 'Ingreso familiar medio',            fmt: 'dollar',  dir: 'better'},
+    median_hh_income:           {en: 'Median household income',   es: 'Ingreso mediano del hogar',            fmt: 'dollar',  dir: 'better'},
     poverty_rate:               {en: 'Poverty rate',              es: 'Tasa de pobreza',                   fmt: 'percent', dir: 'worse'},
-    pct_cost_burdened:          {en: 'Cost-burdened households',  es: 'Hogares con carga de costos',       fmt: 'percent', dir: 'worse'},
-    pct_severely_cost_burdened: {en: 'Severely cost-burdened',    es: 'Carga de costos severa',            fmt: 'percent', dir: 'worse'},
+    pct_cost_burdened:          {en: 'Cost-burdened households',  es: 'Hogares con carga del costo de vivienda',       fmt: 'percent', dir: 'worse'},
+    pct_severely_cost_burdened: {en: 'Severely cost-burdened',    es: 'Carga severa del costo de vivienda',            fmt: 'percent', dir: 'worse'},
     uninsured_rate:             {en: 'Uninsured rate',            es: 'Tasa de personas sin seguro',       fmt: 'percent', dir: 'worse'},
     pct_bachelors_or_higher:    {en: "Bachelor's degree or higher", es: 'Licenciatura o superior',         fmt: 'percent', dir: 'better'},
     pct_poc:                    {en: 'People of color',           es: 'Personas de color',                 fmt: 'percent', dir: 'neutral'},
     pct_hispanic:               {en: 'Hispanic or Latino',        es: 'Hispano o latino',                  fmt: 'percent', dir: 'neutral'},
     pct_non_hispanic_black:     {en: 'Black, non-Hispanic',       es: 'Negro, no hispano',                 fmt: 'percent', dir: 'neutral'},
-    total_population:           {en: 'Total population',          es: 'Poblacion total',                   fmt: 'count',   dir: 'neutral'}
+    total_population:           {en: 'Total population',          es: 'Población total',                   fmt: 'count',   dir: 'neutral'}
   };
 
   var COUNTIES = [

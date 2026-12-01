@@ -1,18 +1,24 @@
 {
   "name": "PDI — Policy Data Infrastructure",
   "short_name": "PDI",
-  "description": "Open-source platform making public data accessible across 72 Wisconsin counties — indicators, equity dimensions, and evidence cards.",
+  "description": "Open data on Wisconsin's counties and census tracts: indicators, policy positions and evidence cards, in English and Spanish.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0a0a14",
-  "theme_color": "#2563eb",
+  "theme_color": "#0a0a14",
   "orientation": "any",
   "icons": [
     {
       "src": "/static/pdi-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/static/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
     }
   ],
   "categories": ["education", "government", "utilities"],

@@ -8,8 +8,24 @@ if(d.hidden){r.classList.add('motion-failed');}
 window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed');},2000);})(document);</script>
 <style>html.motion-failed .reveal,html.motion-failed .reveal.in{opacity:1!important;transform:none!important;transition:none!important}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Map — LISA Clusters | PDI</title>
-<meta name="description" content="Interactive LISA cluster map showing spatial autocorrelation of policy indicators across Wisconsin census tracts.">
+<title>Map of spatial clusters — PDI</title>
+<meta name="description" content="A map of spatial clusters (LISA) across Wisconsin census tracts: where high or low values of a measure sit next to similar neighbors.">
+<meta name="pdi:title-es" content="Mapa de agrupamientos espaciales — PDI">
+<meta name="pdi:description-es" content="Un mapa de agrupamientos espaciales (LISA) en las secciones censales de Wisconsin: dónde los valores altos o bajos de una medida están junto a vecinos similares.">
+<link rel="canonical" href="https://policydatainfrastructure.com/map">
+<link rel="alternate" hreflang="en" href="https://policydatainfrastructure.com/map">
+<link rel="alternate" hreflang="es" href="https://policydatainfrastructure.com/es/map">
+<link rel="alternate" hreflang="x-default" href="https://policydatainfrastructure.com/map">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Policy Data Infrastructure">
+<meta property="og:url" content="https://policydatainfrastructure.com/map">
+<meta property="og:title" content="Map of spatial clusters — PDI">
+<meta property="og:description" content="A map of spatial clusters (LISA) across Wisconsin census tracts: where high or low values of a measure sit next to similar neighbors.">
+<meta property="og:image" content="https://policydatainfrastructure.com/static/og-card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/static/pdi-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 <link rel="stylesheet" href="/static/tokens.css">
 <link rel="stylesheet" href="/static/motion.css">
 <link rel="stylesheet" href="/static/styles.css">
@@ -58,10 +74,10 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     'map.significant_of': { en: ' of ', es: ' de ' },
     'map.significant_suffix': { en: ' tracts significant (p &lt; 0.05)', es: ' secciones censales significativas (p &lt; 0.05)' },
     'map.missing_tracts_suffix': { en: ' tracts with no score data', es: ' secciones censales sin datos de puntuación' },
-    'map.loading_lisa': { en: 'Loading LISA analyses…', es: 'Cargando análisis LISA…' },
+    'map.loading_lisa': { en: 'Loading spatial cluster analyses…', es: 'Cargando análisis de agrupamientos espaciales…' },
     'map.loading_lib': { en: 'Loading map library…', es: 'Cargando la biblioteca del mapa…' },
     'map.loading_tracts': { en: 'Loading tract boundaries…', es: 'Cargando los límites de las secciones censales…' },
-    'map.no_lisa_found': { en: 'No LISA analyses found — rendering tracts without cluster colors', es: 'No se encontraron análisis LISA — mostrando las secciones sin colores de clúster' },
+    'map.no_lisa_found': { en: 'No spatial cluster analyses found — showing tracts without cluster colors', es: 'No se encontraron análisis de agrupamientos espaciales — mostrando las secciones sin colores de agrupamiento' },
     'map.mapping_analyses': { en: ' LISA analyses to variables…', es: ' análisis LISA a variables…' },
     'map.mapping_prefix': { en: 'Mapping ', es: 'Vinculando ' },
     'map.fetching_scores_prefix': { en: 'Fetching scores for ', es: 'Obteniendo puntuaciones de ' },
@@ -72,35 +88,57 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     'map.status_sig_suffix': { en: ' sig)', es: ' sig.)' },
     'map.leaflet_not_loaded': { en: 'Map library (Leaflet) did not load. Check that /static/leaflet/leaflet.js is reachable, then retry.', es: 'La biblioteca del mapa (Leaflet) no se cargó. Verifica que /static/leaflet/leaflet.js sea accesible y vuelve a intentarlo.' },
     'map.leaflet_unavailable': { en: 'Map library (Leaflet) is not available.', es: 'La biblioteca del mapa (Leaflet) no está disponible.' },
+    'map.analyses_listed': { en: 'The map cannot be drawn, but these spatial cluster analyses are available:', es: 'No se puede dibujar el mapa, pero estos análisis de agrupamientos espaciales están disponibles:' },
     'map.tract_boundaries_failed_prefix': { en: 'Failed to load tract boundaries: ', es: 'Error al cargar los límites de las secciones censales: ' },
     'map.load_failed_generic': { en: 'Failed to load map data.', es: 'Error al cargar los datos del mapa.' },
     'map.no_lisa_score_data': { en: 'No LISA score data for this tract', es: 'No hay datos de puntuación LISA para esta sección censal' },
     'map.lisa_tier': { en: 'LISA Tier', es: 'Nivel LISA' },
     'map.p_value': { en: 'p-value', es: 'valor p' },
     'map.acs_indicators': { en: 'ACS Indicators', es: 'Indicadores del ACS' },
-    'map.popup_poverty_rate': { en: 'Poverty Rate', es: 'Tasa de Pobreza' },
-    'map.popup_median_hh_income': { en: 'Median HH Income', es: 'Ingreso Medio del Hogar' },
-    'map.popup_pct_poc': { en: '% People of Color', es: '% Personas de Color' },
-    'map.popup_uninsured_rate': { en: 'Uninsured Rate', es: 'Tasa de Personas sin Seguro' },
-    'map.popup_cost_burdened': { en: 'Cost Burdened', es: 'Carga de Costos' },
+    'map.popup_poverty_rate': { en: 'Poverty Rate', es: 'Tasa de pobreza' },
+    'map.popup_median_hh_income': { en: 'Median HH Income', es: 'Ingreso mediano del hogar' },
+    'map.popup_pct_poc': { en: '% People of Color', es: '% de personas de color' },
+    'map.popup_uninsured_rate': { en: 'Uninsured Rate', es: 'Tasa de personas sin seguro' },
+    'map.popup_cost_burdened': { en: 'Cost Burdened', es: 'Carga del costo de vivienda' },
     'map.view_profile_prefix': { en: 'View ', es: 'Ver perfil de ' },
     'map.view_profile_suffix': { en: ' profile →', es: ' →' },
     'map.rendering': { en: 'Rendering…', es: 'Generando…' },
     'map.alert_not_loaded': { en: 'Map is not loaded yet — nothing to download.', es: 'El mapa todavía no se ha cargado — no hay nada para descargar.' },
     'map.alert_must_be_visible': { en: 'Map must be visible to download. Try scrolling to the map area.', es: 'El mapa debe estar visible para descargarlo. Intenta desplazarte hasta el área del mapa.' },
     'map.alert_download_failed': { en: 'Download failed. The map SVG may contain external resources that cannot be rasterized. Try a screenshot instead.', es: 'La descarga falló. El SVG del mapa puede contener recursos externos que no se pueden rasterizar. Prueba con una captura de pantalla en su lugar.' },
-    'map.legend_concentrated_disadvantage': { en: 'concentrated disadvantage', es: 'desventaja concentrada' },
-    'map.legend_outlier_worse': { en: 'outlier: worse than neighbors', es: 'atípico: peor que los vecinos' },
-    'map.legend_concentrated_advantage': { en: 'concentrated advantage', es: 'ventaja concentrada' },
-    'map.legend_outlier_better': { en: 'outlier: better than neighbors', es: 'atípico: mejor que los vecinos' },
+    'map.cluster_hh': { en: 'High next to high (HH)', es: 'Alto junto a alto' },
+    'map.cluster_hl': { en: 'High among low (HL)', es: 'Alto entre bajos' },
+    'map.cluster_lh': { en: 'Low among high (LH)', es: 'Bajo entre altos' },
+    'map.cluster_ll': { en: 'Low next to low (LL)', es: 'Bajo junto a bajo' },
+    'map.cluster_ns': { en: 'Not significant', es: 'Sin agrupamiento significativo' },
+    'map.leg_hh': { en: 'High {var}, neighbors also high', es: 'Valor alto en {var}, vecinos también altos' },
+    'map.leg_lh': { en: 'Low {var}, neighbors high', es: 'Valor bajo en {var}, vecinos altos' },
+    'map.leg_ll': { en: 'Low {var}, neighbors also low', es: 'Valor bajo en {var}, vecinos también bajos' },
+    'map.leg_hl': { en: 'High {var}, neighbors low', es: 'Valor alto en {var}, vecinos bajos' },
+    'map.leg_concern_cluster': { en: 'cluster of concern', es: 'agrupamiento de preocupación' },
+    'map.leg_strength_cluster': { en: 'cluster of strength', es: 'agrupamiento de fortaleza' },
+    'map.leg_concern_local': { en: 'local concern', es: 'preocupación local' },
+    'map.leg_strength_local': { en: 'local strength', es: 'fortaleza local' },
+    'map.bnd_tracts': { en: 'the census tract outlines (tracts.geojson)', es: 'los contornos de las secciones censales (tracts.geojson)' },
+    'map.bnd_counties': { en: 'the county borders (counties.geojson)', es: 'los límites de los condados (counties.geojson)' },
+    'map.bnd_http_404': { en: 'were not found on the server (HTTP 404)', es: 'no se encontraron en el servidor (HTTP 404)' },
+    'map.bnd_http_4xx': { en: 'could not be loaded (HTTP {status})', es: 'no se pudieron cargar (HTTP {status})' },
+    'map.bnd_http_5xx': { en: 'could not be loaded because the server had a problem (HTTP {status})', es: 'no se pudieron cargar porque el servidor tuvo un problema (HTTP {status})' },
+    'map.bnd_network': { en: 'could not be loaded because the network request failed', es: 'no se pudieron cargar porque falló la solicitud de red' },
+    'map.bnd_parse': { en: 'were received but are not valid map data', es: 'se recibieron pero no son datos de mapa válidos' },
     'map.legend_not_significant': { en: 'not significant', es: 'no significativo' },
-    'map.var_poverty_rate': { en: 'Poverty Rate', es: 'Tasa de Pobreza' },
-    'map.var_median_hh_income': { en: 'Median Household Income', es: 'Ingreso Medio del Hogar' },
-    'map.var_pct_cost_burdened': { en: 'Housing Cost Burden', es: 'Carga de Costos de Vivienda' },
-    'map.var_uninsured_rate': { en: 'Uninsured Rate', es: 'Tasa de Personas sin Seguro' },
-    'map.var_pct_poc': { en: 'Percent People of Color', es: 'Porcentaje de Personas de Color' },
+    'map.analyses_one': { en: 'cluster analysis loaded', es: 'análisis de agrupamientos cargado' },
+    'map.analyses_many': { en: 'cluster analyses loaded', es: 'análisis de agrupamientos cargados' },
+    'map.vintage_acs': { en: 'ACS 2020–2024 5-year estimates', es: 'ACS 2020–2024, estimaciones de 5 años' },
+    'map.vintage_cdc': { en: 'CDC PLACES, 2025 release (2023 survey data)', es: 'CDC PLACES, edición 2025 (datos de encuesta de 2023)' },
+    'map.var_poverty_rate': { en: 'Poverty Rate', es: 'Tasa de pobreza' },
+    'map.var_median_hh_income': { en: 'Median Household Income', es: 'Ingreso mediano del hogar' },
+    'map.var_pct_cost_burdened': { en: 'Housing Cost Burden', es: 'Carga del costo de vivienda' },
+    'map.var_uninsured_rate': { en: 'Uninsured Rate', es: 'Tasa de personas sin seguro' },
+    'map.var_pct_poc': { en: 'Percent People of Color', es: 'Porcentaje de personas de color' },
   });
 </script>
+<script defer src="/static/nav.js"></script>
 <script defer src="/static/alpine.min.js"></script>
 <!-- Motion engine. P0 FIX: motion.css declares `html.js:not(.no-motion) .reveal { opacity: 0 }`
      and ONLY motion.js adds the `.in` class that reverses it. Without this tag the 2000ms
@@ -320,6 +358,9 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     color: var(--text);
     white-space: nowrap;
   }
+
+  .analysis-list { margin: 0; padding-left: 1.2em; font-size: 0.85rem; line-height: 1.5; }
+  .stats-heading { font-size: 1rem; font-weight: 700; margin: 0 0 8px; }
 
   /* ── Toggle switch ───────────────────────────────────────────── */
   .toggle-wrap {
@@ -647,22 +688,21 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 </style>
 </head>
 <body>
-<a class="skip-link visually-hidden" href="#main" data-en="Skip to content" data-es="Saltar al contenido">Skip to content</a>
+<a class="skip-link" href="#main" data-en="Skip to content" data-es="Saltar al contenido">Skip to content</a>
 
 <!-- ═══════════════ SITE HEADER ═══════════════ -->
 <header class="site-header">
   <div class="site-header-inner">
-    <a href="/" class="site-logo">
-      <span class="site-logo-accent">PDI</span> Policy Data Infrastructure
-    </a>
-    <nav class="site-nav" aria-label="Main navigation" data-en-aria-label="Main navigation" data-es-aria-label="Navegación principal">
+    <a href="/" class="site-logo"><span class="site-logo-accent">PDI</span> Policy Data Infrastructure</a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-en="Menu" data-es="Menú">Menu</button>
+    <nav class="site-nav" id="site-nav" aria-label="Main navigation" data-en-aria-label="Main navigation" data-es-aria-label="Navegación principal">
       <a href="/" data-en="Explorer" data-es="Explorador">Explorer</a>
       <a href="/evidence" data-en="Evidence" data-es="Evidencia">Evidence</a>
-      <a href="/candidates" data-en="Candidates" data-es="Candidatos">Candidates</a>
+      <a href="/candidates" data-en="Policies" data-es="Políticas">Policies</a>
       <a href="/compare" data-en="Compare" data-es="Comparar">Compare</a>
       <a href="/composite" data-en="Composites" data-es="Compuestos">Composites</a>
       <a href="/map" aria-current="page" data-en="Map" data-es="Mapa">Map</a>
-      <a href="/narrative" data-en="Narrative" data-es="Narrativa">Narrative</a>
+      <a href="/narrative" data-en="Briefs" data-es="Informes">Briefs</a>
       <a href="/chat" data-en="Chat" data-es="Chat">Chat</a>
       <a href="/about" data-en="About" data-es="Acerca de">About</a>
     </nav>
@@ -688,17 +728,17 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
   <!-- ── Header ── -->
   <div class="map-hero">
-    <span class="section-tag" data-en="LISA Cluster Map" data-es="Mapa de Clústeres LISA">LISA Cluster Map</span>
-    <h1 data-en="Wisconsin Census Tracts" data-es="Secciones Censales de Wisconsin">Wisconsin Census Tracts</h1>
+    <span class="section-tag" data-en="Spatial cluster map (LISA)" data-es="Mapa de agrupamientos espaciales (LISA)">Spatial cluster map (LISA)</span>
+    <h1 data-en="Wisconsin Census Tracts" data-es="Secciones censales de Wisconsin">Wisconsin Census Tracts</h1>
     <p class="map-hero-subtitle">
-      <span x-text="tractCount > 0 ? tractCount + $store.i18n.t('map.tracts_bare') + (analysisVintage || 'ACS 2020–2024') : ''"></span>
+      <span x-text="tractCount > 0 ? tractCount + $store.i18n.t('map.tracts_bare') + vintageLabel(analysisVintage || 'ACS-2024-5yr') : ''"></span>
       <!-- gap, not a literal space: .badge is display:inline-flex, and a flex
            container discards whitespace-only text nodes between its children.
            The space that is right there in the source never rendered, so this
            badge read "5LISA analyses loaded". Setting gap here rather than
            editing .badge keeps the fix page-scoped — styles.css is shared. -->
-      <span x-show="variablesLoaded > 0" class="badge badge-info" style="margin-left:10px;gap:0.35em;">
-        <span x-text="variablesLoaded"></span><span data-en="LISA analyses loaded" data-es="análisis LISA cargados">LISA analyses loaded</span>
+      <span x-show="variablesLoaded > 0" class="badge badge-info" style="margin-left:10px;gap:0.35em;white-space:normal;max-width:100%;">
+        <span x-text="variablesLoaded + ' ' + (variablesLoaded === 1 ? $store.i18n.t('map.analyses_one') : $store.i18n.t('map.analyses_many'))"></span>
       </span>
     </p>
   </div>
@@ -718,10 +758,10 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     </div>
 
     <div style="display:flex;align-items:center;gap:8px;" x-show="availableVintages.length > 0">
-      <label for="vintage-select" style="font-size:0.75rem;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:var(--muted);" data-en="Vintage" data-es="Año de referencia">Vintage</label>
+      <label for="vintage-select" style="font-size:0.75rem;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:var(--muted);" data-en="Data release" data-es="Edición de datos">Data release</label>
       <select id="vintage-select" x-model="selectedVintage" @change="onVintageChange()">
         <template x-for="v in availableVintages" :key="v">
-          <option :value="v" x-text="'ACS ' + v + $store.i18n.t('map.five_year_suffix')"></option>
+          <option :value="v" x-text="vintageLabel(v)"></option>
         </template>
       </select>
     </div>
@@ -742,8 +782,27 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     </button>
   </div>
 
-  <!-- ═══════════ MAP (always rendered) ═══════════ -->
-  <div>
+  <!-- ═══════════ BOUNDARY FILES FAILED ═══════════
+       Says which file failed and why. Retry shows only when trying again can
+       help (network error, 5xx, 429), never for a 404 or a file that parsed badly. -->
+  <div class="state-error" role="alert" x-show="!mapLoading && boundaryProblems.length > 0" x-cloak>
+    <template x-for="b in boundaryProblems" :key="b.file">
+      <p style="margin:0 0 6px;"><span x-text="boundaryText(b)"></span></p>
+    </template>
+    <button class="btn btn-secondary" x-show="boundaryRetryable" @click="init()" data-en="Retry" data-es="Reintentar">Retry</button>
+    <div x-show="tractsFailed && analysisRows.length > 0" style="margin-top:10px;">
+      <p style="margin:0 0 6px;font-weight:600;" x-text="t('map.analyses_listed')"></p>
+      <ul class="analysis-list">
+        <template x-for="r in analysisRows" :key="r.id">
+          <li x-text="r.text"></li>
+        </template>
+      </ul>
+    </div>
+    <p x-show="tractsFailed && analysisRows.length === 0" style="margin:10px 0 0;" data-en="No spatial cluster analyses are available either." data-es="Tampoco hay análisis de agrupamientos espaciales disponibles.">No spatial cluster analyses are available either.</p>
+  </div>
+
+  <!-- ═══════════ MAP ═══════════ -->
+  <div x-show="!tractsFailed">
     <div class="chart-card map-card" id="map-container">
       <div id="leaflet-map"></div>
 
@@ -777,29 +836,29 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             <div class="mp-stats">
               <div class="mp-stat" x-show="mpTract.poverty != null">
                 <div class="mp-stat-val" x-text="mpTract.poverty"></div>
-                <div class="mp-stat-lbl" data-en="Poverty Rate" data-es="Tasa de Pobreza">Poverty Rate</div>
+                <div class="mp-stat-lbl" data-en="Poverty Rate" data-es="Tasa de pobreza">Poverty Rate</div>
               </div>
               <div class="mp-stat" x-show="mpTract.income != null">
                 <div class="mp-stat-val" x-text="mpTract.income"></div>
-                <div class="mp-stat-lbl" data-en="Median Income" data-es="Ingreso Medio">Median Income</div>
+                <div class="mp-stat-lbl" data-en="Median Income" data-es="Ingreso mediano del hogar">Median Income</div>
               </div>
               <div class="mp-stat" x-show="mpTract.poc != null">
                 <div class="mp-stat-val" x-text="mpTract.poc"></div>
-                <div class="mp-stat-lbl" data-en="% POC" data-es="% Personas de Color">% POC</div>
+                <div class="mp-stat-lbl" data-en="% POC" data-es="% de personas de color">% POC</div>
               </div>
               <div class="mp-stat" x-show="mpTract.uninsured != null">
                 <div class="mp-stat-val" x-text="mpTract.uninsured"></div>
-                <div class="mp-stat-lbl" data-en="Uninsured" data-es="Sin Seguro Médico">Uninsured</div>
+                <div class="mp-stat-lbl" data-en="Uninsured" data-es="Sin seguro médico">Uninsured</div>
               </div>
               <div class="mp-stat" x-show="mpTract.costBurdened != null">
                 <div class="mp-stat-val" x-text="mpTract.costBurdened"></div>
-                <div class="mp-stat-lbl" data-en="Cost Burdened" data-es="Carga de Vivienda">Cost Burdened</div>
+                <div class="mp-stat-lbl" data-en="Cost Burdened" data-es="Carga del costo de vivienda">Cost Burdened</div>
               </div>
             </div>
 
             <div class="mp-lisa" x-show="mpTract.lisaTier">
               <span class="mp-lisa-dot" :style="'background:' + _resolveColor(clusterColors[mpTract.lisaTier] || clusterColors['NS'])"></span>
-              <span x-text="(clusterLabels[mpTract.lisaTier] || mpTract.lisaTier) + ' — ' + varLabel"></span>
+              <span x-text="clusterNameWithCode(mpTract.lisaTier) + ' — ' + legendDescFor(mpTract.lisaTier)"></span>
             </div>
 
             <!-- The selected indicator's own value, plus the spatial-statistics
@@ -839,12 +898,12 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
          grayscale, and a reader who cannot separate the ember HH fill from
          the red HL fill can still tell which tier is which and how big it
          is. Swatch alone would not satisfy the rule. -->
-    <div class="lisa-legend" x-show="mapReady" x-cloak>
+    <div class="lisa-legend" x-show="showStats" x-cloak>
       <template x-for="item in legendItems" :key="item.tier">
         <div class="lisa-legend-item">
           <span class="lisa-swatch" :style="'background:' + _resolveColor(item.colorRef)"></span>
-          <span x-text="item.tier" style="font-weight:600;"></span>
-          <span style="font-size:0.65rem;color:var(--quiet);" x-text="legendDescFor(item.tier)"></span>
+          <span x-text="item.q ? item.q + ' = ' + item.tier : item.tier" style="font-weight:600;white-space:nowrap;"></span>
+          <span style="font-size:0.72rem;color:var(--muted);" x-text="legendDescFor(item.tier)"></span>
           <span class="lisa-legend-count"
                 x-text="tierRow(item.tier).count + ' · ' + tierRow(item.tier).share.toFixed(0) + '%'"></span>
         </div>
@@ -853,19 +912,19 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   </div>
 
   <!-- ═══════════ ERROR ═══════════ -->
-  <div x-show="mapError && !mapLoading" x-cloak class="state-error">
+  <div x-show="mapError && !mapLoading" x-cloak class="state-error" role="alert">
     <p x-text="mapError"></p>
     <button @click="init()" class="btn btn-secondary" data-en="Retry" data-es="Reintentar">Retry</button>
   </div>
 
   <!-- ═══════════ EMPTY ═══════════ -->
-  <div x-show="!mapLoading && !mapError && !mapReady" x-cloak class="state-empty">
-    <p data-en="No LISA data computed. Run spatial analysis first." data-es="No se ha calculado ningún dato LISA. Ejecuta primero el análisis espacial.">No LISA data computed. Run spatial analysis first.</p>
+  <div x-show="!mapLoading && !mapError && !mapReady && boundaryProblems.length === 0" x-cloak class="state-empty">
+    <p data-en="No spatial cluster analyses are available yet." data-es="Todavía no hay análisis de agrupamientos espaciales disponibles.">No spatial cluster analyses are available yet.</p>
     <a href="/" class="btn btn-secondary" data-en="Back to counties" data-es="Volver a los condados">Back to counties</a>
   </div>
 
   <!-- ═══════════ STATS PANEL ═══════════ -->
-  <div x-show="mapReady" x-cloak class="map-grid">
+  <div x-show="showStats" x-cloak class="map-grid">
     <!-- LEFT: empty spacer (map is already full-width above) -->
     <div></div>
 
@@ -879,7 +938,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
          visually-hidden duplicate, and it cannot drift from the chart
          because it is the same rows. -->
     <div class="stats-panel reveal">
-      <h3 data-en="Cluster Distribution" data-es="Distribución de Clústeres">Cluster Distribution</h3>
+      <h2 class="stats-heading" data-en="Cluster Distribution" data-es="Distribución de agrupamientos">Cluster Distribution</h2>
       <div class="stats-summary">
         <span x-text="stats.significant + $store.i18n.t('map.significant_of') + stats.total + $store.i18n.t('map.significant_suffix')"></span>
         <br>
@@ -895,7 +954,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             <tr>
               <td>
                 <span class="stats-dot" :style="'background:' + _resolveColor(row.color)"></span>
-                <span x-text="row.label"></span>
+                <span x-text="clusterLabels[row.tier] || row.label"></span>
                 <span class="tier-bar">
                   <span class="tier-bar-fill"
                         :style="'width:' + row.share.toFixed(1) + '%;background:' + _resolveColor(row.color)"></span>
@@ -910,11 +969,11 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         </tbody>
       </table>
       <div style="font-size:0.65rem;color:var(--quiet);line-height:1.5;">
-        <p style="margin:4px 0;"><strong>HH</strong> <span data-en="— High value, neighbors also high (concentrated)" data-es="— Valor alto, vecinos también altos (concentrado)">— High value, neighbors also high (concentrated)</span></p>
-        <p style="margin:4px 0;"><strong>HL</strong> <span data-en="— High value, neighbors low (outlier)" data-es="— Valor alto, vecinos bajos (atípico)">— High value, neighbors low (outlier)</span></p>
-        <p style="margin:4px 0;"><strong>LL</strong> <span data-en="— Low value, neighbors also low (concentrated)" data-es="— Valor bajo, vecinos también bajos (concentrado)">— Low value, neighbors also low (concentrated)</span></p>
-        <p style="margin:4px 0;"><strong>LH</strong> <span data-en="— Low value, neighbors high (outlier)" data-es="— Valor bajo, vecinos altos (atípico)">— Low value, neighbors high (outlier)</span></p>
-        <p style="margin:4px 0;"><strong>NS</strong> <span data-en="— No significant spatial pattern" data-es="— Sin patrón espacial significativo">— No significant spatial pattern</span></p>
+        <p style="margin:4px 0;"><strong>1 = HH</strong> <span data-en="— High value, neighbors also high" data-es="— Valor alto, vecinos también altos">— High value, neighbors also high</span></p>
+        <p style="margin:4px 0;"><strong>2 = LH</strong> <span data-en="— Low value, neighbors high" data-es="— Valor bajo, vecinos altos">— Low value, neighbors high</span></p>
+        <p style="margin:4px 0;"><strong>3 = LL</strong> <span data-en="— Low value, neighbors also low" data-es="— Valor bajo, vecinos también bajos">— Low value, neighbors also low</span></p>
+        <p style="margin:4px 0;"><strong>4 = HL</strong> <span data-en="— High value, neighbors low" data-es="— Valor alto, vecinos bajos">— High value, neighbors low</span></p>
+        <p style="margin:4px 0;"><strong>NS</strong> <span data-en="— No significant spatial pattern" data-es="— Sin agrupamiento espacial significativo">— No significant spatial pattern</span></p>
       </div>
     </div>
   </div>
@@ -923,9 +982,15 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
 <!-- ═══════════════ FOOTER ═══════════════ -->
 <footer class="site-footer">
-  Policy Data Infrastructure ·
-  <a href="https://github.com/DojoGenesis/policy-data-infrastructure" target="_blank" rel="noopener">DojoGenesis</a>
-  · Apache-2.0
+  <p><span data-en="Policy Data Infrastructure · a TresPies LLC project · Apache-2.0" data-es="Policy Data Infrastructure · un proyecto de TresPies LLC · Apache-2.0">Policy Data Infrastructure · a TresPies LLC project · Apache-2.0</span></p>
+  <nav class="footer-links" aria-label="Footer" data-en-aria-label="Footer" data-es-aria-label="Pie de página">
+    <a href="https://github.com/DojoGenesis/policy-data-infrastructure" rel="noopener" data-en="Source" data-es="Código fuente">Source</a>
+    <a href="/data" data-en="Data &amp; citation" data-es="Datos y cómo citar">Data &amp; citation</a>
+    <a href="/privacy" data-en="Privacy" data-es="Privacidad">Privacy</a>
+    <a href="/accessibility" data-en="Accessibility" data-es="Accesibilidad">Accessibility</a>
+    <a href="https://trespiesdesign.com" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
+  </nav>
+  <p class="footer-sister"><a href="https://madisonequitydata.org" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
 </footer>
 
 <!-- ═══════════════ APP LOGIC ═══════════════ -->
@@ -951,6 +1016,8 @@ function lisaMap() {
     loadingMessage: 'Loading LISA analyses…',
     tractCount: 0,
     variablesLoaded: 0,
+    boundaryProblems: [],  // [{file, kind: 'http'|'network'|'parse', status, retryable}]
+    variableMeta: {},      // variable_id -> {name, direction} from /v1/policy/variables
 
     analysisMap: {},       // variable_id → {analysisId, vintage, computedAt}
     scoresByVariable: {},  // variable_id → {geoid → {cluster, score, moran_i, p_value}}
@@ -978,10 +1045,10 @@ function lisaMap() {
        greyscale). Fill is the only encoder pre-click, so this is a
        colour-vision-accessibility fix, not a palette preference. */
     clusterColors: {
-      'HH': 'var(--tp-cat-5)',   // red — concentrated disadvantage
-      'HL': 'var(--tp-cat-1)',   // sun gold — outlier (worse than neighbors)
-      'LL': 'var(--tp-cat-4)',   // emerald — concentrated advantage
-      'LH': 'var(--tp-cat-6)',   // cyan — outlier (better than neighbors)
+      'HH': 'var(--tp-cat-5)',   // red: high value, high neighbors
+      'HL': 'var(--tp-cat-1)',   // sun gold: high value, low neighbors
+      'LL': 'var(--tp-cat-4)',   // emerald: low value, low neighbors
+      'LH': 'var(--tp-cat-6)',   // cyan: low value, high neighbors
       'NS': 'var(--subtle)'      // muted gray — not significant
     },
     MISSING_COLOR: 'var(--plane-sunk)',  // dark — no data
@@ -998,18 +1065,29 @@ function lisaMap() {
       return this._resolvedColors[ref];
     },
 
-    clusterLabels: {
-      'HH': 'High-High', 'HL': 'High-Low', 'LL': 'Low-Low',
-      'LH': 'Low-High',  'NS': 'Not Significant'
+    // Cluster names, by language (contract terms sheet). A getter, so the popup and
+    // the table follow the language switch.
+    get clusterLabels() {
+      return {
+        HH: this.t('map.cluster_hh'), HL: this.t('map.cluster_hl'), LL: this.t('map.cluster_ll'),
+        LH: this.t('map.cluster_lh'), NS: this.t('map.cluster_ns')
+      };
+    },
+    // Name plus its code, without repeating the code when the name already ends with it.
+    clusterNameWithCode(tier) {
+      var name = this.clusterLabels[tier] || tier;
+      return name.indexOf('(' + tier + ')') >= 0 ? name : name + ' (' + tier + ')';
     },
 
+    // Quadrant codes follow the library (contract 5): 1 = HH, 2 = LH, 3 = LL, 4 = HL.
     legendItems: [
-      { tier: 'HH', colorRef: 'var(--tp-cat-5)', desc: 'concentrated disadvantage' },
-      { tier: 'HL', colorRef: 'var(--tp-cat-1)', desc: 'outlier: worse than neighbors' },
-      { tier: 'LL', colorRef: 'var(--tp-cat-4)', desc: 'concentrated advantage' },
-      { tier: 'LH', colorRef: 'var(--tp-cat-6)', desc: 'outlier: better than neighbors' },
-      { tier: 'NS', colorRef: 'var(--subtle)',    desc: 'not significant' }
+      { tier: 'HH', q: 1, colorRef: 'var(--tp-cat-5)' },
+      { tier: 'LH', q: 2, colorRef: 'var(--tp-cat-6)' },
+      { tier: 'LL', q: 3, colorRef: 'var(--tp-cat-4)' },
+      { tier: 'HL', q: 4, colorRef: 'var(--tp-cat-1)' },
+      { tier: 'NS', q: 0, colorRef: 'var(--subtle)' }
     ],
+    QUADRANT_TIER: { 1: 'HH', 2: 'LH', 3: 'LL', 4: 'HL' },
 
     availableVariables: [
       { id: 'poverty_rate',        label: 'Poverty Rate' },
@@ -1048,27 +1126,82 @@ function lisaMap() {
         pct_poc: 'map.var_pct_poc',
       };
       var k = map[v.id];
-      return k ? this.t(k) : v.label;
+      if (k) return this.t(k);
+      const m = this.variableMeta[v.id];
+      return (m && m.name) || v.label;
     },
-    // legendItems[].desc is this component's own plain-language gloss of
-    // each LISA tier (distinct from clusterLabels' technical HH/HL/LL/LH/NS
-    // names, which stay English per house rules — LISA cluster names are a
-    // term of art). Falls back to the raw tier code for safety.
+    // Legend text for one tier: the position (always), plus a word chosen by
+    // the measure's direction. "Concern" and "strength" describe the measure,
+    // never the people or the place. Neutral or unknown direction: position only.
     legendDescFor(tier) {
-      var map = {
-        HH: 'map.legend_concentrated_disadvantage',
-        HL: 'map.legend_outlier_worse',
-        LL: 'map.legend_concentrated_advantage',
-        LH: 'map.legend_outlier_better',
-        NS: 'map.legend_not_significant',
-      };
-      var k = map[tier];
-      return k ? this.t(k) : tier;
+      if (tier === 'NS') return this.t('map.legend_not_significant');
+      var key = { HH: 'map.leg_hh', LH: 'map.leg_lh', LL: 'map.leg_ll', HL: 'map.leg_hl' }[tier];
+      if (!key) return tier;
+      var base = this.t(key).replace('{var}', String(this.varLabel).toLowerCase());
+      var dir = this.directionFor(this.selectedVariable);   // lower_is_better: a high value is the concern
+      var suffix = '';
+      if (dir === 'lower_is_better' || dir === 'higher_is_better') {
+        var highIsConcern = dir === 'lower_is_better';
+        var concern = { HH: 'cluster_c', LL: 'cluster_s', HL: 'local_c', LH: 'local_s' }[tier];
+        // For higher-is-better measures the same positions swap concern and strength.
+        var isConcern = concern.endsWith('_c') === highIsConcern;
+        var kind = concern.startsWith('cluster') ? 'cluster' : 'local';
+        suffix = ' — ' + this.t('map.leg_' + (isConcern ? 'concern' : 'strength') + '_' + kind);
+      }
+      return base + suffix;
     },
+
+    // Direction from the API's variables list, falling back to the five measures
+    // this page itself offers. Unknown ids are neutral (no suffix).
+    directionFor(id) {
+      var alias = { median_hh_income: 'median_household_income' };
+      var m = this.variableMeta[id] || this.variableMeta[alias[id]];
+      if (m && m.direction) return m.direction;
+      var fallback = { poverty_rate: 'lower_is_better', median_hh_income: 'higher_is_better',
+        pct_cost_burdened: 'lower_is_better', uninsured_rate: 'lower_is_better', pct_poc: 'neutral' };
+      return fallback[id] || 'neutral';
+    },
+
+    vintageLabel(v) {
+      if (!v) return '';
+      if (v === 'ACS-2024-5yr') return this.t('map.vintage_acs');
+      if (v === 'CDC-PLACES-2023') return this.t('map.vintage_cdc');
+      return v;
+    },
+
+    // ── Boundary-file failures ──
+    get tractsFailed() { return this.boundaryProblems.some(b => b.file === 'tracts.geojson'); },
+    get boundaryRetryable() { return this.boundaryProblems.some(b => b.retryable); },
+    boundaryText(b) {
+      var what = this.t(b.file === 'tracts.geojson' ? 'map.bnd_tracts' : 'map.bnd_counties');
+      var how;
+      if (b.kind === 'network') how = this.t('map.bnd_network');
+      else if (b.kind === 'parse') how = this.t('map.bnd_parse');
+      else if (b.status === 404) how = this.t('map.bnd_http_404');
+      else if (b.status >= 500) how = this.t('map.bnd_http_5xx').replace('{status}', b.status);
+      else how = this.t('map.bnd_http_4xx').replace('{status}', b.status);
+      return what.charAt(0).toUpperCase() + what.slice(1) + ' ' + how + '.';
+    },
+    // One line per analysis that was found, for when the map cannot be drawn.
+    get analysisRows() {
+      var self = this;
+      return Object.keys(this.analysisMap).map(function (id) {
+        var info = self.analysisMap[id];
+        var n = Object.keys(self.scoresByVariable[id] || {}).length;
+        var name = self.varLabelFor({ id: id, label: id });
+        var bits = [name, self.vintageLabel(info.vintage)];
+        if (n > 0) bits.push(n + ' ' + (self.lang === 'es' ? 'secciones censales' : 'census tracts'));
+        return { id: info.analysisId, text: bits.filter(Boolean).join(' · ') };
+      });
+    },
+    get lang() { var s = window.Alpine && window.Alpine.store('i18n'); return (s && s.lang) || 'en'; },
+    get showStats() { return this.mapReady || (this.boundaryProblems.length > 0 && this.stats.total > 0); },
 
     get varLabel() {
       const v = this.availableVariables.find(x => x.id === this.selectedVariable);
-      return v ? this.varLabelFor(v) : this.selectedVariable;
+      if (v) return this.varLabelFor(v);
+      const m = this.variableMeta[this.selectedVariable];
+      return (m && m.name) || String(this.selectedVariable).replace(/_/g, ' ');
     },
 
     // ═══════════════ LOAD-ORDER GUARDS ══
@@ -1139,12 +1272,15 @@ function lisaMap() {
           this._map.setView([latParam, lngParam], z);
         }
 
+        await this.loadVariables();
+        // Boundary failures are recorded, not thrown: the analyses are still
+        // discovered and listed even when the outlines cannot be drawn.
         await this.fetchGeoJSON();
         await this.discoverAnalyses();
         await this.fetchAllScores();
         this.renderGeoJSON();
         this.updateStats();
-        this.mapReady = true;
+        this.mapReady = !this.tractsFailed;
 
         // Zoom to specific tract if geoid provided
         if (geoidParam && this.tractGeoJSON) {
@@ -1253,25 +1389,47 @@ function lisaMap() {
     // ═══════════════ GEOJSON FETCH ═════
     async fetchGeoJSON() {
       this.loadingMessage = this.t('map.loading_tracts');
-      try {
-        const resp = await fetch('/static/tracts.geojson');
-        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-        this.tractGeoJSON = await resp.json();
-        this.tractCount = (this.tractGeoJSON.features || []).length;
-      } catch (e) {
-        throw new Error(this.t('map.tract_boundaries_failed_prefix') + e.message);
-      }
-
-      // Pre-load county boundaries (don't add to map yet — toggled on)
-      try {
-        const resp = await fetch('/static/counties.geojson');
-        if (resp.ok) {
-          this.countyGeoJSON = await resp.json();
-          this._countyLayer.addData(this.countyGeoJSON);
+      const problems = [];
+      const load = async (url, file) => {
+        try {
+          const resp = await fetch(url);
+          if (!resp.ok) {
+            problems.push({ file, kind: 'http', status: resp.status,
+              retryable: resp.status >= 500 || resp.status === 429 });
+            return null;
+          }
+          try {
+            const data = await resp.json();
+            if (!data || !Array.isArray(data.features)) throw new Error('not a feature collection');
+            return data;
+          } catch (e) {
+            problems.push({ file, kind: 'parse', retryable: false });
+            return null;
+          }
+        } catch (e) {
+          problems.push({ file, kind: 'network', retryable: true });
+          return null;
         }
-      } catch (e) {
-        console.warn('County boundaries not available:', e.message);
+      };
+      const [tracts, counties] = await Promise.all([load('/static/tracts.geojson', 'tracts.geojson'), load('/static/counties.geojson', 'counties.geojson')]);
+      this.tractGeoJSON = tracts;
+      this.tractCount = tracts ? tracts.features.length : 0;
+      this.countyGeoJSON = counties;
+      if (this._countyLayer) {
+        this._countyLayer.clearLayers();   // init() re-runs on Retry
+        if (counties) this._countyLayer.addData(counties);
       }
+      this.boundaryProblems = problems;
+    },
+
+    async loadVariables() {
+      try {
+        const r = await fetch('/v1/policy/variables?limit=1000');
+        if (!r.ok) return;
+        const meta = {};
+        ((await r.json()).variables || []).forEach(v => { meta[v.id] = { name: v.name, direction: v.direction }; });
+        this.variableMeta = meta;
+      } catch (e) { /* direction falls back to this page's own table */ }
     },
 
     // ═══════════════ DISCOVER ANALYSES ═
@@ -1363,7 +1521,7 @@ function lisaMap() {
     async fetchAllScores() {
       const vars = Object.keys(this.analysisMap);
       if (vars.length === 0) {
-        this.loadingMessage = 'No LISA analyses found — rendering tracts without cluster colors';
+        this.loadingMessage = this.t('map.no_lisa_found');
         return;
       }
 
@@ -1384,7 +1542,7 @@ function lisaMap() {
             if (!geoid) continue;
             const details = s.details || {};
             geoidMap[geoid] = {
-              cluster: s.tier || details.cluster || details.quadrant || 'NS',
+              cluster: this.clusterFromScore(s.tier || details.cluster || 'NS', details.quadrant),
               score: s.score != null ? s.score : null,
               rank: s.rank,
               percentile: s.percentile,
@@ -1410,6 +1568,14 @@ function lisaMap() {
       await Promise.all(scorePromises);
       const loadedCount = Object.values(this.scoresByVariable).filter(m => Object.keys(m).length > 0).length;
       console.log(`Fetched scores for ${loadedCount}/${vars.length} variables`);
+    },
+
+    // The stored quadrant code is the truth (1 HH, 2 LH, 3 LL, 4 HL); a stored label that
+    // disagrees with it (older rows were written with a wrong table) is corrected here.
+    clusterFromScore(tier, quadrant) {
+      const q = Number(quadrant);
+      if (['HH', 'LH', 'LL', 'HL'].indexOf(tier) !== -1 && this.QUADRANT_TIER[q]) return this.QUADRANT_TIER[q];
+      return ['HH', 'LH', 'LL', 'HL', 'NS'].indexOf(tier) !== -1 ? tier : 'NS';
     },
 
     // ═══════════════ VARIABLE CHANGE ═══
@@ -1755,7 +1921,7 @@ function lisaMap() {
         total: total,
         significant: significant,
         missingTracts: missingTracts,
-        rows: ['HH', 'HL', 'LL', 'LH', 'NS'].map(tier => ({
+        rows: ['HH', 'LH', 'LL', 'HL', 'NS'].map(tier => ({
           tier, label: this.clusterLabels[tier], color: this.clusterColors[tier], count: counts[tier],
           // Share of ALL tracts, so every row's bar is on one scale.
           share: total > 0 ? (counts[tier] / total) * 100 : 0
@@ -1805,7 +1971,7 @@ function lisaMap() {
       params.set('indicator', this.selectedVariable);
       params.set('geoid', this.mpTract.countyGeoid);
       params.set('name', this.mpTract.countyName || '');
-      window.open('/chat?' + params.toString(), '_blank');
+      window.open(((location.pathname === "/es" || location.pathname.indexOf("/es/") === 0) ? "/es" : "") + '/chat?' + params.toString(), '_blank');
     },
 
     fmtVal(v) {

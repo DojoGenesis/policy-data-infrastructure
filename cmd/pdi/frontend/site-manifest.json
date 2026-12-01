@@ -1,66 +1,176 @@
 {
   "site": {
-    "name": "casa-datos",
-    "url": "https://example.com/casa-datos/",
-    "summary": "The TresPies parametric data-viz stack: chart, small-multiples, and choropleth primitives, the house 8-color categorical scale, and a single-file data tool. All sample data is synthetic.",
-    "languages": ["en", "es"],
-    "defaultLanguage": "en"
+    "name": "Policy Data Infrastructure",
+    "url": "https://policydatainfrastructure.com/",
+    "summary": "Open data and an open API on social conditions in Wisconsin. The public instance holds Wisconsin only (72 counties, 1,542 census tracts). Real public data, not synthetic. A TresPies LLC project, Apache-2.0.",
+    "summaryEs": "Datos abiertos y una API abierta sobre las condiciones sociales en Wisconsin. La instancia pública cubre solo Wisconsin (72 condados, 1,542 secciones censales). Datos públicos reales, no sintéticos. Un proyecto de TresPies LLC, Apache-2.0.",
+    "languages": [
+      "en",
+      "es"
+    ],
+    "defaultLanguage": "en",
+    "license": "Apache-2.0",
+    "publisher": {
+      "name": "TresPies LLC",
+      "url": "https://trespiesdesign.com"
+    },
+    "source": "https://github.com/DojoGenesis/policy-data-infrastructure",
+    "coverage": {
+      "state": "Wisconsin",
+      "counties": 72,
+      "censusTracts": 1542
+    }
   },
-  "statusValues": ["live", "shipped", "wip"],
-  "languagePairs": [
-    { "en": "https://example.com/casa-datos/", "es": "https://example.com/casa-datos/es/" },
-    { "en": "https://example.com/casa-datos/tool.html", "es": "https://example.com/casa-datos/es/tool.html" },
-    { "en": "https://example.com/casa-datos/404.html", "es": "https://example.com/casa-datos/es/404.html" }
+  "api": {
+    "base": "https://policydatainfrastructure.com/v1/policy",
+    "health": "https://policydatainfrastructure.com/health",
+    "sources": "https://policydatainfrastructure.com/v1/policy/sources",
+    "variables": "https://policydatainfrastructure.com/v1/policy/variables",
+    "sourcesWithDataField": "sources_with_data",
+    "note": "Which sources have data is reported by the sources endpoint, not by this file."
+  },
+  "dataNotes": [
+    "Census figures are ACS 2020-2024 5-year estimates.",
+    "Health measures are labelled 'CDC PLACES, 2025 release (2023 survey data)'.",
+    "EPA EJScreen was taken down by the EPA on February 5, 2025 and is not a live source."
   ],
-  "sections": [
-    { "id": "hero", "label": "Overview", "labelEs": "Resumen" },
-    { "id": "bar-chart", "label": "Bar chart", "labelEs": "Gráfico de barras" },
-    { "id": "line-chart", "label": "Line chart", "labelEs": "Gráfico de líneas" },
-    { "id": "small-multiples", "label": "Small multiples", "labelEs": "Panel pequeño múltiple" },
-    { "id": "map", "label": "Choropleth map", "labelEs": "Mapa coroplético" },
-    { "id": "tool-callout", "label": "Data tool", "labelEs": "Herramienta de datos" },
-    { "id": "parametros", "label": "Parameters panel", "labelEs": "Panel de parámetros" }
+  "statusValues": [
+    "live"
+  ],
+  "languagePairs": [
+    {
+      "en": "https://policydatainfrastructure.com/",
+      "es": "https://policydatainfrastructure.com/es/"
+    },
+    {
+      "en": "https://policydatainfrastructure.com/evidence",
+      "es": "https://policydatainfrastructure.com/es/evidence"
+    },
+    {
+      "en": "https://policydatainfrastructure.com/candidates",
+      "es": "https://policydatainfrastructure.com/es/candidates"
+    },
+    {
+      "en": "https://policydatainfrastructure.com/compare",
+      "es": "https://policydatainfrastructure.com/es/compare"
+    },
+    {
+      "en": "https://policydatainfrastructure.com/composite",
+      "es": "https://policydatainfrastructure.com/es/composite"
+    },
+    {
+      "en": "https://policydatainfrastructure.com/map",
+      "es": "https://policydatainfrastructure.com/es/map"
+    },
+    {
+      "en": "https://policydatainfrastructure.com/narrative",
+      "es": "https://policydatainfrastructure.com/es/narrative"
+    },
+    {
+      "en": "https://policydatainfrastructure.com/chat",
+      "es": "https://policydatainfrastructure.com/es/chat"
+    },
+    {
+      "en": "https://policydatainfrastructure.com/about",
+      "es": "https://policydatainfrastructure.com/es/about"
+    },
+    {
+      "en": "https://policydatainfrastructure.com/data",
+      "es": "https://policydatainfrastructure.com/es/data"
+    },
+    {
+      "en": "https://policydatainfrastructure.com/privacy",
+      "es": "https://policydatainfrastructure.com/es/privacy"
+    },
+    {
+      "en": "https://policydatainfrastructure.com/accessibility",
+      "es": "https://policydatainfrastructure.com/es/accessibility"
+    }
   ],
   "items": [
     {
-      "id": "chart-bar",
-      "section": "bar-chart",
-      "title": "Bar chart primitive",
-      "titleEs": "Primitiva de gráfico de barras",
+      "id": "home",
+      "title": "Explorer",
+      "titleEs": "Explorador",
       "status": "live",
-      "href": "https://example.com/casa-datos/#bar-chart"
+      "href": "https://policydatainfrastructure.com/"
     },
     {
-      "id": "chart-line",
-      "section": "line-chart",
-      "title": "Line chart primitive",
-      "titleEs": "Primitiva de gráfico de líneas",
+      "id": "evidence",
+      "title": "Evidence",
+      "titleEs": "Evidencia",
       "status": "live",
-      "href": "https://example.com/casa-datos/#line-chart"
+      "href": "https://policydatainfrastructure.com/evidence"
     },
     {
-      "id": "chart-multiples",
-      "section": "small-multiples",
-      "title": "Small-multiples grid",
-      "titleEs": "Panel pequeño múltiple",
+      "id": "candidates",
+      "title": "Policies",
+      "titleEs": "Políticas",
       "status": "live",
-      "href": "https://example.com/casa-datos/#small-multiples"
+      "href": "https://policydatainfrastructure.com/candidates"
     },
     {
-      "id": "chart-map",
-      "section": "map",
-      "title": "Choropleth primitive (synthetic grid geometry)",
-      "titleEs": "Primitiva de mapa coroplético (geometría de cuadrícula sintética)",
+      "id": "compare",
+      "title": "Compare",
+      "titleEs": "Comparar",
       "status": "live",
-      "href": "https://example.com/casa-datos/#map"
+      "href": "https://policydatainfrastructure.com/compare"
     },
     {
-      "id": "data-tool",
-      "section": "tool-callout",
-      "title": "Single-file data tool",
-      "titleEs": "Herramienta de datos de un solo archivo",
+      "id": "composite",
+      "title": "Composites",
+      "titleEs": "Compuestos",
       "status": "live",
-      "href": "https://example.com/casa-datos/tool.html"
+      "href": "https://policydatainfrastructure.com/composite"
+    },
+    {
+      "id": "map",
+      "title": "Map",
+      "titleEs": "Mapa",
+      "status": "live",
+      "href": "https://policydatainfrastructure.com/map"
+    },
+    {
+      "id": "narrative",
+      "title": "Briefs",
+      "titleEs": "Informes",
+      "status": "live",
+      "href": "https://policydatainfrastructure.com/narrative"
+    },
+    {
+      "id": "chat",
+      "title": "Chat",
+      "titleEs": "Chat",
+      "status": "live",
+      "href": "https://policydatainfrastructure.com/chat"
+    },
+    {
+      "id": "about",
+      "title": "About",
+      "titleEs": "Acerca de",
+      "status": "live",
+      "href": "https://policydatainfrastructure.com/about"
+    },
+    {
+      "id": "data",
+      "title": "Data and citation",
+      "titleEs": "Datos y cómo citar",
+      "status": "live",
+      "href": "https://policydatainfrastructure.com/data"
+    },
+    {
+      "id": "privacy",
+      "title": "Privacy",
+      "titleEs": "Privacidad",
+      "status": "live",
+      "href": "https://policydatainfrastructure.com/privacy"
+    },
+    {
+      "id": "accessibility",
+      "title": "Accessibility",
+      "titleEs": "Accesibilidad",
+      "status": "live",
+      "href": "https://policydatainfrastructure.com/accessibility"
     }
   ]
 }

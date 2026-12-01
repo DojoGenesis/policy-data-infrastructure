@@ -91,7 +91,7 @@ Alternative (separate SPA) was rejected because:
    ```
    Or: use path-based routing on the main domain (`policydatainfrastructure.com/v1/*`).
 
-6. **Upload and start** — `scp pdi-linux root@5.161.84.125:/usr/local/bin/pdi`,
+6. **Upload and start** — `scp pdi-linux <user>@<production host>:/usr/local/bin/pdi`,
    copy service file, `systemctl enable --now pdi`.
 
 7. **Verify** — `curl https://api.policydatainfrastructure.com/v1/geographies?level=county&limit=3`

@@ -18,6 +18,16 @@ type Document struct {
 	ScopeName   string
 	// Optional scope-level summary stats shown in the introduction.
 	ScopeStats []StatCallout
+	// MetricName says what the chapters were ranked on, e.g. "composite
+	// index"; empty when the analysis type is unknown.
+	MetricName string
+	// RankedSet names what percentiles rank against, e.g. "1,542 tracts in
+	// Wisconsin"; empty when no percentile is shown.
+	RankedSet string
+	// Bands is the percentile scale the introduction states. It is the same
+	// table tierLabel names each chapter's band from; empty when the
+	// analysis is not a ranked score.
+	Bands []PercentileBand
 }
 
 // Chapter is a single section of the narrative, typically centered on one geography.
@@ -70,7 +80,7 @@ func defaultTitle(scopeName, tmplName string) string {
 func defaultSubtitle(tmplName string) string {
 	switch tmplName {
 	case "five_mornings":
-		return "Five neighborhoods. Five alarm clocks. What does structural risk look like at 6:45 on a Tuesday morning?"
+		return "Five neighborhoods. Five alarm clocks. What do these conditions look like at 6:45 on a Tuesday morning?"
 	case "equity_profile":
 		return "A data-driven portrait of one community's structural conditions and policy levers."
 	case "comparison_brief":

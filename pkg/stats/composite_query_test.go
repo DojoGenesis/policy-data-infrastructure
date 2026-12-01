@@ -1,6 +1,10 @@
 package stats
 
 import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
 	"math"
 	"testing"
 )
@@ -428,8 +432,15 @@ func TestCompositeSensitivity_SingleGeography(t *testing.T) {
 	if len(result.BaseScores) != 1 {
 		t.Errorf("expected 1 base score, got %d", len(result.BaseScores))
 	}
-	if len(result.Stability) != 1 {
-		t.Errorf("expected 1 stability entry, got %d", len(result.Stability))
+	// Ranking stability among one place is vacuous: no stability claim at
+	// all (the county page used to print "100% stable"). Nil, so it encodes
+	// as JSON null and the page hides the line. Scenarios (how the one
+	// score moves with the weights) are still returned.
+	if result.Stability != nil {
+		t.Errorf("single geography: stability = %v, want nil", result.Stability)
+	}
+	if len(result.Scenarios) != 4 {
+		t.Errorf("single geography: %d scenarios, want 4", len(result.Scenarios))
 	}
 }
 
@@ -440,6 +451,13 @@ func TestCompositeSensitivity_ScenarioDirections(t *testing.T) {
 			Values: map[string]*float64{
 				"var_a": pf(10.0),
 				"var_b": pf(20.0),
+			},
+		},
+		{
+			GEOID: "55001",
+			Values: map[string]*float64{
+				"var_a": pf(12.0),
+				"var_b": pf(15.0),
 			},
 		},
 	}
@@ -460,8 +478,8 @@ func TestCompositeSensitivity_ScenarioDirections(t *testing.T) {
 	}
 	for _, sc := range result.Scenarios {
 		directions[sc.PerturbedVar][sc.Direction] = true
-		if len(sc.Scores) != 1 {
-			t.Errorf("expected 1 score per scenario, got %d", len(sc.Scores))
+		if len(sc.Scores) != 2 {
+			t.Errorf("expected 2 scores per scenario, got %d", len(sc.Scores))
 		}
 	}
 	for varID, dirs := range directions {
@@ -481,6 +499,14 @@ func TestCompositeSensitivity_UnequalWeights(t *testing.T) {
 				"var_a": pf(10.0),
 				"var_b": pf(20.0),
 				"var_c": pf(5.0),
+			},
+		},
+		{
+			GEOID: "55001",
+			Values: map[string]*float64{
+				"var_a": pf(8.0),
+				"var_b": pf(25.0),
+				"var_c": pf(6.0),
 			},
 		},
 	}
@@ -518,4 +544,116 @@ func TestCompositeSensitivity_NegativeValueErrors(t *testing.T) {
 	if err == nil {
 		t.Error("expected error for negative value in sensitivity analysis")
 	}
+}
+
+func twoGeoInputs(n int) []CompositeInput {
+	out := make([]CompositeInput, 0, n)
+	for i := 0; i < n; i++ {
+		out = append(out, CompositeInput{
+			GEOID:  fmt.Sprintf("g%03d", i),
+			Values: map[string]*float64{"a": pf(float64(i + 1)), "b": pf(float64(2*i + 3))},
+		})
+	}
+	return out
+}
+
+func TestCompositeSensitivity_Caps(t *testing.T) {
+	w := map[string]float64{"a": 1, "b": 1}
+
+	// The audit's request: 300 bogus weight keys.
+	big := map[string]float64{"a": 1, "b": 1}
+	for i := 0; i < 300; i++ {
+		big[fmt.Sprintf("bogus_%d", i)] = 1
+	}
+	if _, err := CompositeSensitivity(twoGeoInputs(3), big, 0.2); !errors.Is(err, ErrTooManyVariables) {
+		t.Errorf("300 weights: err = %v, want ErrTooManyVariables", err)
+	}
+	if _, err := CompositeSensitivity(twoGeoInputs(MaxCompositeGeographies+1), w, 0.2); !errors.Is(err, ErrTooManyGeographies) {
+		t.Errorf("too many geographies: err = %v", err)
+	}
+	if _, err := CompositeSensitivity(twoGeoInputs(MaxCompositeGeographies), w, 0.2); err != nil {
+		t.Errorf("at the cap: %v", err)
+	}
+
+	// 50 duplicates of one GEOID collapse to one geography.
+	dup := make([]CompositeInput, 0, 150)
+	for i := 0; i < 150; i++ {
+		dup = append(dup, twoGeoInputs(2)[i%2])
+	}
+	res, err := CompositeSensitivity(dup, w, 0.2)
+	if err != nil {
+		t.Fatalf("duplicates: %v", err)
+	}
+	if len(res.BaseScores) != 2 {
+		t.Errorf("duplicates not removed: %d base scores", len(res.BaseScores))
+	}
+}
+
+// A weight key no input has a value for is allowed (a requested variable can
+// be missing everywhere) but gets no scenarios.
+func TestCompositeSensitivity_AbsentWeightKeyGetsNoScenarios(t *testing.T) {
+	w := map[string]float64{"a": 1, "b": 1, "nowhere": 1}
+	res, err := CompositeSensitivity(twoGeoInputs(3), w, 0.2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Scenarios) != 4 {
+		t.Errorf("scenarios = %d, want 4 (2 present variables x 2)", len(res.Scenarios))
+	}
+	for _, sc := range res.Scenarios {
+		if sc.PerturbedVar == "nowhere" {
+			t.Errorf("absent variable was perturbed")
+		}
+	}
+}
+
+func TestCompositeSensitivityOpts(t *testing.T) {
+	ctx := context.Background()
+	w := map[string]float64{"a": 1, "b": 1}
+	if _, err := CompositeSensitivityOpts(ctx, twoGeoInputs(1), w, 0.2, CompositeOptions{Variables: []string{"a", "b"}}); !errors.Is(err, ErrTooFewGeographies) {
+		t.Errorf("one geography: err = %v, want ErrTooFewGeographies", err)
+	}
+	if _, err := CompositeSensitivityOpts(ctx, twoGeoInputs(3), map[string]float64{"a": 1, "zzz": 1}, 0.2,
+		CompositeOptions{Variables: []string{"a", "b"}}); !errors.Is(err, ErrUnknownWeightVariable) {
+		t.Errorf("unknown weight: err = %v", err)
+	}
+	res, err := CompositeSensitivityOpts(ctx, twoGeoInputs(3), w, 0.2, CompositeOptions{Variables: []string{"a", "b"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Scenarios) != 4 || len(res.Stability) != 3 {
+		t.Errorf("scenarios %d stability %d", len(res.Scenarios), len(res.Stability))
+	}
+	cctx, cancel := context.WithCancel(ctx)
+	cancel()
+	if _, err := CompositeSensitivityOpts(cctx, twoGeoInputs(3), w, 0.2, CompositeOptions{}); !errors.Is(err, context.Canceled) {
+		t.Errorf("cancelled ctx: err = %v", err)
+	}
+}
+
+// The audit's worst case now stays small: 100 geographies x 25 variables.
+func TestCompositeSensitivity_OutputBoundedAtCaps(t *testing.T) {
+	w := map[string]float64{}
+	vals := map[string]*float64{}
+	for i := 0; i < MaxCompositeVariables; i++ {
+		k := fmt.Sprintf("v%02d", i)
+		w[k] = 1
+		vals[k] = pf(float64(i + 1))
+	}
+	in := make([]CompositeInput, 0, MaxCompositeGeographies)
+	for i := 0; i < MaxCompositeGeographies; i++ {
+		in = append(in, CompositeInput{GEOID: fmt.Sprintf("g%03d", i), Values: vals})
+	}
+	res, err := CompositeSensitivity(in, w, 0.2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := json.Marshal(res)
+	if len(res.Scenarios) != 2*MaxCompositeVariables {
+		t.Errorf("scenarios = %d", len(res.Scenarios))
+	}
+	if len(b) > 20<<20 {
+		t.Errorf("output %d bytes at the caps, want < 20 MB", len(b))
+	}
+	t.Logf("output at caps: %d bytes, %d scenarios", len(b), len(res.Scenarios))
 }

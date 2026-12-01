@@ -7,6 +7,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/DojoGenesis/policy-data-infrastructure/internal/version"
 	"github.com/spf13/cobra"
@@ -60,6 +61,20 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
+}
+
+// errDefaultDSNInProduction is returned when a production server would start
+// on the compiled-in local-development connection string.
+var errDefaultDSNInProduction = fmt.Errorf("refusing to start: PDI_ENV=production but no database was configured " +
+	"(set PDI_DATABASE_URL or --db; the built-in default is for local development only)")
+
+// checkProductionDSN refuses the compiled-in development connection string
+// when PDI_ENV is "production". Local development keeps working unchanged.
+func checkProductionDSN(conn string) error {
+	if strings.EqualFold(strings.TrimSpace(os.Getenv("PDI_ENV")), "production") && conn == defaultDB {
+		return errDefaultDSNInProduction
+	}
+	return nil
 }
 
 // newVersionCmd is the only stub still in main.go — all other commands

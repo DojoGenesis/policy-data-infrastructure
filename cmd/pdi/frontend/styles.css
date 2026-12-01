@@ -277,6 +277,34 @@ table.visually-hidden td { white-space: normal; }
   outline-offset: 2px;
 }
 
+/* Pages may still carry the class pair "skip-link visually-hidden" (older
+   markup did). .visually-hidden clips the link to one pixel and, being a
+   later and equally specific rule, used to win, so a keyboard user landed on
+   a link they could not see. This rule is more specific than both and shows
+   the link whenever it has focus, whichever classes the markup carries.
+   Colours are tokens: --bg on --accent is about 11:1 in the dark theme and
+   about 7:1 in the light one, and the ring is --text on --bg. */
+.skip-link.visually-hidden:focus,
+.skip-link.visually-hidden:focus-visible,
+.skip-link:focus,
+.skip-link:focus-visible {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0.6em 1.1em;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
+  z-index: 1000;
+  background: var(--accent);
+  color: var(--bg);
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--text);
+  outline: 2px solid transparent;   /* a ring that survives forced-colors mode */
+}
+
 /* ═══════════════════════════════════════════════════════════════════
    TYPOGRAPHY
    ═══════════════════════════════════════════════════════════════════ */
@@ -292,9 +320,40 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--text);
 }
 
-h1 { font-size: clamp(1.6rem, 4.5vw, 2.4rem); }
-h2 { font-size: clamp(1.3rem, 3.4vw, 1.8rem); }
-h3 { font-size: clamp(1.1rem, 2.6vw, 1.3rem); }
+/* ── One heading scale ─────────────────────────────────────────────
+   Every page's title (its h1) is --h1-size, whether it sits in a .hero, a
+   toolbar or a .page-title; every back link is --back-link-size. Before this,
+   each page set its own h1 inline, from about 22px to 40px, so the main
+   heading changed size from page to page. Pages adopt the scale by deleting
+   their own h1 and .back-link size rules; the selectors below are written
+   (one element deeper than a page's `.hero h1`) so the shared size already
+   wins over those without !important. */
+:root {
+  --h1-size: clamp(1.75rem, 4.2vw, 2.25rem);      /* 28px on a phone, 36px at 860px and up */
+  --hero-size: clamp(2rem, 5.4vw, 2.875rem);       /* the home page's one display sentence: 32px to 46px */
+  --h2-size: clamp(1.3rem, 3.4vw, 1.8rem);
+  --h3-size: clamp(1.1rem, 2.6vw, 1.3rem);
+  --back-link-size: 0.875rem;                      /* 14px */
+}
+
+h1 { font-size: var(--h1-size); }
+h2 { font-size: var(--h2-size); }
+h3 { font-size: var(--h3-size); }
+
+.page-title,
+body :is(.hero, .map-hero, .compare-toolbar, .page-hero, .page-head) h1 {
+  font-size: var(--h1-size);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.back-link,
+body .back-link,
+body .compare-toolbar .back-link {
+  font-size: var(--back-link-size);
+  min-height: 24px;
+}
 
 p { margin: 0 0 1em; }
 
@@ -390,6 +449,21 @@ a:hover {
   background: color-mix(in srgb, var(--accent) 8%, transparent);
   color: var(--text);
   text-decoration: none;
+}
+/* Small controls are at least 24 by 24 CSS px (WCAG 2.5.8), and 44 on a touch
+   screen. The theme button is a .lang-link too. */
+.lang-pair { gap: 2px; }
+.lang-link,
+.theme-toggle {
+  min-width: 32px;
+  min-height: 32px;
+  justify-content: center;
+  box-sizing: border-box;
+}
+.theme-toggle { padding: 0 8px; line-height: 0; }
+@media (pointer: coarse) {
+  .lang-link,
+  .theme-toggle { min-width: 44px; min-height: 44px; }
 }
 
 .site-header {
@@ -521,19 +595,6 @@ a:hover {
   color: var(--text);
 }
 
-/* ── Compact register: < 600px ─────────────────────────────────────
-   One row, monogram lockup, nav as a rail. The rail is ~205px wide at
-   320px against a 704px nav, so it is scrollable by construction at
-   every width in this band — which is why the trailing fade is safe to
-   state unconditionally here and nowhere else. An always-on fade over a
-   nav that actually fits would be a lie about there being more. */
-@media (max-width: 599px) {
-  .site-nav {
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-            mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-  }
-}
-
 /* ── Masthead register: >= 600px ───────────────────────────────────
    Row one: wordmark left, toggles right (justify-content: space-between
    already places them). Row two: the nav, full content width.
@@ -551,6 +612,97 @@ a:hover {
   .site-logo  { order: 1; font-size: 1.1rem; }   /* full wordmark returns */
   .lang-pair  { order: 2; }
   .site-nav   { order: 3; flex-basis: 100%; }
+}
+
+/* ── The phone menu: < 820px ───────────────────────────────────────
+   The nine destinations used to sit in a side-scrolling rail with a hidden
+   scrollbar, so on a phone six of them were off screen with no sign they
+   existed. Below 820px the nav is now a block that wraps (no rail, no fade),
+   and where nav.js has run (it adds .nav-collapsible to the header) it sits
+   behind the Menu button until opened. With script off, or on a page that
+   has no .nav-toggle, every link stays visible.
+
+   Row one:  wordmark (monogram under 600px) · ES · theme · Menu
+   Row two:  the nav, when open
+
+   820px is where nine links plus the wordmark fit on two rows without the
+   rail (they need about 774px in English and 838px in Spanish at the
+   tighter spacing). Above it the two-row masthead is unchanged. */
+.nav-toggle {
+  display: none;                      /* shown below 820px, once nav.js has run */
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 0.9em;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-badge);
+  cursor: pointer;
+}
+.nav-toggle:hover {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.nav-toggle::before {
+  content: "";
+  width: 16px;
+  height: 12px;
+  background:
+    linear-gradient(currentColor 0 0) 0 0 / 100% 2px no-repeat,
+    linear-gradient(currentColor 0 0) 0 50% / 100% 2px no-repeat,
+    linear-gradient(currentColor 0 0) 0 100% / 100% 2px no-repeat;
+}
+.nav-toggle[aria-expanded="true"]::before {
+  width: auto;
+  height: auto;
+  background: none;
+  content: "\00d7";
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+@media (max-width: 819px) {
+  .site-header-inner {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-block: 2px;
+  }
+  .site-logo   { order: 1; }
+  .lang-pair   { order: 2; margin-left: auto; }
+  .nav-toggle  { order: 3; }
+  .site-nav {
+    order: 4;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    overflow: visible;
+    -webkit-mask-image: none;
+            mask-image: none;
+    padding-block: 6px;
+    margin-block: 0;
+  }
+  .site-nav a {
+    min-height: 44px;
+    padding: 0.35em 0.9em;
+  }
+  .site-header.nav-collapsible .nav-toggle { display: inline-flex; }
+  .site-header.nav-collapsible .site-nav { display: none; }
+  .site-header.nav-collapsible .site-nav[data-open] {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+    gap: 2px;
+    max-height: calc(100vh - 72px);
+    max-height: calc(100dvh - 72px);
+    overflow-y: auto;
+    padding-bottom: 12px;
+  }
 }
 
 /* ── >= 1200px: the nav gets its original spacing back ─────────────
@@ -1064,11 +1216,29 @@ a:hover {
 
 .site-footer a {
   color: var(--accent);
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
 }
 .site-footer a:hover {
-  text-decoration: underline;
+  text-decoration-thickness: 2px;
 }
+.site-footer p {
+  margin: 0 0 0.6em;
+}
+.site-footer > .footer-links {
+  justify-content: center;
+  gap: 4px 18px;
+  margin: 0 0 0.75em;
+}
+.site-footer .footer-links a,
+.site-footer .footer-sister a {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
+}
+.site-footer .footer-links a { color: var(--muted); }
+.footer-sister { font-size: 0.8125rem; color: var(--quiet); }
 
 /* --quiet, never --subtle: --subtle cannot reach AA-normal on any plane
    in this stack (3.96:1 at its best on the ground). */

@@ -2,6 +2,9 @@ package narrative
 
 import (
 	"context"
+	"math"
+	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -63,7 +66,16 @@ func TestFormatOrdinal(t *testing.T) {
 		{ptr(13.0), "13th"},
 		{ptr(21.0), "21st"},
 		{ptr(22.0), "22nd"},
+		{ptr(23.0), "23rd"},
 		{ptr(87.0), "87th"},
+		{ptr(100.0), "100th"},
+		{ptr(0.0), "0th"},
+		// A percentile cannot leave [0, 100]: the brief once printed "-1th".
+		{ptr(-0.7), "0th"},
+		{ptr(-1.0), "0th"},
+		{ptr(250.0), "100th"},
+		{ptr(math.NaN()), "—"},
+		{ptr(math.Inf(1)), "—"},
 		{nil, "—"},
 	}
 	for _, tc := range tests {
@@ -147,6 +159,8 @@ type mockStore struct {
 	geographies map[string]*geo.Geography
 	scores      []store.AnalysisScore
 	indicators  []store.Indicator
+	analysis    *store.AnalysisResult // returned by GetAnalysis (nil = unknown)
+	retired     map[string]bool       // geoids QueryGeographies reports as retired
 }
 
 func newMockStore() *mockStore {
@@ -205,9 +219,12 @@ func (m *mockStore) GetGeography(_ context.Context, geoid string) (*geo.Geograph
 	}
 	return g, nil
 }
-func (m *mockStore) QueryGeographies(_ context.Context, _ store.GeoQuery) ([]geo.Geography, error) {
+func (m *mockStore) QueryGeographies(_ context.Context, q store.GeoQuery) ([]geo.Geography, error) {
 	out := make([]geo.Geography, 0, len(m.geographies))
 	for _, g := range m.geographies {
+		if q.RetiredOnly && !m.retired[g.GEOID] {
+			continue
+		}
 		out = append(out, *g)
 	}
 	return out, nil
@@ -290,7 +307,7 @@ func (m *mockStore) ListAnalyses(_ context.Context) ([]store.AnalysisSummary, er
 	return nil, nil
 }
 func (m *mockStore) GetAnalysis(_ context.Context, _ string) (*store.AnalysisResult, error) {
-	return nil, nil
+	return m.analysis, nil
 }
 func (m *mockStore) PutPolicies(_ context.Context, _ []store.PolicyRecord) error { return nil }
 func (m *mockStore) QueryPolicies(_ context.Context, _ store.PolicyQuery) ([]store.PolicyRecord, error) {
@@ -401,7 +418,6 @@ func TestEngineRenderHTML_FiveMornings(t *testing.T) {
 		"<html",
 		"Five Mornings in",
 		"Dane County, WI",
-		"Index of Concentration at the Extremes",
 		"chapter-1",
 	}
 	for _, want := range required {
@@ -897,4 +913,166 @@ func leverCategories(levers []PolicyLever) []string {
 		cats[i] = l.Category
 	}
 	return cats
+}
+
+func TestOrdinal_Integers(t *testing.T) {
+	cases := map[int]string{1: "1st", 2: "2nd", 3: "3rd", 4: "4th", 11: "11th", 12: "12th",
+		13: "13th", 21: "21st", 22: "22nd", 101: "101st", 111: "111th", 112: "112th"}
+	for n, want := range cases {
+		if got := ordinal(n); got != want {
+			t.Errorf("ordinal(%d) = %q, want %q", n, got, want)
+		}
+	}
+}
+
+// compositeMock reproduces the production Milwaukee brief: a composite_index
+// analysis whose stored Percentile column holds the raw score (a signed
+// z-sum), which the old engine printed as "-1th" and "0th".
+func compositeMock() *mockStore {
+	ms := newMockStore()
+	ms.geographies["55079"] = &geo.Geography{GEOID: "55079", Level: geo.County, Name: "Milwaukee County"}
+	ms.analysis = &store.AnalysisResult{ID: "test-analysis", Type: "composite_index", ScopeGEOID: "55079", ScopeLevel: "county"}
+	raw := []float64{-0.7, 0.004, 0.3, 1.9, -1.2}
+	ids := []string{"55025000100", "55025000200", "55025000300", "55025000400", "55025000500"}
+	ms.scores = nil
+	for i, id := range ids {
+		if _, ok := ms.geographies[id]; !ok {
+			ms.geographies[id] = &geo.Geography{GEOID: id, Level: geo.Tract, Name: "Tract " + id}
+		}
+		r := i + 1
+		ms.scores = append(ms.scores, store.AnalysisScore{
+			AnalysisID: "test-analysis", GEOID: id, Score: raw[i], Rank: &r,
+			Percentile: raw[i], // the writer bug: raw score stored as percentile
+			Tier:       "moderate",
+		})
+	}
+	return ms
+}
+
+var ordinalRE = regexp.MustCompile(`(-?\d+)(st|nd|rd|th) percentile`)
+
+func TestFiveMornings_PercentilesAreRealRanks(t *testing.T) {
+	ms := compositeMock()
+	eng := NewEngine(ms)
+	if err := eng.LoadEmbeddedTemplates(); err != nil {
+		t.Fatal(err)
+	}
+	doc, err := eng.Generate(context.Background(), GenerateRequest{
+		Template: "five_mornings", ScopeGEOID: "55079", ScopeName: "Milwaukee County",
+		AnalysisID: "test-analysis", ChapterCount: 5, Selection: "by_tier",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	html, err := eng.RenderHTML(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Real percentile ranks of the five scores: -1.2 -> 0, -0.7 -> 25,
+	// 0.004 -> 50, 0.3 -> 75, 1.9 -> 100.
+	want := map[string]float64{"55025000500": 0, "55025000100": 25, "55025000200": 50, "55025000300": 75, "55025000400": 100}
+	for _, ch := range doc.Chapters {
+		p := ch.Geography
+		if p.NARIPercentile == nil {
+			t.Fatalf("%s: no percentile", p.GEOID)
+		}
+		if got := *p.NARIPercentile; got != want[p.GEOID] {
+			t.Errorf("%s percentile = %v, want %v", p.GEOID, got, want[p.GEOID])
+		}
+		if p.PercentileOf != "5 tracts in Milwaukee County" {
+			t.Errorf("PercentileOf = %q", p.PercentileOf)
+		}
+		// The band comes from the same percentile that is printed.
+		if p.NARITier != bandTier(math.Round(*p.NARIPercentile)) {
+			t.Errorf("%s: band %q does not match percentile %v", p.GEOID, p.NARITier, *p.NARIPercentile)
+		}
+	}
+
+	matches := ordinalRE.FindAllStringSubmatch(html, -1)
+	if len(matches) == 0 {
+		t.Fatal("no percentiles rendered")
+	}
+	for _, m := range matches {
+		n, _ := strconv.Atoi(m[1])
+		if n < 0 || n > 100 {
+			t.Errorf("impossible percentile rendered: %q", m[0])
+		}
+	}
+	for _, bad := range []string{"-1th", "ICE ", "Risk", "Index of Concentration"} {
+		if strings.Contains(html, bad) {
+			t.Errorf("rendered brief contains %q", bad)
+		}
+	}
+	// The introduction states the same bands the chapters use.
+	for _, b := range compositeBands {
+		if !strings.Contains(html, b.Label) {
+			t.Errorf("introduction missing band %q", b.Label)
+		}
+	}
+	if !strings.Contains(html, "composite index") {
+		t.Errorf("brief does not name the metric")
+	}
+}
+
+// An analysis computed on older boundaries keeps scores for retired tracts.
+// The brief must rank, count and profile current tracts only (P49).
+func TestFiveMornings_RetiredTractsAreNotCounted(t *testing.T) {
+	ms := compositeMock()
+	ms.retired = map[string]bool{"55025000500": true} // the lowest score
+	eng := NewEngine(ms)
+	if err := eng.LoadEmbeddedTemplates(); err != nil {
+		t.Fatal(err)
+	}
+	doc, err := eng.Generate(context.Background(), GenerateRequest{
+		Template: "five_mornings", ScopeGEOID: "55079", ScopeName: "Milwaukee County",
+		AnalysisID: "test-analysis", ChapterCount: 5, Selection: "by_tier",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "4 tracts in Milwaukee County"; doc.RankedSet != want {
+		t.Errorf("RankedSet = %q, want %q", doc.RankedSet, want)
+	}
+	for _, ch := range doc.Chapters {
+		if ch.Geography.GEOID == "55025000500" {
+			t.Errorf("a retired tract has a chapter")
+		}
+	}
+	html, err := eng.RenderHTML(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(html, "5 tracts") {
+		t.Errorf("brief still counts the retired tract")
+	}
+}
+
+// Without a known ranked analysis type, nothing is called a percentile.
+func TestFiveMornings_NoPercentileWhenNotRanked(t *testing.T) {
+	ms := compositeMock()
+	ms.analysis = &store.AnalysisResult{ID: "test-analysis", Type: "lisa"}
+	profiles, err := SelectByTier(context.Background(), ms, "test-analysis", 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range profiles {
+		if p.NARIPercentile != nil {
+			t.Errorf("%s: percentile %v printed for a non-ranked analysis", p.GEOID, *p.NARIPercentile)
+		}
+	}
+}
+
+func TestBandTier_Boundaries(t *testing.T) {
+	cases := map[float64]string{100: "very_high", 80: "very_high", 79.4: "high", 60: "high",
+		59.9: "moderate", 40: "moderate", 20: "low", 19.9: "minimal", 0: "minimal"}
+	for pct, want := range cases {
+		if got := bandTier(pct); got != want {
+			t.Errorf("bandTier(%v) = %q, want %q", pct, got, want)
+		}
+	}
+	// A brief rounds 79.6 to "80th"; the band must follow the printed value.
+	if got := tierLabel(bandTier(math.Round(79.6))); got != "Top 20%" {
+		t.Errorf("79.6 prints as 80th but band is %q", got)
+	}
 }

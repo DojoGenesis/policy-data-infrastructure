@@ -3,12 +3,10 @@ package store
 import (
 	"context"
 	"embed"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
-	"sort"
 	"strings"
+	"time"
 
 	"github.com/DojoGenesis/policy-data-infrastructure/pkg/geo"
 	"github.com/jackc/pgx/v5"
@@ -20,8 +18,9 @@ var migrationsFS embed.FS
 
 // PostgresStore is the PostgreSQL implementation of Store backed by a pgxpool.
 type PostgresStore struct {
-	pool       *pgxpool.Pool
-	hasPostGIS bool // true when PostGIS extension is installed and centroid column exists
+	pool        *pgxpool.Pool
+	hasPostGIS  bool          // true when PostGIS extension is installed and centroid column exists
+	lastMigrate MigrateReport // what the most recent Migrate call did
 }
 
 // NewPostgresStore creates a pgxpool from connString, runs all pending
@@ -66,53 +65,6 @@ func (s *PostgresStore) Ping(ctx context.Context) error {
 // Close releases all connections in the pool.
 func (s *PostgresStore) Close() error {
 	s.pool.Close()
-	return nil
-}
-
-// Migrate reads all *.up.sql files from the embedded migrations directory,
-// sorts them lexicographically, and executes each one inside a transaction.
-// Migrations are idempotent by design (IF NOT EXISTS guards in every file).
-func (s *PostgresStore) Migrate(ctx context.Context) error {
-	entries, err := fs.ReadDir(migrationsFS, "migrations")
-	if err != nil {
-		return fmt.Errorf("store: read migrations dir: %w", err)
-	}
-
-	// Collect and sort .up.sql files only.
-	var upFiles []string
-	for _, e := range entries {
-		if !e.IsDir() && strings.HasSuffix(e.Name(), ".up.sql") {
-			upFiles = append(upFiles, e.Name())
-		}
-	}
-	sort.Strings(upFiles)
-
-	for _, name := range upFiles {
-		data, err := migrationsFS.ReadFile("migrations/" + name)
-		if err != nil {
-			return fmt.Errorf("store: read migration %s: %w", name, err)
-		}
-
-		sql := strings.TrimSpace(string(data))
-		if sql == "" {
-			continue
-		}
-
-		tx, err := s.pool.Begin(ctx)
-		if err != nil {
-			return fmt.Errorf("store: begin tx for %s: %w", name, err)
-		}
-
-		if _, err := tx.Exec(ctx, sql); err != nil {
-			_ = tx.Rollback(ctx)
-			return fmt.Errorf("store: exec migration %s: %w", name, err)
-		}
-
-		if err := tx.Commit(ctx); err != nil {
-			return fmt.Errorf("store: commit migration %s: %w", name, err)
-		}
-	}
-
 	return nil
 }
 
@@ -236,27 +188,18 @@ ON CONFLICT (geoid) DO UPDATE SET
 // to the listing paths (QueryGeographies / CountGeographies), where the caller
 // asks an open question and expects an answer about the present.
 func (s *PostgresStore) GetGeography(ctx context.Context, geoid string) (*geo.Geography, error) {
-	var q string
+	latLonExpr := "0::float8, 0::float8"
 	if s.hasPostGIS {
-		q = `
-SELECT
-    geoid, level, COALESCE(parent_geoid,''), name,
-    COALESCE(state_fips,''), COALESCE(county_fips,''),
-    COALESCE(population, 0), COALESCE(land_area_m2, 0),
-    COALESCE(ST_Y(centroid), 0),
-    COALESCE(ST_X(centroid), 0)
-FROM geographies
-WHERE geoid = $1`
-	} else {
-		q = `
-SELECT
-    geoid, level, COALESCE(parent_geoid,''), name,
-    COALESCE(state_fips,''), COALESCE(county_fips,''),
-    COALESCE(population, 0), COALESCE(land_area_m2, 0),
-    0::float8, 0::float8
-FROM geographies
-WHERE geoid = $1`
+		latLonExpr = "COALESCE(ST_Y(centroid), 0), COALESCE(ST_X(centroid), 0)"
 	}
+	q := fmt.Sprintf(`
+SELECT
+    geoid, level, COALESCE(parent_geoid,''), name,
+    COALESCE(state_fips,''), COALESCE(county_fips,''),
+    %s, COALESCE(land_area_m2, 0),
+    %s
+FROM geographies
+WHERE geoid = $1`, populationExpr, latLonExpr)
 
 	row := s.pool.QueryRow(ctx, q, geoid)
 
@@ -276,6 +219,23 @@ WHERE geoid = $1`
 	}
 	g.Level = geo.Level(level)
 	return &g, nil
+}
+
+// populationExpr is the population a geography read reports: the latest ACS
+// total_population indicator when one is loaded, else the stored column, else
+// 0 (which geo.Geography's omitempty tag drops from JSON as unknown). The
+// stored column is an older census figure for counties and empty for every
+// tract, which is why the county header and the county's own indicator table
+// used to disagree. A correlated lookup on indicators_latest's unique
+// (geoid, variable_id) index rather than a join, so geoWhereClause's bare
+// column names stay unambiguous.
+const populationExpr = `COALESCE((SELECT ROUND(il.value)::int FROM indicators_latest il
+        WHERE il.geoid = geographies.geoid AND il.variable_id = 'total_population'),
+        population, 0)`
+
+// escapeLike escapes the LIKE metacharacters \, % and _ with a backslash.
+func escapeLike(s string) string {
+	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
 }
 
 // geoWhereClause builds the WHERE fragment and positional arguments shared by
@@ -298,7 +258,15 @@ func geoWhereClause(q GeoQuery) (string, []interface{}) {
 		idx++
 	}
 	if q.ParentGEOID != "" {
-		where = append(where, fmt.Sprintf("parent_geoid = $%d", idx))
+		// parent_geoid is empty on every loaded row (the loaders never set
+		// it), so a stored-parent match alone returns nothing. When the
+		// column is empty the parent is derived from the GEOID prefix: a
+		// state's children are its 5-digit counties, a county's are its
+		// 11-digit tracts, a tract's are its 12-digit block groups. left()
+		// rather than LIKE so the parent value carries no wildcards.
+		where = append(where, fmt.Sprintf(
+			"(parent_geoid = $%[1]d OR (COALESCE(parent_geoid, '') = '' AND left(geoid, length($%[1]d)) = $%[1]d "+
+				"AND length(geoid) = CASE length($%[1]d) WHEN 2 THEN 5 WHEN 5 THEN 11 WHEN 11 THEN 12 END))", idx))
 		args = append(args, q.ParentGEOID)
 		idx++
 	}
@@ -313,8 +281,10 @@ func geoWhereClause(q GeoQuery) (string, []interface{}) {
 		idx++
 	}
 	if q.NameSearch != "" {
-		where = append(where, fmt.Sprintf("name ILIKE '%%' || $%d || '%%'", idx))
-		args = append(args, q.NameSearch)
+		// Escape LIKE metacharacters so "%" or "_" in a search matches
+		// literally instead of acting as a wildcard.
+		where = append(where, fmt.Sprintf(`name ILIKE '%%' || $%d || '%%' ESCAPE '\'`, idx))
+		args = append(args, escapeLike(q.NameSearch))
 		idx++
 	}
 
@@ -337,14 +307,20 @@ func geoWhereClause(q GeoQuery) (string, []interface{}) {
 // fields are optional; an empty GeoQuery returns every CURRENT geography up to
 // Limit rows — retired geographies require q.IncludeRetired or q.RetiredOnly.
 func (s *PostgresStore) QueryGeographies(ctx context.Context, q GeoQuery) ([]geo.Geography, error) {
+	if err := validatePaging(q.Limit, q.Offset); err != nil {
+		return nil, fmt.Errorf("store: QueryGeographies: %w", err)
+	}
 	whereClause, args := geoWhereClause(q)
 
 	limit := q.Limit
-	if limit <= 0 {
+	if limit == 0 {
 		limit = 1000
 	}
 	offset := q.Offset
 
+	// Without PostGIS (production today) there is no stored centroid, so
+	// lat/lon scan as 0 and geo.Geography's omitempty tags drop them from
+	// JSON: unknown, not "0,0".
 	latLonExpr := "0::float8, 0::float8"
 	if s.hasPostGIS {
 		latLonExpr = "COALESCE(ST_Y(centroid), 0), COALESCE(ST_X(centroid), 0)"
@@ -353,12 +329,12 @@ func (s *PostgresStore) QueryGeographies(ctx context.Context, q GeoQuery) ([]geo
 SELECT
     geoid, level, COALESCE(parent_geoid,''), name,
     COALESCE(state_fips,''), COALESCE(county_fips,''),
-    COALESCE(population, 0), COALESCE(land_area_m2, 0),
+    %s, COALESCE(land_area_m2, 0),
     %s
 FROM geographies
 %s
 ORDER BY geoid
-LIMIT %d OFFSET %d`, latLonExpr, whereClause, limit, offset)
+LIMIT %d OFFSET %d`, populationExpr, latLonExpr, whereClause, limit, offset)
 
 	rows, err := s.pool.Query(ctx, sql, args...)
 	if err != nil {
@@ -1155,29 +1131,13 @@ ON CONFLICT (id) DO UPDATE SET
 // Results are ordered by category, id. An empty result set returns an empty
 // slice, not an error.
 func (s *PostgresStore) QueryPolicies(ctx context.Context, q PolicyQuery) ([]PolicyRecord, error) {
-	args := []interface{}{}
-	clauses := []string{}
-
-	if q.Candidate != "" {
-		args = append(args, q.Candidate)
-		clauses = append(clauses, fmt.Sprintf("candidate = $%d", len(args)))
+	if err := validatePaging(q.Limit, q.Offset); err != nil {
+		return nil, fmt.Errorf("store: QueryPolicies: %w", err)
 	}
-	if q.Category != "" {
-		args = append(args, q.Category)
-		clauses = append(clauses, fmt.Sprintf("category = $%d", len(args)))
-	}
-	if q.State != "" {
-		args = append(args, q.State)
-		clauses = append(clauses, fmt.Sprintf("state = $%d", len(args)))
-	}
-
-	where := ""
-	if len(clauses) > 0 {
-		where = "WHERE " + strings.Join(clauses, " AND ")
-	}
+	where, args := policyWhere(q)
 
 	limit := q.Limit
-	if limit <= 0 {
+	if limit == 0 {
 		limit = 100
 	}
 	args = append(args, limit)
@@ -1220,6 +1180,40 @@ ORDER BY category, id
 	return result, nil
 }
 
+// policyWhere builds the WHERE fragment shared by QueryPolicies and
+// CountPolicies, so a page and its total always describe the same rows.
+func policyWhere(q PolicyQuery) (string, []interface{}) {
+	args := []interface{}{}
+	clauses := []string{}
+	if q.Candidate != "" {
+		args = append(args, q.Candidate)
+		clauses = append(clauses, fmt.Sprintf("candidate = $%d", len(args)))
+	}
+	if q.Category != "" {
+		args = append(args, q.Category)
+		clauses = append(clauses, fmt.Sprintf("category = $%d", len(args)))
+	}
+	if q.State != "" {
+		args = append(args, q.State)
+		clauses = append(clauses, fmt.Sprintf("state = $%d", len(args)))
+	}
+	if len(clauses) == 0 {
+		return "", args
+	}
+	return "WHERE " + strings.Join(clauses, " AND "), args
+}
+
+// CountPolicies returns how many policies match q's filters, ignoring
+// q.Limit and q.Offset.
+func (s *PostgresStore) CountPolicies(ctx context.Context, q PolicyQuery) (int, error) {
+	where, args := policyWhere(q)
+	var n int
+	if err := s.pool.QueryRow(ctx, "SELECT COUNT(*) FROM policies "+where, args...).Scan(&n); err != nil {
+		return 0, fmt.Errorf("store: CountPolicies: %w", err)
+	}
+	return n, nil
+}
+
 // GetPolicy returns the policy record with the given id, or an error wrapping
 // pgx.ErrNoRows when no record exists.
 func (s *PostgresStore) GetPolicy(ctx context.Context, id string) (*PolicyRecord, error) {
@@ -1256,41 +1250,8 @@ func (s *PostgresStore) PutEvidenceCards(ctx context.Context, cards []EvidenceCa
 		return nil
 	}
 
-	const upsertSQL = `
-INSERT INTO evidence_cards (policy_id, policy_title, category, equity_dimension, title, key_finding, data_quality, findings, indicators, statewide_context, county_variation, top_need_counties, bottom_need_counties)
-VALUES ($1, $2, $3, $4, NULLIF($5, ''), NULLIF($6, ''), NULLIF($7, ''), $8::jsonb, $9::jsonb, $10::jsonb, $11::jsonb, $12::jsonb, $13::jsonb)
-ON CONFLICT (policy_id) DO UPDATE SET
-    policy_title        = EXCLUDED.policy_title,
-    category            = EXCLUDED.category,
-    equity_dimension    = EXCLUDED.equity_dimension,
-    title               = EXCLUDED.title,
-    key_finding         = EXCLUDED.key_finding,
-    data_quality        = EXCLUDED.data_quality,
-    findings            = EXCLUDED.findings,
-    indicators          = EXCLUDED.indicators,
-    statewide_context   = EXCLUDED.statewide_context,
-    county_variation    = EXCLUDED.county_variation,
-    top_need_counties   = EXCLUDED.top_need_counties,
-    bottom_need_counties = EXCLUDED.bottom_need_counties`
-
 	batch := &pgx.Batch{}
-	for _, card := range cards {
-		batch.Queue(upsertSQL,
-			card.PolicyID,
-			card.PolicyTitle,
-			card.Category,
-			card.EquityDimension,
-			card.Title,
-			card.KeyFinding,
-			card.DataQuality,
-			card.Findings,
-			card.Indicators,
-			card.StatewideContext,
-			card.CountyVariation,
-			card.TopNeedCounties,
-			card.BottomNeedCounties,
-		)
-	}
+	queueEvidenceCardUpserts(batch, cards)
 
 	br := s.pool.SendBatch(ctx, batch)
 	defer br.Close()
@@ -1307,29 +1268,13 @@ ON CONFLICT (policy_id) DO UPDATE SET
 // Results are ordered by category, policy_id. An empty result set returns an
 // empty slice, not an error.
 func (s *PostgresStore) QueryEvidenceCards(ctx context.Context, f EvidenceCardFilter) ([]EvidenceCard, error) {
-	args := []interface{}{}
-	clauses := []string{}
-
-	if f.Category != "" {
-		args = append(args, f.Category)
-		clauses = append(clauses, fmt.Sprintf("category = $%d", len(args)))
+	if err := validatePaging(f.Limit, f.Offset); err != nil {
+		return nil, fmt.Errorf("store: QueryEvidenceCards: %w", err)
 	}
-	if f.EquityDimension != "" {
-		args = append(args, f.EquityDimension)
-		clauses = append(clauses, fmt.Sprintf("equity_dimension = $%d", len(args)))
-	}
-	if f.PolicyID != "" {
-		args = append(args, f.PolicyID)
-		clauses = append(clauses, fmt.Sprintf("policy_id = $%d", len(args)))
-	}
-
-	where := ""
-	if len(clauses) > 0 {
-		where = "WHERE " + strings.Join(clauses, " AND ")
-	}
+	where, args := evidenceCardWhere(f)
 
 	limit := f.Limit
-	if limit <= 0 {
+	if limit == 0 {
 		limit = 50
 	}
 	args = append(args, limit)
@@ -1372,90 +1317,6 @@ ORDER BY category, policy_id
 		return nil, fmt.Errorf("store: QueryEvidenceCards rows: %w", err)
 	}
 	return result, nil
-}
-
-// SeedEvidenceCardsFromJSON parses a JSON array of evidence card objects and
-// bulk-upserts them into the evidence_cards table. It skips seeding if the
-// table already has at least one row. The method accepts the raw JSON bytes
-// (typically from //go:embed) directly.
-func (s *PostgresStore) SeedEvidenceCardsFromJSON(ctx context.Context, jsonData []byte) error {
-	// Check if table already has data.
-	var count int
-	if err := s.pool.QueryRow(ctx, "SELECT COUNT(*) FROM evidence_cards").Scan(&count); err != nil {
-		return fmt.Errorf("store: SeedEvidenceCardsFromJSON count: %w", err)
-	}
-	if count > 0 {
-		return nil // already seeded
-	}
-
-	// Parse JSON array into intermediate struct.
-	type jsonCard struct {
-		PolicyID           string          `json:"policy_id"`
-		PolicyTitle        string          `json:"policy_title"`
-		Category           string          `json:"category"`
-		EquityDimension    string          `json:"equity_dimension"`
-		KeyFinding         string          `json:"key_finding"`
-		DataQuality        string          `json:"data_quality"`
-		Title              string          `json:"title"`
-		Findings           json.RawMessage `json:"findings"`
-		Indicators         json.RawMessage `json:"indicators"`
-		StatewideContext   json.RawMessage `json:"statewide_context"`
-		CountyVariation    json.RawMessage `json:"county_variation"`
-		TopNeedCounties    json.RawMessage `json:"top_need_counties"`
-		BottomNeedCounties json.RawMessage `json:"bottom_need_counties"`
-	}
-
-	var rawCards []jsonCard
-	if err := json.Unmarshal(jsonData, &rawCards); err != nil {
-		return fmt.Errorf("store: SeedEvidenceCardsFromJSON parse: %w", err)
-	}
-
-	cards := make([]EvidenceCard, 0, len(rawCards))
-	for _, rc := range rawCards {
-		// Default empty JSON arrays/objects for missing fields.
-		findings := rc.Findings
-		if findings == nil || string(findings) == "null" {
-			findings = json.RawMessage("[]")
-		}
-		indicators := rc.Indicators
-		if indicators == nil || string(indicators) == "null" {
-			indicators = json.RawMessage("[]")
-		}
-		statewideCtx := rc.StatewideContext
-		if statewideCtx == nil || string(statewideCtx) == "null" {
-			statewideCtx = json.RawMessage("{}")
-		}
-		countyVar := rc.CountyVariation
-		if countyVar == nil || string(countyVar) == "null" {
-			countyVar = json.RawMessage("{}")
-		}
-		topNeed := rc.TopNeedCounties
-		if topNeed == nil || string(topNeed) == "null" {
-			topNeed = json.RawMessage("[]")
-		}
-		bottomNeed := rc.BottomNeedCounties
-		if bottomNeed == nil || string(bottomNeed) == "null" {
-			bottomNeed = json.RawMessage("[]")
-		}
-
-		cards = append(cards, EvidenceCard{
-			PolicyID:           rc.PolicyID,
-			PolicyTitle:        rc.PolicyTitle,
-			Category:           rc.Category,
-			EquityDimension:    rc.EquityDimension,
-			Title:              rc.Title,
-			KeyFinding:         rc.KeyFinding,
-			DataQuality:        rc.DataQuality,
-			Findings:           findings,
-			Indicators:         indicators,
-			StatewideContext:   statewideCtx,
-			CountyVariation:    countyVar,
-			TopNeedCounties:    topNeed,
-			BottomNeedCounties: bottomNeed,
-		})
-	}
-
-	return s.PutEvidenceCards(ctx, cards)
 }
 
 // ListAnalyses returns a summary of all analysis runs ordered by computed_at
@@ -1663,47 +1524,187 @@ ORDER BY feature_name`
 	return result, nil
 }
 
-// QueryLISACountyProfile returns a county-level summary of LISA spatial
-// autocorrelation clusters by aggregating from tract-level analysis_scores.
-// The county GEOID is matched via prefix (tracts whose GEOID starts with
-// the county prefix). Only LISA analyses (type='lisa' in the analyses table)
-// are considered. The profile includes per-cluster counts and total tracts.
+
+// QueryLISACountyProfile describes the most recent LISA analysis for a county.
+// It is QueryLISACountyProfileForAnalysis with no analysis chosen.
 func (s *PostgresStore) QueryLISACountyProfile(ctx context.Context, countyGEOID string) (*LISACountyProfile, error) {
-	const q = `
-SELECT
-    ascores.tier AS cluster,
-    COUNT(*) AS count
-FROM analysis_scores ascores
-JOIN analyses a ON a.id = ascores.analysis_id
-WHERE a.type = 'lisa'
-  AND ascores.geoid LIKE $1 || '%'
-  AND LENGTH(ascores.geoid) = 11
-  AND ascores.tier IS NOT NULL
-  AND ascores.tier != ''
-GROUP BY ascores.tier
-ORDER BY ascores.tier`
+	return s.QueryLISACountyProfileForAnalysis(ctx, countyGEOID, "")
+}
 
-	rows, err := s.pool.Query(ctx, q, countyGEOID)
-	if err != nil {
-		return nil, fmt.Errorf("store: QueryLISACountyProfile: %w", err)
-	}
-	defer rows.Close()
-
+// QueryLISACountyProfileForAnalysis summarises ONE LISA analysis for the
+// tracts of a county (tracts matched by GEOID prefix).
+//
+// Each LISA analysis covers one variable, and several are stored side by
+// side. The old query grouped every LISA analysis together, so a county's
+// "census tracts" were tract-by-analysis rows (Dane County: 738 for 125
+// tracts). Here exactly one analysis is counted: analysisID when given, else
+// the most recent (computed_at DESC, id). TotalTracts is the number of
+// distinct tracts that analysis labelled, and AnalysesAvailable lists every
+// LISA analysis with at least one tract in the county, newest first.
+//
+// A county with no LISA rows returns an empty profile (no error). An
+// analysisID that is not a LISA analysis with tracts in this county returns
+// an error wrapping ErrNotFound.
+func (s *PostgresStore) QueryLISACountyProfileForAnalysis(ctx context.Context, countyGEOID, analysisID string) (*LISACountyProfile, error) {
 	profile := &LISACountyProfile{
-		GEOID:   countyGEOID,
+		GEOID:    countyGEOID,
 		Clusters: make([]LISAClusterEntry, 0),
 	}
 
+	const availQ = `
+SELECT a.id::text,
+       COALESCE(a.parameters->>'variable', ''),
+       COALESCE(im.name, ''),
+       COALESCE(a.vintage, '')
+FROM analyses a
+LEFT JOIN indicator_meta im ON im.variable_id = a.parameters->>'variable'
+WHERE a.type = 'lisa'
+  AND COALESCE(a.parameters->>'variable', '') <> ''
+  AND EXISTS (
+      SELECT 1 FROM analysis_scores sc
+      WHERE sc.analysis_id = a.id
+        AND left(sc.geoid, length($1)) = $1
+        AND length(sc.geoid) = 11)
+ORDER BY a.computed_at DESC, a.id`
+
+	rows, err := s.pool.Query(ctx, availQ, countyGEOID)
+	if err != nil {
+		return nil, fmt.Errorf("store: QueryLISACountyProfile analyses: %w", err)
+	}
+	type avail struct {
+		ref     LISAAnalysisRef
+		varName string
+	}
+	var list []avail
 	for rows.Next() {
+		var a avail
+		var vintage string
+		if err := rows.Scan(&a.ref.ID, &a.ref.VariableID, &a.varName, &vintage); err != nil {
+			rows.Close()
+			return nil, fmt.Errorf("store: QueryLISACountyProfile analyses scan: %w", err)
+		}
+		if a.varName == "" {
+			a.varName = lisaFallbackVariableName(a.ref.VariableID)
+		}
+		a.ref.Name = lisaAnalysisName(a.ref.VariableID, a.varName, vintage)
+		list = append(list, a)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("store: QueryLISACountyProfile analyses rows: %w", err)
+	}
+
+	var chosen *avail
+	for i := range list {
+		if analysisID == "" || strings.EqualFold(list[i].ref.ID, analysisID) {
+			chosen = &list[i]
+			break
+		}
+	}
+	if chosen == nil {
+		if analysisID != "" {
+			return nil, fmt.Errorf("store: QueryLISACountyProfile: LISA analysis %q for county %q: %w",
+				analysisID, countyGEOID, ErrNotFound)
+		}
+		return profile, nil // no LISA data for this county
+	}
+
+	profile.AnalysisID = chosen.ref.ID
+	profile.AnalysisName = chosen.ref.Name
+	profile.VariableID = chosen.ref.VariableID
+	profile.VariableName = chosen.varName
+	if profile.VariableName == "" {
+		profile.VariableName = chosen.ref.VariableID
+	}
+	profile.AnalysesAvailable = make([]LISAAnalysisRef, len(list))
+	for i := range list {
+		profile.AnalysesAvailable[i] = list[i].ref
+	}
+
+	const clusterQ = `
+SELECT sc.tier, COUNT(DISTINCT sc.geoid)
+FROM analysis_scores sc
+WHERE sc.analysis_id = $1::uuid
+  AND left(sc.geoid, length($2)) = $2
+  AND length(sc.geoid) = 11
+  AND sc.tier IS NOT NULL
+  AND sc.tier <> ''
+GROUP BY sc.tier
+ORDER BY sc.tier`
+
+	crow, err := s.pool.Query(ctx, clusterQ, chosen.ref.ID, countyGEOID)
+	if err != nil {
+		return nil, fmt.Errorf("store: QueryLISACountyProfile: %w", err)
+	}
+	defer crow.Close()
+	for crow.Next() {
 		var entry LISAClusterEntry
-		if err := rows.Scan(&entry.Cluster, &entry.Count); err != nil {
+		if err := crow.Scan(&entry.Cluster, &entry.Count); err != nil {
 			return nil, fmt.Errorf("store: QueryLISACountyProfile scan: %w", err)
 		}
 		profile.Clusters = append(profile.Clusters, entry)
+		// One row per (analysis_id, geoid) — the table's primary key — so
+		// per-tier distinct counts add up to the distinct tract count.
 		profile.TotalTracts += entry.Count
 	}
-	if err := rows.Err(); err != nil {
+	if err := crow.Err(); err != nil {
 		return nil, fmt.Errorf("store: QueryLISACountyProfile rows: %w", err)
 	}
 	return profile, nil
+}
+
+// lisaFallbackVariableName is the display name for a LISA variable that has
+// no indicator_meta row yet, so a raw id never reaches the county page. It
+// returns "" for an id it does not know (the caller then falls back to the id).
+func lisaFallbackVariableName(variableID string) string {
+	switch variableID {
+	case "pct_poc":
+		return "Share of residents who are people of color"
+	case "median_hh_income":
+		return "Median household income"
+	case "pct_cost_burdened":
+		return "Households paying 30%+ of income on housing"
+	}
+	return ""
+}
+
+// lisaAnalysisName is a plain display name for one LISA analysis.
+func lisaAnalysisName(variableID, variableName, vintage string) string {
+	name := variableName
+	if name == "" {
+		name = variableID
+	}
+	if name == "" {
+		name = "unknown variable"
+	}
+	out := "Spatial clusters (local Moran's I): " + name
+	if vintage != "" {
+		out += " (" + vintage + ")"
+	}
+	return out
+}
+
+// RecoverStaleRuns marks analysis runs that have been 'running' since before
+// now()-olderThan as failed. A run is left 'running' when the process that
+// claimed it stopped first (a restart or crash); nothing else ever moves it,
+// and it counts against the queue-depth limit forever. Failing rather than
+// requeueing avoids a crash loop on a run that itself kills the process; the
+// caller can resubmit. Call once at startup, before the runner claims work.
+// Returns how many rows were changed.
+func (s *PostgresStore) RecoverStaleRuns(ctx context.Context, olderThan time.Duration) (int64, error) {
+	if olderThan < 0 {
+		olderThan = 0
+	}
+	const q = `
+UPDATE analysis_runs
+SET status      = 'failed',
+    error       = 'interrupted: server restarted before the run finished',
+    finished_at = now()
+WHERE status = 'running'
+  AND (started_at IS NULL OR started_at < now() - make_interval(secs => $1))`
+	tag, err := s.pool.Exec(ctx, q, olderThan.Seconds())
+	if err != nil {
+		return 0, fmt.Errorf("store: RecoverStaleRuns: %w", err)
+	}
+	return tag.RowsAffected(), nil
 }

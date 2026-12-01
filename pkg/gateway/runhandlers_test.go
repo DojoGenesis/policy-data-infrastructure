@@ -1,6 +1,8 @@
 package gateway
 
 import (
+	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -182,22 +184,53 @@ func TestCreateRunAuthToken(t *testing.T) {
 func TestGetAnalysisRunStatus(t *testing.T) {
 	m := &mockStore{
 		getAnalysisRunFn: func(id string) (*store.AnalysisRun, error) {
-			if id != "run-42" {
+			if id != "42421111-2222-4333-8444-555555555555" {
 				t.Errorf("id = %q", id)
 			}
-			return &store.AnalysisRun{ID: "run-42", RunType: "spearman", Status: "done", AnalysisID: "an-7"}, nil
+			return &store.AnalysisRun{ID: "42421111-2222-4333-8444-555555555555", RunType: "spearman", Status: "done", AnalysisID: "an-7"}, nil
 		},
 	}
 	r := newRunTestRouter(m, DefaultRunBudgetConfig(), "")
-	req := httptest.NewRequest(http.MethodGet, "/v1/analyses/runs/run-42", nil)
+	req := httptest.NewRequest(http.MethodGet, "/v1/analyses/runs/42421111-2222-4333-8444-555555555555", nil)
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d; body: %s", w.Code, w.Body.String())
 	}
-	for _, want := range []string{"run-42", "spearman", `"status":"done"`, "an-7"} {
+	for _, want := range []string{"42421111-2222-4333-8444-555555555555", "spearman", `"status":"done"`, "an-7"} {
 		if !strings.Contains(w.Body.String(), want) {
 			t.Errorf("body missing %q: %s", want, w.Body.String())
 		}
 	}
 }
+
+// A failed run's stored and returned error never carries database or panic
+// text (contract 5); the executor's own plain messages are kept.
+func TestPublicRunError(t *testing.T) {
+	dbErr := &pgconnLikeError{"ERROR: duplicate key value violates unique constraint \"analysis_scores_pkey\" (SQLSTATE 23505)"}
+	cases := []struct {
+		err  error
+		want string
+	}{
+		{nil, ""},
+		{wrapf("persist scores: %w", dbErr), msgRunFailed},
+		{wrapf("query tracts: %w", dbErr), msgRunFailed},
+		{wrapf("%w: %v", errRunPanicked, "runtime error: index out of range [3] with length 3"), msgRunFailed},
+		{plainf("no tracts in scope county:55999"), "no tracts in scope county:55999"},
+	}
+	for _, tc := range cases {
+		if got := publicRunError(tc.err); got != tc.want {
+			t.Errorf("publicRunError(%v) = %q, want %q", tc.err, got, tc.want)
+		}
+		if strings.Contains(publicRunError(tc.err), "SQLSTATE") {
+			t.Errorf("database text leaked: %q", publicRunError(tc.err))
+		}
+	}
+}
+
+type pgconnLikeError struct{ msg string }
+
+func (e *pgconnLikeError) Error() string { return e.msg }
+
+func wrapf(format string, a ...any) error { return fmt.Errorf(format, a...) }
+func plainf(msg string) error             { return errors.New(msg) }

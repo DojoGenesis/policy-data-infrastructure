@@ -33,8 +33,8 @@ type NarrativeRequest struct {
 	GEOID      string `json:"geoid" binding:"required"`
 	AnalysisID string `json:"analysis_id" binding:"required"`
 	Vintage    string `json:"vintage"`
-	Template   string `json:"template"`   // template name (default: "five_mornings")
-	Count      int    `json:"count"`      // number of profiles (default: 5)
+	Template   string `json:"template"` // template name (default: "five_mornings")
+	Count      int    `json:"count"`    // number of profiles (default: 5)
 }
 
 // DeliverableRequest is the body for POST /generate/deliverable.
@@ -61,10 +61,13 @@ type PipelineRunRequest struct {
 
 // ── Response types ──────────────────────────────────────────────────────────
 
-// ErrorResponse is returned on any HTTP error.
+// ErrorResponse is returned on any HTTP error (contract section 5):
+// {"error": "<plain message>", "code": "<short_code>"}. It deliberately has no
+// free-text detail field: internal error text (SQL, driver, file paths) is
+// logged on the server and never sent to a caller.
 type ErrorResponse struct {
-	Error  string `json:"error"`
-	Detail string `json:"detail,omitempty"`
+	Error string `json:"error"`
+	Code  string `json:"code"`
 }
 
 // GeographyResponse wraps a geography with optional embedded indicator data.
@@ -75,10 +78,10 @@ type GeographyResponse struct {
 	Name        string              `json:"name"`
 	StateFIPS   string              `json:"state_fips,omitempty"`
 	CountyFIPS  string              `json:"county_fips,omitempty"`
-	Population  int                 `json:"population"`
+	Population  int                 `json:"population,omitempty"` // omitted when unknown (contract 5)
 	LandAreaM2  float64             `json:"land_area_m2"`
-	Lat         float64             `json:"lat"`
-	Lon         float64             `json:"lon"`
+	Lat         float64             `json:"lat,omitempty"` // omitted when unknown, never 0
+	Lon         float64             `json:"lon,omitempty"`
 	Indicators  []IndicatorResponse `json:"indicators,omitempty"`
 	Scores      []ScoreResponse     `json:"scores,omitempty"`
 }
@@ -106,12 +109,18 @@ type VariableResponse struct {
 	Direction   string `json:"direction,omitempty"`
 	SourceID    string `json:"source_id"`
 	SourceName  string `json:"source_name,omitempty"`
+	// LevelsWithData lists the geography levels ("county", "tract") that hold
+	// at least one non-null latest value for this variable. Always an array;
+	// empty when the variable is catalogued but has no data (contract 5).
+	LevelsWithData []string `json:"levels_with_data"`
 }
 
-// VariableListResponse is the response body for GET /variables.
+// VariableListResponse is the response body for GET /variables. The list is
+// not paged, so Total and Count are both the number of variables.
 type VariableListResponse struct {
 	Variables []VariableResponse `json:"variables"`
 	Total     int                `json:"total"`
+	Count     int                `json:"count"`
 }
 
 // ScoreResponse is a single analysis score in a response.
@@ -119,7 +128,7 @@ type ScoreResponse struct {
 	AnalysisID string                 `json:"analysis_id"`
 	GEOID      string                 `json:"geoid"`
 	Score      float64                `json:"score"`
-	Rank       *int   `json:"rank"`
+	Rank       *int                   `json:"rank"`
 	Percentile float64                `json:"percentile"`
 	Tier       string                 `json:"tier,omitempty"`
 	Details    map[string]interface{} `json:"details,omitempty"`
@@ -142,9 +151,9 @@ type GeographyListResponse struct {
 
 // CompareResponse holds a side-by-side comparison of two geographies.
 type CompareResponse struct {
-	Geography1  GeographyResponse            `json:"geography1"`
-	Geography2  GeographyResponse            `json:"geography2"`
-	Differences []IndicatorDiffResponse      `json:"differences,omitempty"`
+	Geography1  GeographyResponse       `json:"geography1"`
+	Geography2  GeographyResponse       `json:"geography2"`
+	Differences []IndicatorDiffResponse `json:"differences,omitempty"`
 }
 
 // IndicatorDiffResponse compares one indicator across two geographies.
@@ -164,13 +173,20 @@ type NarrativeResponse struct {
 	Vintage string `json:"vintage"`
 }
 
-// SourceResponse describes a registered data source.
+// SourceResponse describes one data source registered in the database.
 type SourceResponse struct {
 	ID          string   `json:"id"`
 	Name        string   `json:"name"`
 	Type        string   `json:"type"`
-	Levels      []string `json:"levels"`
+	Levels      []string `json:"levels"` // levels that hold data for this source
 	Description string   `json:"description,omitempty"`
+	// Status is "loaded" (at least one variable has data), "not_loaded"
+	// (catalogued, no rows) or "retired" (the publisher took it down).
+	Status string `json:"status"`
+	// Variables is the number of catalogued variables from this source.
+	Variables int `json:"variables"`
+	// Note is a plain sentence explaining the status.
+	Note string `json:"note"`
 }
 
 // PipelineRunResponse is returned immediately when a pipeline run is accepted.
@@ -194,7 +210,8 @@ type AnalysisSummaryResponse struct {
 // AnalysisListResponse wraps a list of analysis run summaries.
 type AnalysisListResponse struct {
 	Analyses []AnalysisSummaryResponse `json:"analyses"`
-	Total    int                        `json:"total"`
+	Total    int                       `json:"total"`
+	Count    int                       `json:"count"`
 }
 
 // PipelineEvent is one event emitted on the SSE stream.
@@ -232,19 +249,19 @@ type PolicyResponse struct {
 
 // CompositeRequest is the body for POST /composite.
 type CompositeRequest struct {
-	GEOIDs      []string          `json:"geoids" binding:"required"`
-	VariableIDs []string          `json:"variable_ids" binding:"required"`
-	Weights     map[string]float64 `json:"weights"`
-	Method      string            `json:"method"` // "geometric_mean" (default) or "weighted_zscore"
-	Perturbation float64           `json:"perturbation"` // sensitivity perturbation (default 0.20)
+	GEOIDs       []string           `json:"geoids" binding:"required"`
+	VariableIDs  []string           `json:"variable_ids" binding:"required"`
+	Weights      map[string]float64 `json:"weights"`
+	Method       string             `json:"method"`       // "geometric_mean" (default) or "weighted_zscore"
+	Perturbation float64            `json:"perturbation"` // sensitivity perturbation (default 0.20)
 }
 
 // CompositeResponse is the response body for POST /composite.
 type CompositeResponse struct {
-	Scores      []CompositeScoreEntry  `json:"scores"`
-	Sensitivity *SensitivityInfo       `json:"sensitivity,omitempty"`
-	Method      string                 `json:"method"`
-	VariableIDs []string               `json:"variable_ids"`
+	Scores      []CompositeScoreEntry `json:"scores"`
+	Sensitivity *SensitivityInfo      `json:"sensitivity,omitempty"`
+	Method      string                `json:"method"`
+	VariableIDs []string              `json:"variable_ids"`
 }
 
 // CompositeScoreEntry is a single per-geoid score in a composite response.
@@ -257,23 +274,24 @@ type CompositeScoreEntry struct {
 
 // SensitivityInfo holds sensitivity-analysis metadata.
 type SensitivityInfo struct {
-	Perturbation float64                `json:"perturbation"`
-	Stability    map[string]float64     `json:"stability"`
+	Perturbation float64                  `json:"perturbation"`
+	Stability    map[string]float64       `json:"stability"`
 	Scenarios    []PerturbedScenarioEntry `json:"scenarios,omitempty"`
 }
 
 // PerturbedScenarioEntry is one perturbation direction.
 type PerturbedScenarioEntry struct {
-	PerturbedVar string                 `json:"perturbed_variable"`
-	Direction    string                 `json:"direction"`
-	Perturbation float64                `json:"perturbation"`
-	Scores       []CompositeScoreEntry  `json:"scores"`
+	PerturbedVar string                `json:"perturbed_variable"`
+	Direction    string                `json:"direction"`
+	Perturbation float64               `json:"perturbation"`
+	Scores       []CompositeScoreEntry `json:"scores"`
 }
 
 // PolicyListResponse is the response body for GET /policies.
 type PolicyListResponse struct {
 	Policies []PolicyResponse `json:"policies"`
-	Total    int              `json:"total"`
+	Total    int              `json:"total"` // rows matching the filters in all
+	Count    int              `json:"count"` // rows in this response
 }
 
 // EvidenceCardResponse is a single evidence card in the API response.
@@ -297,7 +315,8 @@ type EvidenceCardResponse struct {
 // EvidenceCardListResponse is the response body for GET /evidence-cards.
 type EvidenceCardListResponse struct {
 	Cards  []EvidenceCardResponse `json:"cards"`
-	Total  int                    `json:"total"`
+	Total  int                    `json:"total"` // rows matching the filters in all
+	Count  int                    `json:"count"` // rows in this response
 	Limit  int                    `json:"limit"`
 	Offset int                    `json:"offset"`
 }
@@ -308,11 +327,24 @@ type LISAClusterEntryResponse struct {
 	Count   int    `json:"count"`
 }
 
-// LISACountyProfileResponse is the response body for GET /geographies/:geoid/lisa-profile.
+// LISACountyProfileResponse is the response body for GET
+// /geographies/:geoid/lisa-profile. It describes ONE analysis (contract 5).
 type LISACountyProfileResponse struct {
-	GEOID       string                     `json:"geoid"`
-	Clusters    []LISAClusterEntryResponse `json:"clusters"`
-	TotalTracts int                        `json:"total_tracts"`
+	GEOID             string                     `json:"geoid"`
+	AnalysisID        string                     `json:"analysis_id"`
+	AnalysisName      string                     `json:"analysis_name"`
+	VariableID        string                     `json:"variable_id"`
+	VariableName      string                     `json:"variable_name"`
+	TotalTracts       int                        `json:"total_tracts"`
+	Clusters          []LISAClusterEntryResponse `json:"clusters"`
+	AnalysesAvailable []LISAAnalysisRefResponse  `json:"analyses_available"`
+}
+
+// LISAAnalysisRefResponse names one LISA analysis with tracts in the county.
+type LISAAnalysisRefResponse struct {
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	VariableID string `json:"variable_id"`
 }
 
 // ── Personalized Video Captions ──────────────────────────────────────────────
@@ -321,20 +353,20 @@ type LISACountyProfileResponse struct {
 // explainer video. When a county GEOID is provided, county-specific stats are
 // injected; otherwise generic placeholder captions are returned.
 type VideoCaptionResponse struct {
-	VideoName    string              `json:"video_name"`
-	GEOID        string              `json:"geoid,omitempty"`
-	CountyName   string              `json:"county_name,omitempty"`
-	OverlayStats []VideoOverlayStat  `json:"overlay_stats"`
-	Captions     []VideoCaption      `json:"captions"`
-	Fallback     bool                `json:"fallback"` // true when no geoid — generic captions
+	VideoName    string             `json:"video_name"`
+	GEOID        string             `json:"geoid,omitempty"`
+	CountyName   string             `json:"county_name,omitempty"`
+	OverlayStats []VideoOverlayStat `json:"overlay_stats"`
+	Captions     []VideoCaption     `json:"captions"`
+	Fallback     bool               `json:"fallback"` // true when no geoid — generic captions
 }
 
 // VideoOverlayStat is a single county-specific stat shown in the video overlay bar.
 type VideoOverlayStat struct {
-	Label      string  `json:"label"`
-	Value      string  `json:"value"`
-	Comparison string  `json:"comparison,omitempty"` // e.g. "WI average: 11.2%"
-	Accent     bool    `json:"accent"`                // true to highlight as accent color
+	Label      string `json:"label"`
+	Value      string `json:"value"`
+	Comparison string `json:"comparison,omitempty"` // e.g. "WI average: 11.2%"
+	Accent     bool   `json:"accent"`               // true to highlight as accent color
 }
 
 // VideoCaption is a timed text caption rendered over the video at a specific interval.
@@ -344,4 +376,3 @@ type VideoCaption struct {
 	EndSec     float64 `json:"end_sec"`
 	AccentText string  `json:"accent_text,omitempty"` // substring to render in accent color
 }
-

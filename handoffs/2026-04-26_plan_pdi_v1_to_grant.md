@@ -1,9 +1,9 @@
-# Plan: Policy Data Infrastructure — From v1 Ground Truth to MCF LOI
+# Plan: Policy Data Infrastructure — From v1 Ground Truth to the Foundation LOI
 
 **Created:** 2026-04-26
 **Source Files:** `STATUS.md`, `TODO.md`, `CLAUDE.md`, `CHANGELOG.md`, `adr/004-v1-launch-plan.md`, `adr/005-gateway-powered-chat.md`, `handoffs/2026-04-14_pdi_data_pipeline_continuation.md`, `git log -10`
 **Mode:** Context Ingestion (no files uploaded — ingested the live repo state because the request was a topic directive, not file-bound)
-**Repo:** `/Users/alfonsomorales/ZenflowProjects/policy-data-infra` (HEAD: `d858215`)
+**Repo:** the repository root (HEAD: `d858215`)
 
 ---
 
@@ -15,7 +15,7 @@
 - **Reality drift:** HEAD is now `d858215`; frontend has been rebuilt (`9f7735d`), Alpine init fixed (`e0e05d8`), CSS+JS aligned (`1a2f202`), design system saved (`9dc35da`), chat live (`9ffcf7e` → `ea26794`)
 
 ### `TODO.md` (Apr 15)
-- **P1 grant-critical:** finish `policydatainfrastructure.com` real app, MCF LOI (Jun 3), Arnold (~May)
+- **P1 grant-critical:** finish `policydatainfrastructure.com` real app, the foundation LOI (Jun 3), a second application (decision ~May)
 - **P2:** transitive dep audit, pipeline 30.4% coverage, gateway 41.2% coverage
 - **P3:** WI DPI Go integration, national scale, GTFS/EPA-TRI mock-HTTP tests
 
@@ -44,9 +44,9 @@
 
 ## Constraints (extracted from files)
 
-1. **Grant timeline:** MCF LOI due 2026-06-03 (38 days from 2026-04-26). Arnold decision ~May 2026, no action. (`STATUS.md:78-81`, `TODO.md:9-11`, `adr/004:13-14`)
+1. **Grant timeline:** The foundation LOI was due 2026-06-03 (38 days from 2026-04-26). A second application had a decision ~May 2026, no action. (`STATUS.md:78-81`, `TODO.md:9-11`, `adr/004:13-14`)
 2. **Solo-operator stack:** Alpine.js + Tailwind CDN, Go binary embed, no build step, no new infrastructure. (`adr/004:46-49`, `adr/004:101-103`)
-3. **VPS-only deploy target:** `5.161.84.125` (Hetzner), `pdi.service` systemd, Caddy + Cloudflare. PostGIS local on VPS. (`STATUS.md:14`, `CLAUDE.md:339-342`)
+3. **VPS-only deploy target:** the production host, `pdi.service` systemd, Caddy + Cloudflare. PostGIS local on VPS. (`STATUS.md:14`, `CLAUDE.md:339-342`)
 4. **Frontend served from Go binary** via `//go:embed frontend/*` (`adr/004:39-40`, Wave 2A)
 5. **Test gate before commit:** `go build ./...` + `go test ./... -short` MUST pass. 380+ test floor. (`CLAUDE.md:226-228`, `CLAUDE.md:313-315`)
 6. **Materialized view discipline:** `REFRESH MATERIALIZED VIEW CONCURRENTLY indicators_latest` after any indicator load — silent stale data without it. (`CLAUDE.md:128-132`, `adr/004:108-115`)
@@ -198,7 +198,7 @@
 
 ---
 
-### Phase 4 — Pre-grant submission polish (~3h, week of MCF LOI)
+### Phase 4 — Pre-grant submission polish (~3h, week of the LOI)
 
 **Why:** Final pre-Jun-3 buffer. Wave 4 national + map deferred to post-grant per `adr/004:84-85`.
 
@@ -221,7 +221,7 @@
 
 ---
 
-### Deferred (post-grant, post-MCF-LOI)
+### Deferred (post-grant, post-LOI)
 
 - **Wave 4 national pipeline** (`TODO.md:23`, `adr/004:74-81`) — 50-state run + rate-limit budget plan
 - **Map visualization** (`adr/004:80`, ADR-004 Finding 7) — Leaflet choropleth; needs TIGER shapefile load (boundaries are NULL today)
@@ -237,7 +237,7 @@
 |------|------------|--------|------------|
 | Phase 0 reveals more drift than 2h budget allows | Med | Med | Time-box; if >3h, cut Phase 4 instead of Phase 0 — reconciled state matters more than polish |
 | Gateway lacks HTTP-tool registration → ADR-005 needs MCP server scaffold | Med | High | Phase 2 step 2 includes MCP fallback; dispatch parallel scout while Phase 1 runs |
-| MCF LOI Justice review (open in MEMORY.md) eats Phase 3 time | Med | High | Phase 3 candidates + narrative are grant-narrative leverage — protect this phase ahead of polish |
+| The LOI draft review (open in the operator's memory) eats Phase 3 time | Med | High | Phase 3 candidates + narrative are grant-narrative leverage — protect this phase ahead of polish |
 | `indicators_latest` materialized view goes stale silently mid-grant-review | High | High | Phase 1 step 5 makes refresh automatic; verify on VPS within 24h of landing |
 | Chat hallucinates statistics during reviewer demo | Med | High | Phase 2 success criterion 1 is mandatory; do not demo until tool-grounded |
 | Coverage drop trips CI on parallel agent merge | Med | Low | Each agent runs `go test ./... -short` before reporting done; main thread re-verifies post-integration |

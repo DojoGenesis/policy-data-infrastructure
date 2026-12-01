@@ -1,0 +1,12 @@
+[Unit]
+Description=Daily PDI database backup
+
+[Timer]
+OnCalendar=*-*-* 03:15:00
+RandomizedDelaySec=15min
+# If the machine was off at 03:15, run once at the next boot.
+Persistent=true
+Unit=pdi-backup.service
+
+[Install]
+WantedBy=timers.target

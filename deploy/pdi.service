@@ -2,21 +2,57 @@
 Description=Policy Data Infrastructure API
 After=postgresql.service network-online.target
 Wants=network-online.target
+# A crash loop must stop, not restart forever. With RestartSec=10 below, five
+# failed starts inside 300 seconds trips this limit and the unit stays failed
+# until someone looks (systemctl reset-failed pdi, then start it).
+StartLimitIntervalSec=300
+StartLimitBurst=5
 
 [Service]
 Type=simple
-User=dojo
-Group=dojo
-ExecStart=/usr/local/bin/pdi serve --port 8340
+User=pdi
+Group=pdi
+ExecStart=/usr/local/bin/pdi serve --host 127.0.0.1 --port 8340
+# Holds PDI_DATABASE_URL and API keys. Not in this repository. Mode 0640, owned
+# by root. systemd reads it as root before it drops to User=, so the service
+# user needs no read access to it. The binary file is owned by dojo:dojo and
+# only needs to be executable by pdi.
 EnvironmentFile=/etc/pdi/env
 Restart=on-failure
-RestartSec=5
+RestartSec=10
+# The server drains in-flight requests for up to 45 seconds on SIGTERM.
+TimeoutStopSec=60
 LimitNOFILE=65535
 
-# Security hardening
+# Resource limits. Tune MemoryMax against `systemctl status pdi` (Memory:) and
+# `systemd-cgtop` after a week of real traffic; raise it before it ever kills
+# a healthy process.
+MemoryMax=1536M
+TasksMax=512
+
+# Hardening. The service needs: outbound HTTPS, a Postgres connection (TCP or
+# the local socket), and a listening port above 1024. It writes only to /var/log.
 NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
 ProtectSystem=strict
 ReadWritePaths=/var/log
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+SystemCallArchitectures=native
+UMask=0077
 
 [Install]
 WantedBy=multi-user.target

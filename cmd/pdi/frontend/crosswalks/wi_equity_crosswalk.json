@@ -129,14 +129,14 @@
       "indicators": ["total_population", "pct_poc"],
       "methods": ["descriptive", "correlation"],
       "priority": "P2",
-      "notes": "EPA EJScreen would extend with pollution burden and proximity scores"
+      "notes": "Pollution burden and proximity data would extend this once a current source is loaded"
     },
     "environmental_justice": {
       "label": "Environmental Justice",
       "indicators": ["pct_poc", "poverty_rate", "total_population"],
       "methods": ["descriptive", "correlation"],
       "priority": "P2",
-      "notes": "EPA EJScreen and energy consumption data would extend"
+      "notes": "Energy consumption and pollution burden data would extend this once current sources are loaded"
     },
     "environmental_governance": {
       "label": "Environmental Governance",

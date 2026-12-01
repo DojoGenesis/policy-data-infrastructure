@@ -8,7 +8,7 @@
 #
 # Usage:
 #   ./deploy/seed.sh              # run locally (DB must be reachable)
-#   ./deploy/seed.sh --vps        # SCP files to dojo-gateway, run there
+#   VPS_HOST=<ssh host alias> ./deploy/seed.sh --vps   # SCP files to that host, run there
 #
 # The --vps path:
 #   - SCPs analysis scripts + ingest/lib to /tmp/pdi-seed/ on the VPS
@@ -21,11 +21,19 @@
 #   - Python 3.11+ with: numpy, scikit-learn, factor-analyzer, psycopg,
 #     geopandas, esda, libpysal
 #   - PDI_DATABASE_URL set in the SSH environment
-#   - SSH access to dojo-gateway
+#   - SSH access to the host named in VPS_HOST (required for --vps; there is
+#     no default host)
+#
+# LISA labels: spatial_lisa.py now maps esda's quadrant codes correctly
+# (1 HH, 2 LH, 3 LL, 4 HL). New runs write correct labels; rows stored by the
+# older mapping are recomputed from their stored quadrant code by a database
+# migration, not by this script.
 
 set -euo pipefail
 
-VPS_HOST="${VPS_HOST:-dojo-gateway}"
+# Required for --vps. No default: a default host name here would be an
+# address in a public repository.
+VPS_HOST="${VPS_HOST:-}"
 REMOTE_DIR="/tmp/pdi-seed"
 STATE_FIPS="55"
 LISA_VARIABLES="poverty_rate,median_hh_income,pct_cost_burdened,uninsured_rate,pct_poc"
@@ -112,6 +120,10 @@ setup_vps_workspace() {
 # ===========================================================================
 
 if [[ "${1:-}" == "--vps" ]]; then
+    if [[ -z "$VPS_HOST" ]]; then
+        echo "ERROR: set VPS_HOST to the SSH host alias before using --vps" >&2
+        exit 2
+    fi
     # -----------------------------------------------------------------------
     # VPS path: SCP → SSH → run → cleanup
     # -----------------------------------------------------------------------

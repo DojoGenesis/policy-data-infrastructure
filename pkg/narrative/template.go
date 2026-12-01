@@ -52,13 +52,13 @@ func formatPct(v *float64) string {
 }
 
 // formatOrdinal renders a *float64 percentile as an ordinal string, e.g. "87th".
-// Returns "—" if the pointer is nil.
+// A percentile cannot leave [0, 100], so values outside are clamped; nil,
+// NaN and ±Inf render as "—".
 func formatOrdinal(v *float64) string {
 	if v == nil {
 		return "—"
 	}
-	n := int(math.Round(*v))
-	return ordinal(n)
+	return formatOrdinalFloat(*v)
 }
 
 // formatRate renders a *float64 as a rate "per 100", e.g. "1.2 per 100".
@@ -113,23 +113,56 @@ func tierColor(tier string) template.CSS {
 	}
 }
 
-// tierLabel maps a tier to a human-readable label.
+// PercentileBand is one band of the five-band percentile scale a ranked
+// analysis (composite_index) is shown on. compositeBands is the single
+// table behind both the band names on each chapter (tierLabel) and the
+// scale the brief's introduction states (Document.Bands), so the two cannot
+// disagree. The cutoffs match stats.AssignTiers' composite tiers
+// (very_high >= 0.80, high >= 0.60, moderate >= 0.40, low >= 0.20).
+//
+// The names are neutral on purpose: nothing stored says whether a higher
+// composite score means more need or less, so a band says where a place
+// ranks, not whether that is good or bad.
+type PercentileBand struct {
+	Tier  string  // stored tier name, e.g. "very_high"
+	Min   float64 // lower bound, inclusive, 0-100
+	Label string  // e.g. "Top 20%"
+	Range string  // e.g. "80th to 100th percentile"
+}
+
+var compositeBands = []PercentileBand{
+	{Tier: "very_high", Min: 80, Label: "Top 20%", Range: "80th to 100th percentile"},
+	{Tier: "high", Min: 60, Label: "60th to 80th percentile", Range: "60th up to the 80th percentile"},
+	{Tier: "moderate", Min: 40, Label: "40th to 60th percentile", Range: "40th up to the 60th percentile"},
+	{Tier: "low", Min: 20, Label: "20th to 40th percentile", Range: "20th up to the 40th percentile"},
+	{Tier: "minimal", Min: 0, Label: "Bottom 20%", Range: "below the 20th percentile"},
+}
+
+// bandTier returns the composite tier name for a 0-100 percentile.
+func bandTier(pct float64) string {
+	for _, b := range compositeBands {
+		if pct >= b.Min {
+			return b.Tier
+		}
+	}
+	return compositeBands[len(compositeBands)-1].Tier
+}
+
+// tierLabel maps a tier to a human-readable label. Composite tiers use the
+// neutral percentile bands above. "critical" and "on_track" belong to a
+// different (non-composite) tiering and keep their own names.
 func tierLabel(tier string) string {
-	switch strings.ToLower(tier) {
-	case "very_high":
-		return "Very High Risk"
+	t := strings.ToLower(tier)
+	for _, b := range compositeBands {
+		if b.Tier == t {
+			return b.Label
+		}
+	}
+	switch t {
 	case "critical":
 		return "Critical"
-	case "high":
-		return "High Risk"
-	case "moderate":
-		return "Moderate Risk"
-	case "low":
-		return "Low Risk"
 	case "on_track":
 		return "On Track"
-	case "minimal":
-		return "Minimal Risk"
 	default:
 		return tier
 	}
@@ -163,14 +196,19 @@ func commaSep(n int) string {
 	return string(result)
 }
 
-// ordinal converts an integer to its English ordinal representation.
+// ordinal converts an integer to its English ordinal representation:
+// 1st 2nd 3rd 4th ... 11th 12th 13th ... 21st 22nd 23rd ... 101st 111th.
 func ordinal(n int) string {
+	m := n
+	if m < 0 {
+		m = -m
+	}
 	suffix := "th"
-	switch n % 100 {
+	switch m % 100 {
 	case 11, 12, 13:
 		// 11th, 12th, 13th
 	default:
-		switch n % 10 {
+		switch m % 10 {
 		case 1:
 			suffix = "st"
 		case 2:
@@ -232,7 +270,11 @@ func derefFloat(v *float64) float64 {
 	return *v
 }
 
-// formatOrdinalFloat formats a float64 percentile as an ordinal string.
+// formatOrdinalFloat formats a float64 percentile as an ordinal string,
+// clamped to [0, 100]; NaN and ±Inf render as "—".
 func formatOrdinalFloat(v float64) string {
-	return ordinal(int(math.Round(v)))
+	if math.IsNaN(v) || math.IsInf(v, 0) {
+		return "—"
+	}
+	return ordinal(int(math.Round(clampPct(v))))
 }

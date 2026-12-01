@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
-	"net"
 	"net/http"
 	"os"
 	"strconv"
@@ -476,26 +475,18 @@ func (b *ChatBudget) denialLocked(now time.Time, scope denialScope, estimateUSD 
 		RetryAfter: wait,
 	}
 
+	// One plain sentence, no internal figures beyond the published cap and
+	// the reset time (contract 5: {error, code}).
 	switch scope {
 	case denialScopeClient:
 		d.Response = ErrorResponse{
-			Error: "this client has used its share of today's chat budget",
-			Detail: fmt.Sprintf(
-				"Public chat is capped at $%.2f of model spend per day, and any single client may use at most $%.4f of it (about %d exchanges). "+
-					"This request was estimated at $%.4f. %s No request was sent upstream.",
-				b.cfg.DailyBudgetUSD, b.cfg.PerClientDailyUSD(), b.cfg.ExchangesPerClientPerDay(), estimateUSD, when),
+			Error: fmt.Sprintf("You have used this client's share of today's chat budget. %s No request was sent upstream.", when),
+			Code:  CodeBudgetExhausted,
 		}
 	default:
-		remaining := b.cfg.DailyBudgetUSD - b.spent - b.reserved
-		if remaining < 0 {
-			remaining = 0
-		}
 		d.Response = ErrorResponse{
-			Error: "today's chat budget is exhausted",
-			Detail: fmt.Sprintf(
-				"Public chat is capped at $%.2f of model spend per day (about %d exchanges at current prices). "+
-					"$%.4f remains and this request was estimated at $%.4f. %s No request was sent upstream.",
-				b.cfg.DailyBudgetUSD, b.cfg.ExchangesPerDay(), remaining, estimateUSD, when),
+			Error: fmt.Sprintf("Today's chat budget of $%.2f is used up. %s No request was sent upstream.", b.cfg.DailyBudgetUSD, when),
+			Code:  CodeBudgetExhausted,
 		}
 	}
 	return d
@@ -534,67 +525,7 @@ func humanDuration(d time.Duration) string {
 	return fmt.Sprintf("%dh%02dm", h, m)
 }
 
-// ── Client identity ─────────────────────────────────────────────────────────
-
-// ClientKey resolves the per-client bucket for a request, returning the key
-// and the source it came from.
-//
-// Precedence, and the reasoning behind it:
-//
-//  1. CF-Connecting-IP. PDI sits behind Cloudflare → Caddy → localhost:8340.
-//     Cloudflare OVERWRITES this header (it is single-valued and cannot be
-//     appended to), so for any request that actually traversed Cloudflare it
-//     is the real visitor. X-Forwarded-For is not equivalent: Cloudflare
-//     APPENDS to it, so a caller who sends "X-Forwarded-For: 1.2.3.4" gets
-//     their value preserved as the leftmost entry.
-//  2. gin's c.ClientIP(), which serve.go constrains by trusting only loopback
-//     as a proxy — so it resolves to the real peer rather than to a
-//     caller-supplied header. (gin's DEFAULT is to trust 0.0.0.0/0 and ::/0,
-//     which makes ClientIP the leftmost X-Forwarded-For entry: fully
-//     attacker-controlled. serve.go narrows that deliberately.)
-//  3. The raw peer address.
-//  4. UnknownClientKey.
-//
-// Honest limitation: anyone who finds the origin IP and bypasses Cloudflare
-// can forge CF-Connecting-IP and mint a fresh bucket per request. The
-// per-client cap is therefore a speed bump against ordinary over-use, not a
-// security boundary. The GLOBAL daily cap is the actual guarantee, and it
-// holds regardless of how many identities one actor invents. Preferring
-// CF-Connecting-IP anyway is the right trade: the alternative fallback
-// collapses every visitor behind Cloudflare into a handful of edge-IP buckets,
-// which would rate-limit the whole public as one actor.
-//
-// Values are parsed and re-serialised through net.IP so that alternate
-// spellings of the same address (::ffff:1.2.3.4, 001.002.003.004, casing in
-// IPv6) cannot be used to mint extra buckets, and so a garbage header cannot
-// become an unbounded map key.
-func ClientKey(c *gin.Context) (key string, source string) {
-	if ip := parseIPKey(c.GetHeader("CF-Connecting-IP")); ip != "" {
-		return ip, "CF-Connecting-IP"
-	}
-	if ip := parseIPKey(c.ClientIP()); ip != "" {
-		return ip, "gin.ClientIP"
-	}
-	if ip := parseIPKey(c.RemoteIP()); ip != "" {
-		return ip, "RemoteIP"
-	}
-	return UnknownClientKey, "none"
-}
-
-func parseIPKey(v string) string {
-	v = strings.TrimSpace(v)
-	if v == "" || len(v) > 64 {
-		return ""
-	}
-	ip := net.ParseIP(v)
-	if ip == nil {
-		return ""
-	}
-	if v4 := ip.To4(); v4 != nil {
-		return v4.String()
-	}
-	return ip.String()
-}
+// Client identity lives in clientip.go (ClientKey).
 
 // ── Settlement ──────────────────────────────────────────────────────────────
 

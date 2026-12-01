@@ -2,11 +2,13 @@ package gateway
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"net/http"
 	"strings"
 	"sync/atomic"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
 
@@ -37,6 +39,36 @@ type ChatPlugin struct {
 	ttl        time.Duration
 	loadedAt   atomic.Int64 // unix seconds of the current snapshot
 	refreshing atomic.Bool
+
+	// nlBudget gates the natural-language lane (POST /chat). nil means the
+	// lane is off: it is mounted only when an operator switches it on AND
+	// gives it a budget (EnableNaturalLanguage), and a planner is configured.
+	// Before this, setting OPENROUTER_API_KEY alone would have opened a paid
+	// model to every visitor with no cap.
+	nlBudget *ChatBudget
+}
+
+// MaxPolicyChatQueryRunes caps a natural-language question.
+const MaxPolicyChatQueryRunes = 2000
+
+// MaxPolicyChatQueryPlaces bounds the distinct places one structured query
+// may name (Wisconsin has 72 counties; a longer list is not a question).
+const MaxPolicyChatQueryPlaces = 100
+
+// policyChatEstimatePromptBytes is the admission estimate for one planned
+// answer: the question plus the schema and instructions the planner and
+// composer are shown (about 24 KB together, rounded up).
+const policyChatEstimatePromptBytes = 32768
+
+// EnableNaturalLanguage switches the natural-language lane on behind budget.
+// RegisterRoutes still leaves it unmounted when no planner is configured.
+func (p *ChatPlugin) EnableNaturalLanguage(budget *ChatBudget) {
+	p.nlBudget = budget
+}
+
+// NaturalLanguageMounted reports whether RegisterRoutes mounts POST /chat.
+func (p *ChatPlugin) NaturalLanguageMounted() bool {
+	return p.nlBudget != nil && p.eng() != nil && p.eng().Planner != nil
 }
 
 // buildEngine wires the model lanes around a dataset. OpenRouter for
@@ -128,9 +160,11 @@ func (p *ChatPlugin) Health() error { return nil }
 
 // RegisterRoutes mounts the chat endpoints under the given group.
 func (p *ChatPlugin) RegisterRoutes(group *gin.RouterGroup) {
-	group.POST("/chat", p.handleChat)
+	if p.NaturalLanguageMounted() {
+		group.POST("/chat", p.handleChat)
+	}
 	group.POST("/chat/query", p.handleStructuredQuery)
-	group.GET("/chat/schema", p.handleSchema)
+	GetHead(group, "/chat/schema", p.handleSchema)
 }
 
 type chatRequest struct {
@@ -144,16 +178,37 @@ type chatRequest struct {
 // it as an error invites callers to retry or paper over it.
 func (p *ChatPlugin) handleChat(c *gin.Context) {
 	var req chatRequest
-	if err := c.ShouldBindJSON(&req); err != nil || strings.TrimSpace(req.Query) == "" {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error": "body must be JSON with a non-empty \"query\" field",
-		})
+	if !bindJSON(c, &req) {
+		return
+	}
+	if strings.TrimSpace(req.Query) == "" {
+		badRequest(c, "Send JSON with a non-empty \"query\" field.")
+		return
+	}
+	if utf8.RuneCountInString(req.Query) > MaxPolicyChatQueryRunes {
+		abortError(c, http.StatusRequestEntityTooLarge, CodeRequestTooLarge,
+			fmt.Sprintf("The question is too long (at most %d characters).", MaxPolicyChatQueryRunes), nil)
+		return
+	}
+	if p.nlBudget == nil {
+		abortError(c, http.StatusServiceUnavailable, CodeUnavailable, "Questions in plain language are not switched on here.", nil)
 		return
 	}
 
+	clientKey, _ := ClientKey(c)
+	estimate := p.nlBudget.Config().EstimateRequestUSD(policyChatEstimatePromptBytes + len(req.Query))
+	reservation, denial := p.nlBudget.Reserve(clientKey, estimate)
+	if denial != nil {
+		denial.Abort(c)
+		return
+	}
+	// The planner does not report token usage, so every admitted question
+	// is booked at its estimate.
+	defer reservation.Settle(estimate)
+
 	ans, err := p.eng().Answer(c.Request.Context(), req.Query)
 	if err != nil {
-		c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
+		abortError(c, http.StatusBadGateway, "upstream_error", "The question could not be answered right now.", err)
 		return
 	}
 	c.JSON(http.StatusOK, ans)
@@ -164,13 +219,19 @@ func (p *ChatPlugin) handleChat(c *gin.Context) {
 // same citations, fully deterministic, no key required.
 func (p *ChatPlugin) handleStructuredQuery(c *gin.Context) {
 	var in grounding.Intent
-	if err := c.ShouldBindJSON(&in); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "body must be a JSON Intent: " + err.Error()})
+	if !bindJSON(c, &in) {
+		return
+	}
+	// Repeated places add nothing; drop them, then bound what is left. A
+	// 225 KB body of 25,000 repeated places used to return 6.3 MB.
+	in.Places = dedupeStrings(in.Places)
+	if len(in.Places) > MaxPolicyChatQueryPlaces {
+		badRequest(c, fmt.Sprintf("A query can name at most %d different places.", MaxPolicyChatQueryPlaces))
 		return
 	}
 	ans, err := p.eng().AnswerIntent(c.Request.Context(), "", &in)
 	if err != nil {
-		c.JSON(http.StatusUnprocessableEntity, gin.H{"error": err.Error()})
+		abortError(c, http.StatusUnprocessableEntity, CodeInvalidRequest, "This query could not be run against the dataset.", err)
 		return
 	}
 	c.JSON(http.StatusOK, ans)

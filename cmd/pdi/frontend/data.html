@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>(function(d){var r=d.documentElement;r.classList.add('js');
+try{var t=localStorage.getItem('tp-theme');if(t==='light'||t==='dark'){r.setAttribute('data-theme',t);}}catch(e){}})(document);</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data and citation — Policy Data Infrastructure</title>
+<meta name="description" content="PDI data sources with their years and terms of use, the Census Bureau notice, how to cite PDI, and a log of corrections.">
+<meta name="pdi:title-es" content="Datos y cómo citar — Policy Data Infrastructure">
+<meta name="pdi:description-es" content="Fuentes de datos de PDI con sus años y términos de uso, el aviso de la Oficina del Censo, cómo citar PDI y un registro de correcciones.">
+<link rel="canonical" href="https://policydatainfrastructure.com/data">
+<link rel="alternate" hreflang="en" href="https://policydatainfrastructure.com/data">
+<link rel="alternate" hreflang="es" href="https://policydatainfrastructure.com/es/data">
+<link rel="alternate" hreflang="x-default" href="https://policydatainfrastructure.com/data">
+<meta property="og:url" content="https://policydatainfrastructure.com/data">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Policy Data Infrastructure">
+<meta property="og:title" content="Data and citation — Policy Data Infrastructure">
+<meta property="og:description" content="PDI data sources with their years and terms of use, the Census Bureau notice, how to cite PDI, and a log of corrections.">
+<meta property="og:image" content="https://policydatainfrastructure.com/static/og-card.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a14">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/static/pdi-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<link rel="stylesheet" href="/static/tokens.css">
+<link rel="stylesheet" href="/static/styles.css">
+<script src="/static/lang-toggle.js"></script>
+<style>
+.doc { padding-block: clamp(24px, 5vw, 56px); }
+.doc h1 { font-size: clamp(1.6rem, 4.6vw, 2.3rem); font-weight: 700; line-height: 1.15; margin: 0 0 0.35em; color: var(--text); }
+.doc .lede { color: var(--muted); font-size: 1.02rem; line-height: 1.6; margin: 0 0 1.6em; }
+.doc h2 { font-size: clamp(1.15rem, 3.2vw, 1.4rem); font-weight: 600; margin: 2em 0 0.5em; color: var(--text); }
+.doc p, .doc li { font-size: 0.95rem; line-height: 1.65; color: var(--text); }
+.doc p { margin: 0 0 1em; }
+.doc ul { padding-left: 1.3em; margin: 0.4em 0 1.1em; }
+.doc li { margin-bottom: 0.45em; }
+.doc a { text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.doc .note { border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--r-card); padding: 14px 18px; background: var(--plane-base, var(--surface)); margin: 1.2em 0; }
+.doc .note p:last-child { margin-bottom: 0; }
+.doc .stamp { font-size: 0.8rem; color: var(--quiet); margin-top: 2.4em; }
+.doc code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.88em; overflow-wrap: anywhere; }
+.doc .table-wrapper { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-card); margin: 0.8em 0 1.2em; }
+.doc table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.doc th { text-align: left; font-weight: 600; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.doc td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.5; }
+.doc tr:last-child td { border-bottom: none; }
+.doc td.nowrap { white-space: nowrap; }
+.doc #sources-table { min-width: 640px; }
+.doc .muted { color: var(--muted); }
+.doc .retired { color: var(--muted); }
+.doc .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 1.4em 0; }
+.doc .actions a { display: inline-block; padding: 10px 18px; border: 1px solid var(--accent); border-radius: var(--r-badge); font-weight: 600; text-decoration: none; min-height: 44px; line-height: 1.5; }
+.doc .actions a:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.doc .corrections { list-style: none; padding: 0; margin: 0.6em 0 0; }
+.doc .corrections li { padding: 0.8em 0; border-bottom: 1px solid var(--border); }
+.doc .corrections li:last-child { border-bottom: none; }
+.doc .cite { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85rem; line-height: 1.55; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--r-badge); background: var(--plane-base, var(--surface)); overflow-wrap: anywhere; margin: 0.6em 0 1em; }
+.doc .live-line { color: var(--muted); font-size: 0.9rem; }
+@media (max-width: 480px) { .doc th, .doc td { padding: 8px 9px; } }
+</style>
+</head>
+<body>
+
+<a class="skip-link" href="#main" data-en="Skip to content" data-es="Saltar al contenido">Skip to content</a>
+
+<header class="site-header">
+  <div class="site-header-inner">
+    <a href="/" class="site-logo"><span class="site-logo-accent">PDI</span> Policy Data Infrastructure</a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-en="Menu" data-es="Menú">Menu</button>
+    <nav class="site-nav" id="site-nav" aria-label="Main navigation" data-en-aria-label="Main navigation" data-es-aria-label="Navegación principal">
+      <a href="/" data-en="Explorer" data-es="Explorador">Explorer</a>
+      <a href="/evidence" data-en="Evidence" data-es="Evidencia">Evidence</a>
+      <a href="/candidates" data-en="Policies" data-es="Políticas">Policies</a>
+      <a href="/compare" data-en="Compare" data-es="Comparar">Compare</a>
+      <a href="/composite" data-en="Composites" data-es="Compuestos">Composites</a>
+      <a href="/map" data-en="Map" data-es="Mapa">Map</a>
+      <a href="/narrative" data-en="Briefs" data-es="Informes">Briefs</a>
+      <a href="/chat" data-en="Chat" data-es="Chat">Chat</a>
+      <a href="/about" data-en="About" data-es="Acerca de">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap-narrow doc">
+<h1 data-en="Data and how to cite" data-es="Datos y cómo citar">Data and how to cite</h1>
+<p class="lede" data-en="Where the numbers on this site come from, the years they cover, the terms for reusing them, how to cite PDI, and a dated log of corrections." data-es="De dónde salen las cifras de este sitio, qué años cubren, los términos para reutilizarlas, cómo citar PDI y un registro fechado de correcciones.">Where the numbers on this site come from, the years they cover, the terms for reusing them, how to cite PDI, and a dated log of corrections.</p>
+<h2 id="coverage" data-en="What the public site holds" data-es="Qué contiene el sitio público">What the public site holds</h2>
+<p data-en="The public site holds Wisconsin only. The code can load other states, but none are published here." data-es="El sitio público cubre solo Wisconsin. El código puede cargar otros estados, pero aquí no se publica ninguno.">The public site holds Wisconsin only. The code can load other states, but none are published here.</p>
+<p class="live-line" id="coverage-live" aria-live="polite"></p>
+<h2 id="sources" data-en="Sources that have data" data-es="Fuentes que tienen datos">Sources that have data</h2>
+<p class="live-line" id="sources-headline" aria-live="polite"></p>
+<div class="table-wrapper" tabindex="0" role="region" aria-label="Sources that have data" data-en-aria-label="Sources that have data" data-es-aria-label="Fuentes que tienen datos"><table id="sources-table">
+<thead><tr>
+<th scope="col" data-en="Source" data-es="Fuente">Source</th>
+<th scope="col" data-en="Years" data-es="Años">Years</th>
+<th scope="col" data-en="Levels" data-es="Niveles">Levels</th>
+<th scope="col" data-en="Variables" data-es="Variables">Variables</th>
+<th scope="col" data-en="Terms of use" data-es="Términos de uso">Terms of use</th>
+</tr></thead>
+<tbody id="sources-body"><tr><td colspan="5" class="muted" data-en="Loading sources…" data-es="Cargando fuentes…">Loading sources…</td></tr></tbody>
+</table></div>
+<p class="muted" style="font-size:0.85rem" id="retired-note"></p>
+<p data-en="Terms are as stated on each source&#x27;s own page when we checked it on November 30, 2026. Where the page states none, this table says so rather than guess. Check a source&#x27;s terms before you reuse its data." data-es="Los términos son los que indica la página de cada fuente cuando la revisamos el 30 de noviembre de 2026. Cuando la página no indica ninguno, la tabla lo dice en lugar de suponer. Revisa los términos de una fuente antes de reutilizar sus datos.">Terms are as stated on each source's own page when we checked it on November 30, 2026. Where the page states none, this table says so rather than guess. Check a source's terms before you reuse its data.</p>
+<h2 data-en="Census Bureau notice" data-es="Aviso de la Oficina del Censo">Census Bureau notice</h2>
+<div class="note"><p data-en="This product uses the Census Bureau Data API but is not endorsed or certified by the Census Bureau." data-es="Este producto usa la API de datos de la Oficina del Censo, pero la Oficina del Censo no lo respalda ni lo certifica.">This product uses the Census Bureau Data API but is not endorsed or certified by the Census Bureau.</p></div>
+<h2 id="cite" data-en="How to cite PDI" data-es="Cómo citar PDI">How to cite PDI</h2>
+<p data-en="Cite the original source for any figure you use, and name PDI as where you found it. A suggested form:" data-es="Cita la fuente original de cada cifra que uses y menciona a PDI como el lugar donde la encontraste. Una forma sugerida:">Cite the original source for any figure you use, and name PDI as where you found it. A suggested form:</p>
+<p class="cite" data-en="Policy Data Infrastructure (TresPies LLC). [Page title]. https://policydatainfrastructure.com/[page]. Accessed [date you viewed it]. Figures: [original source and years, as listed above]." data-es="Policy Data Infrastructure (TresPies LLC). [Título de la página]. https://policydatainfrastructure.com/[página]. Consultado el [fecha en que la viste]. Cifras: [fuente original y años, como se listan arriba].">Policy Data Infrastructure (TresPies LLC). [Page title]. https://policydatainfrastructure.com/[page]. Accessed [date you viewed it]. Figures: [original source and years, as listed above].</p>
+<h2 data-en="Code and licence" data-es="Código y licencia">Code and licence</h2>
+<p><span data-en="The PDI code is open source under the Apache License 2.0. The source is at " data-es="El código de PDI es de código abierto bajo la Licencia Apache 2.0. El código fuente está en ">The PDI code is open source under the Apache License 2.0. The source is at </span><a href="https://github.com/DojoGenesis/policy-data-infrastructure" rel="noopener" data-en="github.com/DojoGenesis/policy-data-infrastructure" data-es="github.com/DojoGenesis/policy-data-infrastructure">github.com/DojoGenesis/policy-data-infrastructure</a><span data-en=". The licence covers the code. The data keep the terms of the sources listed above." data-es=". La licencia cubre el código. Los datos conservan los términos de las fuentes listadas arriba.">. The licence covers the code. The data keep the terms of the sources listed above.</span></p>
+<h2 id="corrections" data-en="Corrections" data-es="Correcciones">Corrections</h2>
+<ul class="corrections">
+<li><strong data-en="November 30, 2026. County pages." data-es="30 de noviembre de 2026. Páginas de condado.">November 30, 2026. County pages.</strong> <span data-en="A headline described counties as &quot;most privileged&quot; or &quot;most deprived&quot;, with a &quot;percentile&quot; beside it. Neither came from a ranking, and both are gone. County pages now state each measure with its rank among Wisconsin&#x27;s 72 counties." data-es="Un titular describía a los condados como «más privilegiados» o «más desfavorecidos», con un «percentil» al lado. Ninguno de los dos salía de una clasificación, y ambos se eliminaron. Las páginas de condado ahora dan cada medida con su puesto entre los 72 condados de Wisconsin.">A headline described counties as "most privileged" or "most deprived", with a "percentile" beside it. Neither came from a ranking, and both are gone. County pages now state each measure with its rank among Wisconsin's 72 counties.</span></li>
+<li><strong data-en="November 30, 2026. County pages, cluster summary." data-es="30 de noviembre de 2026. Páginas de condado, resumen de agrupamientos.">November 30, 2026. County pages, cluster summary.</strong> <span data-en="The summary counted each census tract once per measure, so Dane County showed 738 tracts where it has 125. It now reports one measure at a time." data-es="El resumen contaba cada sección censal una vez por medida, así que el condado de Dane mostraba 738 secciones cuando tiene 125. Ahora informa una medida a la vez.">The summary counted each census tract once per measure, so Dane County showed 738 tracts where it has 125. It now reports one measure at a time.</span></li>
+<li><strong data-en="November 30, 2026. Map and county pages, cluster labels." data-es="30 de noviembre de 2026. Mapa y páginas de condado, etiquetas de agrupamientos.">November 30, 2026. Map and county pages, cluster labels.</strong> <span data-en="Three of the four cluster labels were swapped; for example, low-value tracts surrounded by low-value tracts were labelled &quot;High-Low&quot;. Labels now follow the standard coding." data-es="Tres de las cuatro etiquetas estaban intercambiadas; por ejemplo, las secciones de valor bajo rodeadas de secciones de valor bajo aparecían como «Alto-Bajo». Las etiquetas siguen ahora la codificación estándar.">Three of the four cluster labels were swapped; for example, low-value tracts surrounded by low-value tracts were labelled "High-Low". Labels now follow the standard coding.</span></li>
+<li><strong data-en="November 30, 2026. Evidence cards." data-es="30 de noviembre de 2026. Tarjetas de evidencia.">November 30, 2026. Evidence cards.</strong> <span data-en="Ten cards carried housing cost-burden figures from before the September correction (Milwaukee County 52.8 percent; the correct figure is 35.3 percent). Some cards named two counties and quoted one county&#x27;s number. Both are fixed." data-es="Diez tarjetas traían cifras de carga del costo de vivienda anteriores a la corrección de septiembre (condado de Milwaukee, 52.8 por ciento; la cifra correcta es 35.3 por ciento). Algunas tarjetas nombraban dos condados y citaban la cifra de uno solo. Ambas cosas están corregidas.">Ten cards carried housing cost-burden figures from before the September correction (Milwaukee County 52.8 percent; the correct figure is 35.3 percent). Some cards named two counties and quoted one county's number. Both are fixed.</span></li>
+<li><strong data-en="November 30, 2026. About." data-es="30 de noviembre de 2026. Acerca de.">November 30, 2026. About.</strong> <span data-en="The page said the platform covered every U.S. census tract. The public instance holds Wisconsin: 72 counties and 1,542 census tracts." data-es="La página decía que la plataforma cubría todas las secciones censales de Estados Unidos. La instancia pública cubre solo Wisconsin: 72 condados y 1,542 secciones censales.">The page said the platform covered every U.S. census tract. The public instance holds Wisconsin: 72 counties and 1,542 census tracts.</span></li>
+<li><strong data-en="November 30, 2026. Map." data-es="30 de noviembre de 2026. Mapa.">November 30, 2026. Map.</strong> <span data-en="The map page could not load its boundary files. Fixed." data-es="La página del mapa no podía cargar sus archivos de límites. Corregido.">The map page could not load its boundary files. Fixed.</span></li>
+<li><strong data-en="November 30, 2026. Briefs." data-es="30 de noviembre de 2026. Informes.">November 30, 2026. Briefs.</strong> <span data-en="Generated briefs printed percentiles that could not exist. Fixed." data-es="Los informes generados imprimían percentiles imposibles. Corregido.">Generated briefs printed percentiles that could not exist. Fixed.</span></li>
+<li><strong data-en="September 30, 2026. Housing cost burden." data-es="30 de septiembre de 2026. Carga del costo de vivienda.">September 30, 2026. Housing cost burden.</strong> <span data-en="The measure read the wrong cells of the Census table. Corrected figures: Dane County 31.3 percent, Milwaukee County 35.3 percent, Wisconsin 26.4 percent." data-es="La medida leía las celdas equivocadas de la tabla del Censo. Cifras corregidas: condado de Dane, 31.3 por ciento; condado de Milwaukee, 35.3 por ciento; Wisconsin, 26.4 por ciento.">The measure read the wrong cells of the Census table. Corrected figures: Dane County 31.3 percent, Milwaukee County 35.3 percent, Wisconsin 26.4 percent.</span></li>
+</ul>
+<p><span data-en="Questions about the data? Reach us through " data-es="¿Preguntas sobre los datos? Escríbenos a través de ">Questions about the data? Reach us through </span><a href="https://trespiesdesign.com" rel="noopener" data-en="trespiesdesign.com" data-es="trespiesdesign.com">trespiesdesign.com</a><span data-en="." data-es=".">.</span></p>
+</main>
+
+<footer class="site-footer">
+  <p><span data-en="Policy Data Infrastructure · a TresPies LLC project · Apache-2.0" data-es="Policy Data Infrastructure · un proyecto de TresPies LLC · Apache-2.0">Policy Data Infrastructure · a TresPies LLC project · Apache-2.0</span></p>
+  <nav class="footer-links" aria-label="Footer" data-en-aria-label="Footer" data-es-aria-label="Pie de página">
+    <a href="https://github.com/DojoGenesis/policy-data-infrastructure" rel="noopener" data-en="Source" data-es="Código fuente">Source</a>
+    <a href="/data" data-en="Data &amp; citation" data-es="Datos y cómo citar">Data &amp; citation</a>
+    <a href="/privacy" data-en="Privacy" data-es="Privacidad">Privacy</a>
+    <a href="/accessibility" data-en="Accessibility" data-es="Accesibilidad">Accessibility</a>
+    <a href="https://trespiesdesign.com" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
+  </nav>
+  <p class="footer-sister"><a href="https://madisonequitydata.org" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
+</footer>
+
+<script src="/static/theme-toggle.js"></script>
+<script defer src="/static/nav.js"></script>
+<script>
+/* data.html: live coverage line and the sources table.
+   Reads GET /v1/policy/geographies, /variables and /sources. Tolerates both API shapes:
+   a list response that carries `count` is the new shape and its `total` is the true count;
+   without `count` (the old shape) the page counts rows itself. Nothing here hard-codes a count. */
+(function () {
+  'use strict';
+
+  function isES() { return !!(window.LangToggle && window.LangToggle.isES && window.LangToggle.isES()); }
+  function L(en, es) { return isES() ? es : en; }
+  function num(n) { return Number(n).toLocaleString('en-US'); } /* the site writes 1,542 in both languages */
+
+  /* What we know about each source, recomputed on 2026-11-30 from the API's own vintage
+     values (GET /geographies/{geoid}/indicators over all 72 counties and 1,542 tracts) and
+     from each source's own page. `match` picks the API's group by its source name. */
+  var FACTS = [
+    {
+      match: /american community survey|census|acs/i,
+      name: ['American Community Survey (ACS), U.S. Census Bureau', 'Encuesta sobre la Comunidad Estadounidense (ACS), Oficina del Censo de EE. UU.'],
+      years: ['ACS 2020–2024 5-year estimates', 'ACS 2020–2024, estimaciones de 5 años'],
+      levels: ['county', 'tract'],
+      terms: ['Use of the Census Bureau Data API is governed by its terms of service. The notice below is required.',
+              'El uso de la API de datos de la Oficina del Censo se rige por sus términos de servicio. El aviso de abajo es obligatorio.'],
+      pageUrl: 'https://www.census.gov/data/developers/data-sets/acs-5year.html',
+      termsUrl: 'https://www.census.gov/data/developers/about/terms-of-service.html'
+    },
+    {
+      match: /places/i,
+      name: ['CDC PLACES: Local Data for Better Health', 'CDC PLACES: Datos locales para una mejor salud'],
+      years: ['CDC PLACES, 2025 release (2023 survey data)', 'CDC PLACES, edición 2025 (datos de encuesta de 2023)'],
+      levels: ['tract'],
+      terms: ["Public domain, as stated in the dataset's metadata on data.cdc.gov.",
+              'Dominio público, según los metadatos del conjunto de datos en data.cdc.gov.'],
+      pageUrl: 'https://data.cdc.gov/d/cwsq-ngmh',
+      termsUrl: null
+    },
+    {
+      match: /social vulnerability|svi/i,
+      name: ['CDC/ATSDR Social Vulnerability Index (SVI)', 'Índice de Vulnerabilidad Social de los CDC/ATSDR (SVI)'],
+      years: ['2022 release', 'edición 2022'],
+      levels: ['county', 'tract'],
+      terms: ["We did not find licence terms stated on the CDC/ATSDR documentation page, which gives a suggested citation.",
+              'No encontramos términos de licencia en la página de documentación de los CDC/ATSDR, que da una cita sugerida.'],
+      pageUrl: 'https://www.atsdr.cdc.gov/place-health/php/svi/svi-data-documentation-download.html',
+      termsUrl: null
+    },
+    {
+      match: /food access/i,
+      name: ['USDA Food Access Research Atlas', 'Atlas de Investigación del Acceso a Alimentos del USDA'],
+      years: ['2019 data', 'datos de 2019'],
+      levels: ['county', 'tract'],
+      terms: ["We did not find licence or reuse terms stated on the USDA Economic Research Service page.",
+              'No encontramos términos de licencia ni de reutilización en la página del Servicio de Investigación Económica del USDA.'],
+      pageUrl: 'https://www.ers.usda.gov/data-products/food-access-research-atlas',
+      termsUrl: null
+    }
+  ];
+
+  var state = { counts: null, groups: null, sourcesInfo: null, loadFailed: false };
+
+  function getJSON(url) {
+    return fetch(url, { headers: { Accept: 'application/json' } }).then(function (r) {
+      if (!r.ok) { throw new Error('HTTP ' + r.status); }
+      return r.json().then(function (j) { return { json: j, date: r.headers.get('Date') }; });
+    });
+  }
+
+  /* True count of rows at a level, in either API shape. */
+  function countLevel(level) {
+    return getJSON('/v1/policy/geographies?level=' + level + '&limit=1').then(function (first) {
+      var j = first.json;
+      if (typeof j.count === 'number' && typeof j.total === 'number') {
+        return { n: j.total, date: first.date };
+      }
+      /* old shape: `total` is only the page size, so count the rows of a full listing */
+      var total = 0;
+      function page(offset) {
+        return getJSON('/v1/policy/geographies?level=' + level + '&limit=1000&offset=' + offset).then(function (p) {
+          var items = p.json.items || p.json.geographies || [];
+          total += items.length;
+          if (items.length >= 1000 && offset < 50000) { return page(offset + items.length); }
+          return { n: total, date: p.date || first.date };
+        });
+      }
+      return page(0);
+    });
+  }
+
+  function groupVariables(vars) {
+    var by = {}, order = [];
+    vars.forEach(function (v) {
+      var name = v.source_name || v.source_id || '';
+      if (!name) { return; }
+      if (!by[name]) { by[name] = { name: name, id: v.source_id || '', n: 0, levels: {}, anyLevelsField: false, withData: false }; order.push(name); }
+      var g = by[name];
+      g.n += 1;
+      if (Array.isArray(v.levels_with_data)) {
+        g.anyLevelsField = true;
+        if (v.levels_with_data.length) { g.withData = true; v.levels_with_data.forEach(function (l) { g.levels[l] = true; }); }
+      }
+    });
+    return order.map(function (k) { return by[k]; });
+  }
+
+  function factFor(name) {
+    for (var i = 0; i < FACTS.length; i++) { if (FACTS[i].match.test(name)) { return FACTS[i]; } }
+    return null;
+  }
+
+  function levelLabel(l) {
+    if (l === 'county') { return L('county', 'condado'); }
+    if (l === 'tract') { return L('census tract', 'sección censal'); }
+    return l;
+  }
+
+  function cell(tr, content, cls) {
+    var td = document.createElement('td');
+    if (cls) { td.className = cls; }
+    if (typeof content === 'string') { td.textContent = content; } else if (content) { td.appendChild(content); }
+    tr.appendChild(td);
+    return td;
+  }
+
+  function linkEl(href, text) {
+    var a = document.createElement('a');
+    a.href = href; a.rel = 'noopener'; a.textContent = text;
+    return a;
+  }
+
+  /* Rows to show. New shape (levels_with_data present): only groups that have data. Old shape:
+     the groups we have recomputed facts for, since the old API cannot say which have data. */
+  function rows() {
+    var out = [];
+    var groups = state.groups;
+    if (groups) {
+      groups.forEach(function (g) {
+        var f = factFor(g.name);
+        if (g.anyLevelsField) {
+          if (!g.withData) { return; }
+        } else if (!f) { return; }
+        out.push({ g: g, f: f });
+      });
+    } else {
+      FACTS.forEach(function (f) { out.push({ g: null, f: f }); });
+    }
+    return out;
+  }
+
+  function render() {
+    var body = document.getElementById('sources-body');
+    var head = document.getElementById('sources-headline');
+    var retired = document.getElementById('retired-note');
+    var live = document.getElementById('coverage-live');
+    if (!body) { return; }
+
+    /* coverage line */
+    if (state.counts) {
+      var c = state.counts;
+      var d = null;
+      if (c.date) {
+        var dd = new Date(c.date);
+        if (!isNaN(dd.getTime())) { d = dd.toLocaleDateString(isES() ? 'es' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric' }); }
+      }
+      live.textContent = L(
+        'Counts read from the API: ' + num(c.counties) + ' counties and ' + num(c.tracts) + ' census tracts' + (d ? ', on ' + d : '') + '.',
+        'Cifras leídas de la API: ' + num(c.counties) + ' condados y ' + num(c.tracts) + ' secciones censales' + (d ? ', el ' + d : '') + '.');
+    } else if (state.loadFailed) {
+      live.textContent = L('Live counts could not be loaded right now.', 'No se pudieron cargar las cifras en vivo en este momento.');
+    } else {
+      live.textContent = '';
+    }
+
+    var list = rows();
+    var withData = (state.sourcesInfo && typeof state.sourcesInfo.sources_with_data === 'number') ? state.sourcesInfo.sources_with_data : (state.groups ? list.length : null);
+    if (withData !== null) {
+      head.textContent = L(num(withData) + (withData === 1 ? ' source has data.' : ' sources have data.'),
+                           num(withData) + (withData === 1 ? ' fuente tiene datos.' : ' fuentes tienen datos.'));
+    } else {
+      head.textContent = state.loadFailed ? L('The live list could not be loaded right now. These are the sources we last checked.',
+                                              'No se pudo cargar la lista en vivo en este momento. Estas son las fuentes que revisamos por última vez.') : '';
+    }
+
+    body.textContent = '';
+    list.forEach(function (r) {
+      var tr = document.createElement('tr');
+      var f = r.f, g = r.g;
+      var nameCell = cell(tr, null);
+      var nm = f ? L(f.name[0], f.name[1]) : g.name;
+      if (f && f.pageUrl) { nameCell.appendChild(linkEl(f.pageUrl, nm)); } else { nameCell.textContent = nm; }
+      cell(tr, f ? L(f.years[0], f.years[1]) : '—');
+      var lv = [];
+      if (g && g.anyLevelsField) { Object.keys(g.levels).forEach(function (l) { lv.push(l); }); }
+      else if (f) { lv = f.levels.slice(); }
+      cell(tr, lv.length ? lv.map(levelLabel).join(', ') : '—');
+      cell(tr, g ? num(g.n) : '—', 'nowrap');
+      var tc = cell(tr, null);
+      if (f) {
+        tc.appendChild(document.createTextNode(L(f.terms[0], f.terms[1])));
+        if (f.termsUrl) { tc.appendChild(document.createTextNode(' ')); tc.appendChild(linkEl(f.termsUrl, L('Terms', 'Términos'))); }
+      } else {
+        tc.textContent = L('See the source\'s own page.', 'Consulta la página de la fuente.');
+      }
+      body.appendChild(tr);
+    });
+    if (!list.length) {
+      var tr0 = document.createElement('tr');
+      var td0 = cell(tr0, L('No sources with data could be listed.', 'No se pudo listar ninguna fuente con datos.'));
+      td0.colSpan = 5; td0.className = 'muted';
+      body.appendChild(tr0);
+    }
+
+    retired.textContent = L(
+      'Retired: EPA EJScreen. The EPA took EJScreen offline in February 2025, and PDI holds no EJScreen data.',
+      'Retirada: EPA EJScreen. La EPA dejó EJScreen fuera de línea en febrero de 2025, y PDI no tiene datos de EJScreen.');
+  }
+
+  function load() {
+    var pending = 4, ok = { counts: 0 };
+    function done() { pending -= 1; if (pending === 0) { if (!state.counts) { state.loadFailed = true; } render(); } }
+    var counties = null, tracts = null, date = null;
+    function maybeCounts() {
+      if (counties !== null && tracts !== null) { state.counts = { counties: counties, tracts: tracts, date: date }; }
+    }
+    countLevel('county').then(function (r) { counties = r.n; date = r.date || date; maybeCounts(); }).catch(function () { state.loadFailed = true; }).then(done);
+    countLevel('tract').then(function (r) { tracts = r.n; date = date || r.date; maybeCounts(); }).catch(function () { state.loadFailed = true; }).then(done);
+    getJSON('/v1/policy/variables').then(function (r) { state.groups = groupVariables(r.json.variables || []); }).catch(function () { state.loadFailed = true; }).then(done);
+    getJSON('/v1/policy/sources').then(function (r) { state.sourcesInfo = r.json; }).catch(function () { state.loadFailed = true; }).then(done);
+  }
+
+  document.addEventListener('tp:langchange', render);
+  render();
+  load();
+})();
+
+</script>
+</body>
+</html>

@@ -5,6 +5,7 @@ import (
 	"math"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -118,8 +119,8 @@ func TestGlobalBudgetExhaustionRefuses(t *testing.T) {
 			if denial.Scope != "daily" {
 				t.Fatalf("expected a daily-scope refusal, got %q", denial.Scope)
 			}
-			if denial.Response.Error == "" || denial.Response.Detail == "" {
-				t.Fatal("refusal must carry both an error and a detail")
+			if denial.Response.Error == "" || denial.Response.Code != CodeBudgetExhausted {
+				t.Fatal("refusal must carry a plain error and the budget code")
 			}
 			break
 		}
@@ -339,7 +340,7 @@ func TestDenialAbortShape(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
 		t.Fatalf("body is not a PDI ErrorResponse: %v (%s)", err, w.Body.String())
 	}
-	if body.Error == "" || body.Detail == "" {
+	if body.Error == "" || body.Code != CodeBudgetExhausted || !strings.Contains(body.Error, "resets at") {
 		t.Fatalf("refusal must explain itself: %+v", body)
 	}
 }
@@ -428,29 +429,30 @@ func TestUsageFromResponse(t *testing.T) {
 
 // ── client identity ─────────────────────────────────────────────────────────
 
-func TestClientKeyPrefersCloudflareHeader(t *testing.T) {
+// newClientCtx builds a request context on an engine configured exactly as
+// serve.go configures it (loopback trusted, X-Forwarded-For only).
+func newClientCtx(t *testing.T, remote string, headers map[string]string) *gin.Context {
+	t.Helper()
 	gin.SetMode(gin.TestMode)
-
-	newCtx := func(remote string, headers map[string]string) *gin.Context {
-		w := httptest.NewRecorder()
-		c, e := gin.CreateTestContext(w)
-		// Mirror serve.go: only loopback is a trusted proxy.
-		if err := e.SetTrustedProxies([]string{"127.0.0.1/32", "::1/128"}); err != nil {
-			t.Fatal(err)
-		}
-		req := httptest.NewRequest(http.MethodPost, "/v1/chat", nil)
-		req.RemoteAddr = remote
-		for k, v := range headers {
-			req.Header.Set(k, v)
-		}
-		c.Request = req
-		return c
+	w := httptest.NewRecorder()
+	c, e := gin.CreateTestContext(w)
+	if err := ConfigureClientIP(e, []string{"127.0.0.1/32", "::1/128"}); err != nil {
+		t.Fatal(err)
 	}
+	req := httptest.NewRequest(http.MethodPost, "/v1/chat", nil)
+	req.RemoteAddr = remote
+	for k, v := range headers {
+		req.Header.Set(k, v)
+	}
+	c.Request = req
+	return c
+}
 
-	t.Run("cloudflare header wins over a forged XFF", func(t *testing.T) {
-		c := newCtx("127.0.0.1:5555", map[string]string{
+func TestClientKeyTrustsCloudflareHeaderOnlyFromCloudflare(t *testing.T) {
+	t.Run("honoured when Caddy saw a Cloudflare edge", func(t *testing.T) {
+		c := newClientCtx(t, "127.0.0.1:5555", map[string]string{
 			"CF-Connecting-IP": "203.0.113.7",
-			"X-Forwarded-For":  "1.1.1.1, 198.51.100.4",
+			"X-Forwarded-For":  "203.0.113.7, 173.245.48.5",
 		})
 		key, source := ClientKey(c)
 		if key != "203.0.113.7" || source != "CF-Connecting-IP" {
@@ -458,43 +460,102 @@ func TestClientKeyPrefersCloudflareHeader(t *testing.T) {
 		}
 	})
 
-	t.Run("garbage cloudflare header falls through", func(t *testing.T) {
-		c := newCtx("198.51.100.9:5555", map[string]string{
-			"CF-Connecting-IP": "not-an-ip",
+	t.Run("forged header through Caddy from a non-Cloudflare caller is ignored", func(t *testing.T) {
+		// Caddy replaced X-Forwarded-For with the caller's own address.
+		c := newClientCtx(t, "127.0.0.1:5555", map[string]string{
+			"CF-Connecting-IP": "203.0.113.7",
+			"X-Forwarded-For":  "198.51.100.4",
 		})
 		key, source := ClientKey(c)
-		if key != "198.51.100.9" {
-			t.Fatalf("got (%q, %q), want the real peer", key, source)
+		if key != "198.51.100.4" || source != "peer" {
+			t.Fatalf("got (%q, %q), want the caller 198.51.100.4", key, source)
 		}
 	})
 
-	t.Run("forged XFF from an untrusted peer is ignored", func(t *testing.T) {
-		// The peer is not loopback, so gin must not honour its XFF. Before
-		// serve.go narrowed the trusted proxies this returned 1.1.1.1.
-		c := newCtx("198.51.100.9:5555", map[string]string{
-			"X-Forwarded-For": "1.1.1.1",
+	t.Run("forged header from a direct, untrusted peer is ignored", func(t *testing.T) {
+		c := newClientCtx(t, "198.51.100.9:5555", map[string]string{
+			"CF-Connecting-IP": "203.0.113.7",
+			"X-Forwarded-For":  "173.245.48.5",
 		})
 		if key, _ := ClientKey(c); key != "198.51.100.9" {
 			t.Fatalf("got %q, want the real peer 198.51.100.9", key)
 		}
 	})
 
+	t.Run("forged X-Real-IP is not read", func(t *testing.T) {
+		// Every X-Forwarded-For entry is trusted (loopback), so gin would fall
+		// back to X-Real-IP if it read it; Caddy passes X-Real-IP untouched.
+		c := newClientCtx(t, "127.0.0.1:5555", map[string]string{
+			"X-Forwarded-For":  "127.0.0.1",
+			"X-Real-IP":        "173.245.48.5",
+			"CF-Connecting-IP": "203.0.113.7",
+		})
+		key, _ := ClientKey(c)
+		if key == "203.0.113.7" || key == "173.245.48.5" {
+			t.Fatalf("a forged X-Real-IP was trusted: %q", key)
+		}
+	})
+
+	t.Run("garbage cloudflare header falls through to the edge hop", func(t *testing.T) {
+		c := newClientCtx(t, "127.0.0.1:5555", map[string]string{
+			"CF-Connecting-IP": "not-an-ip",
+			"X-Forwarded-For":  "173.245.48.5",
+		})
+		if key, _ := ClientKey(c); key != "173.245.48.5" {
+			t.Fatalf("got %q", key)
+		}
+	})
+
 	t.Run("equivalent spellings collapse to one bucket", func(t *testing.T) {
-		a, _ := ClientKey(newCtx("127.0.0.1:1", map[string]string{"CF-Connecting-IP": "203.0.113.7"}))
-		b, _ := ClientKey(newCtx("127.0.0.1:1", map[string]string{"CF-Connecting-IP": "::ffff:203.0.113.7"}))
+		h := func(ip string) map[string]string {
+			return map[string]string{"CF-Connecting-IP": ip, "X-Forwarded-For": "173.245.48.5"}
+		}
+		a, _ := ClientKey(newClientCtx(t, "127.0.0.1:1", h("203.0.113.7")))
+		b, _ := ClientKey(newClientCtx(t, "127.0.0.1:1", h("::ffff:203.0.113.7")))
 		if a != b {
 			t.Fatalf("%q and %q are the same address but got different buckets", a, b)
 		}
 	})
 
-	t.Run("oversized header cannot become a map key", func(t *testing.T) {
-		huge := make([]byte, 4096)
-		for i := range huge {
-			huge[i] = 'a'
+	t.Run("IPv6 is keyed by its /64", func(t *testing.T) {
+		h := func(ip string) map[string]string {
+			return map[string]string{"CF-Connecting-IP": ip, "X-Forwarded-For": "2606:4700::1"}
 		}
-		c := newCtx("198.51.100.9:5555", map[string]string{"CF-Connecting-IP": string(huge)})
+		a, _ := ClientKey(newClientCtx(t, "127.0.0.1:1", h("2001:db8:1:2::1")))
+		b, _ := ClientKey(newClientCtx(t, "127.0.0.1:1", h("2001:db8:1:2:ffff:ffff:ffff:fffe")))
+		other, _ := ClientKey(newClientCtx(t, "127.0.0.1:1", h("2001:db8:1:3::1")))
+		if a != b {
+			t.Fatalf("two addresses in one /64 got %q and %q", a, b)
+		}
+		if a == other {
+			t.Fatalf("different /64s share a bucket: %q", a)
+		}
+		if a != "2001:db8:1:2::/64" {
+			t.Fatalf("key %q", a)
+		}
+	})
+
+	t.Run("oversized header cannot become a map key", func(t *testing.T) {
+		c := newClientCtx(t, "198.51.100.9:5555", map[string]string{"CF-Connecting-IP": strings.Repeat("a", 4096)})
 		if key, _ := ClientKey(c); key != "198.51.100.9" {
 			t.Fatalf("got %q", key)
+		}
+	})
+
+	t.Run("ranges are configurable", func(t *testing.T) {
+		defer func() { _ = SetCloudflareRanges(DefaultCloudflareRanges) }()
+		if err := SetCloudflareRanges([]string{"192.0.2.0/24"}); err != nil {
+			t.Fatal(err)
+		}
+		c := newClientCtx(t, "127.0.0.1:5555", map[string]string{
+			"CF-Connecting-IP": "203.0.113.7",
+			"X-Forwarded-For":  "173.245.48.5",
+		})
+		if key, _ := ClientKey(c); key == "203.0.113.7" {
+			t.Fatal("a hop outside the configured ranges was trusted")
+		}
+		if err := SetCloudflareRanges([]string{"not-a-cidr"}); err == nil {
+			t.Fatal("a bad range was accepted")
 		}
 	})
 }

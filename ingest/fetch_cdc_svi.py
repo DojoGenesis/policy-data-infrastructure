@@ -109,9 +109,9 @@ VARIABLE_MAP = {
 
 # The canonical PDI variable IDs for CDC SVI: five percentile-rank themes
 # plus the tract population estimate. The population is why this source can
-# serve as the tract→county weighting denominator — E_TOTPOP shares its 2022
-# vintage with CDC PLACES rates, which is exactly the same-vintage
-# denominator ADR-014 F3 found missing (handoff 2026-08-02 item 3).
+# serve as the tract→county weighting denominator. E_TOTPOP comes from the
+# CDC SVI 2022 file; it is not the same vintage as the CDC PLACES rates
+# (2023 survey data), and the weighting should be read with that in mind.
 PDI_VARIABLES: list[str] = [
     "cdc_svi_overall",
     "cdc_svi_socioeconomic",
@@ -383,7 +383,7 @@ def load_to_db(records: list[dict], args: argparse.Namespace) -> None:
     meta["svi_total_population"] = {
         "source_id":   "cdc-svi",
         "name":        "Total Population (CDC SVI E_TOTPOP)",
-        "description": "ACS total population estimate carried in the CDC SVI file (E_TOTPOP, with M_TOTPOP margin of error). Same 2022 vintage as CDC PLACES — the tract→county weighting denominator (ADR-014 D7).",
+        "description": "ACS total population estimate carried in the CDC SVI file (E_TOTPOP, with M_TOTPOP margin of error). From the CDC SVI 2022 file; used to weight tract values up to counties.",
         "unit":        "count",
         "direction":   "neutral",
     }

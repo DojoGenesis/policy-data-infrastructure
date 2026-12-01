@@ -88,24 +88,46 @@
      the data-* pairs let a LATER language toggle re-swap a button that
      is already in the DOM. Doing only the first leaves the button
      frozen in whatever language it was injected with. */
-  function t(key, fallback) {
-    if (window.LangToggle && typeof window.LangToggle.t === 'function') {
-      var v = window.LangToggle.t(key);
-      if (v && v !== key) { return v; }
+  /* The button's own strings live here too, as a complete pair per key, so the
+     button reads right even when lang-toggle.js has not registered them (a page
+     that loads this file first) or has not loaded at all. The same five keys
+     are in the shared dictionary in lang-toggle.js; both say the same thing. */
+  var STR = {
+    'deeplink.copy':       { en: 'Copy link',   es: 'Copiar enlace' },
+    'deeplink.copied':     { en: 'Copied!',     es: '¡Copiado!' },
+    'deeplink.failed':     { en: 'Copy failed', es: 'No se pudo copiar' },
+    'deeplink.title':      { en: 'Copy shareable link to clipboard',
+                             es: 'Copiar enlace para compartir al portapapeles' },
+    'deeplink.title_done': { en: 'Link copied to clipboard',
+                             es: 'Enlace copiado al portapapeles' },
+    /* The spoken name starts with the visible text (WCAG 2.5.3). */
+    'deeplink.aria':       { en: 'Copy link to clipboard',
+                             es: 'Copiar enlace al portapapeles' }
+  };
+
+  // The URL is the truth for language (contract section 5): /es or /es/... is
+  // Spanish. LangToggle.getLang() says the same thing once it has loaded.
+  function lang() {
+    if (window.LangToggle && typeof window.LangToggle.getLang === 'function') {
+      return window.LangToggle.getLang();
     }
-    return fallback;
+    var p = window.location.pathname;
+    return (p === '/es' || p.indexOf('/es/') === 0) ? 'es' : 'en';
   }
 
-  if (window.LangToggle && typeof window.LangToggle.addStrings === 'function') {
-    window.LangToggle.addStrings({
-      'deeplink.copy':        { en: 'Copy Link',   es: 'Copiar enlace' },
-      'deeplink.copied':      { en: 'Copied!',     es: '¡Copiado!' },
-      'deeplink.failed':      { en: 'Copy failed', es: 'Error al copiar' },
-      'deeplink.title':       { en: 'Copy shareable link to clipboard',
-                                es: 'Copiar enlace para compartir al portapapeles' },
-      'deeplink.title_done':  { en: 'Link copied to clipboard',
-                                es: 'Enlace copiado al portapapeles' }
-    });
+  function t(key) {
+    var e = STR[key];
+    return e ? (e[lang()] || e.en) : key;
+  }
+
+  // Attribute pairs for a node, so a later swap by lang-toggle.js re-translates
+  // a button that is already in the DOM.
+  function pair(key) {
+    return 'data-en="' + STR[key].en + '" data-es="' + STR[key].es + '"';
+  }
+
+  function buttonHTML() {
+    return LINK_ICON + ' <span ' + pair('deeplink.copy') + '>' + t('deeplink.copy') + '</span>';
   }
 
   // ── Flash "Copied!" on the button ──────────────────────────────
@@ -113,9 +135,9 @@
     if (!el) return;
     var origHTML = el.innerHTML;
     var origTitle = el.getAttribute('title') || '';
-    el.innerHTML = CHECK_ICON + ' <span data-en="Copied!" data-es="¡Copiado!">' +
-                   t('deeplink.copied', 'Copied!') + '</span>';
-    el.setAttribute('title', t('deeplink.title_done', 'Link copied to clipboard'));
+    el.innerHTML = CHECK_ICON + ' <span ' + pair('deeplink.copied') + '>' +
+                   t('deeplink.copied') + '</span>';
+    el.setAttribute('title', t('deeplink.title_done'));
     el.classList.add('copy-link--copied');
     el.style.pointerEvents = 'none';
     setTimeout(function () {
@@ -141,9 +163,9 @@
       PDIDeepLink._flashCopied(buttonEl);
     } catch (e) {
       if (buttonEl) {
-        buttonEl.textContent = 'Copy failed';
+        buttonEl.innerHTML = '<span ' + pair('deeplink.failed') + '>' + t('deeplink.failed') + '</span>';
         setTimeout(function () {
-          buttonEl.innerHTML = LINK_ICON + ' <span>Copy Link</span>';
+          buttonEl.innerHTML = buttonHTML();
         }, 2000);
       }
     }
@@ -157,9 +179,13 @@
     var btn = document.createElement('button');
     btn.className = 'copy-link-btn';
     btn.setAttribute('type', 'button');
-    btn.setAttribute('title', 'Copy shareable link to clipboard');
-    btn.setAttribute('aria-label', 'Copy shareable link to clipboard');
-    btn.innerHTML = LINK_ICON + ' <span>Copy Link</span>';
+    btn.setAttribute('title', t('deeplink.title'));
+    btn.setAttribute('data-en-title', STR['deeplink.title'].en);
+    btn.setAttribute('data-es-title', STR['deeplink.title'].es);
+    btn.setAttribute('aria-label', t('deeplink.aria'));
+    btn.setAttribute('data-en-aria-label', STR['deeplink.aria'].en);
+    btn.setAttribute('data-es-aria-label', STR['deeplink.aria'].es);
+    btn.innerHTML = buttonHTML();
     btn.addEventListener('click', function () {
       PDIDeepLink.copyLink(btn);
     });
@@ -178,6 +204,18 @@
       PDIDeepLink.renderCopyButton(container);
     }
   };
+
+  // If a page switches language in place (LangToggle.setLang), buttons already in
+  // the DOM carry data-en/data-es pairs and are re-swapped by lang-toggle.js.
+  // This re-renders the text of a button that is not mid-flash.
+  document.addEventListener('tp:langchange', function () {
+    var btns = document.querySelectorAll('.copy-link-btn:not(.copy-link--copied)');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].innerHTML = buttonHTML();
+      btns[i].setAttribute('title', t('deeplink.title'));
+      btns[i].setAttribute('aria-label', t('deeplink.aria'));
+    }
+  });
 
   window.PDIDeepLink = PDIDeepLink;
 })();
