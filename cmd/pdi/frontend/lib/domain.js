@@ -17,8 +17,8 @@ const Domain = {
   fmtValue(value, unit) {
     if (value == null) return '\u2014';
     if (unit === 'percent') return value.toFixed(1) + '%';
-    if (unit === 'dollars') return '$' + Math.round(value).toLocaleString();
-    return Math.round(value).toLocaleString();
+    if (unit === 'dollars') return '$' + Math.round(value).toLocaleString('en-US');
+    return Math.round(value).toLocaleString('en-US');
   },
 
   // Format an indicator by variable_id from a geography object.
@@ -27,8 +27,8 @@ const Domain = {
     const ind = (geo.indicators ?? []).find(i => i.variable_id === varId);
     if (!ind || ind.value == null) return '\u2014';
     if (format === 'pct') return ind.value.toFixed(1) + '%';
-    if (format === 'dollar') return '$' + Math.round(ind.value).toLocaleString();
-    return Math.round(ind.value).toLocaleString();
+    if (format === 'dollar') return '$' + Math.round(ind.value).toLocaleString('en-US');
+    return Math.round(ind.value).toLocaleString('en-US');
   },
 
   // Get raw indicator value from a geography (null if missing).

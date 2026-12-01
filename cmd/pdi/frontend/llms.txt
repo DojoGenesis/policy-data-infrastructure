@@ -27,7 +27,7 @@ How to read the numbers:
 
 ## API
 
-Base URL: https://policydatainfrastructure.com/v1/policy . Read-only GET endpoints return JSON.
+Base URL: https://policydatainfrastructure.com/v1/policy . The read endpoints are GET and return JSON. A few POST routes exist as well (`query`, `compare`, `aggregate` and `composite` under this base, and `/v1/chat`); they take a JSON body. The full reference, with parameters, paging defaults and error codes, is [docs/API.md](https://github.com/DojoGenesis/policy-data-infrastructure/blob/main/docs/API.md).
 
 - [Sources](https://policydatainfrastructure.com/v1/policy/sources): every source, its status, and `sources_with_data`.
 - [Variables](https://policydatainfrastructure.com/v1/policy/variables): every variable with its source, unit and direction.
@@ -35,7 +35,8 @@ Base URL: https://policydatainfrastructure.com/v1/policy . Read-only GET endpoin
 - [Evidence cards](https://policydatainfrastructure.com/v1/policy/evidence-cards)
 - [Policies](https://policydatainfrastructure.com/v1/policy/policies)
 - [Analyses](https://policydatainfrastructure.com/v1/policy/analyses): stored spatial clusters, composites and correlations.
-- [Health check](https://policydatainfrastructure.com/health): `{"status":"ok"}` when the service is up.
+- [Health check](https://policydatainfrastructure.com/health): `{"status":"ok","version":"...","commit":"..."}` when the service is up.
+- [Readiness check](https://policydatainfrastructure.com/readyz): also checks the database; answers `{"status":"ready"}` when it is reachable.
 
 ## Español
 

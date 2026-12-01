@@ -5,7 +5,7 @@
 <script>(function(d){var r=d.documentElement;r.classList.add('js');
 try{var t=localStorage.getItem('tp-theme');if(t==='light'||t==='dark'){r.setAttribute('data-theme',t);}}catch(e){}
 if(d.hidden){r.classList.add('motion-failed');}
-window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed');},2000);})(document);</script>
+window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed');},2000);window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.add('nav-failed');}});})(document);</script>
 <style>html.motion-failed .reveal,html.motion-failed .reveal.in{opacity:1!important;transform:none!important;transition:none!important}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Policy positions from 2026 campaigns — PDI</title>
@@ -87,10 +87,25 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   });
 </script>
 <script defer src="/static/nav.js"></script>
+<script defer src="/static/lib/var-labels.js"></script>
 <script defer src="/static/alpine.min.js"></script>
 
 <style>
   [x-cloak] { display: none !important; }
+
+  /* Spanish URLs: until lang-toggle.js has swapped the text (html.lang-ready),
+     keep the blocks outside the hero hidden so they never paint in English.
+     The hero itself is motion.css's (.reveal-now). Failsafe with no script:
+     shown after 3 s. visibility keeps their space, so nothing shifts. */
+  @keyframes candidates-lang-wait { to { visibility: visible; } }
+  html[lang="es"]:not(.lang-ready) main > :not(.reveal-now) {
+    visibility: hidden;
+    animation: candidates-lang-wait 0s linear 3s forwards;
+  }
+
+  /* Shown on Spanish URLs only, from CSS, so it is in place at first paint. */
+  .es-only-notice { display: none; }
+  html[lang="es"] .es-only-notice { display: block; }
 
   /* ── Candidates page-specific ───────────────────────────────── */
   :root {
@@ -149,6 +164,17 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     background: color-mix(in srgb, var(--accent) 18%, transparent);
     color: var(--accent);
     margin-left: 0.35em;
+  }
+
+  /* Light theme only: a lighter tint behind the pill so --accent text reaches 4.5:1.
+     Placed before the .active rule below, which wins at equal specificity. */
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) .candidate-tab-count {
+      background: color-mix(in srgb, var(--accent) 10%, transparent);
+    }
+  }
+  :root[data-theme="light"] .candidate-tab-count {
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
   }
 
   /* The selected tab is filled with --accent and its text uses --bg, so the
@@ -458,10 +484,27 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   }
   .more-link { font-size: 0.8rem; margin-top: 0.5em; }
 
+  /* Reserve the page's height so the loaded state does not push the footer. */
+  main#main { min-height: 100svh; }
+
   /* ── Responsive ─────────────────────────────────────────────── */
   @media (max-width: 600px) {
     .candidate-tabs {
       flex-direction: column;
+      gap: 8px;
+    }
+
+    .candidate-tabs .filter-chip {
+      text-align: left;
+      justify-content: flex-start;
+      flex-wrap: wrap;
+      /* A tab that wraps to several lines is a rounded rectangle, not a pill. */
+      border-radius: var(--r-badge);
+      padding: 0.5em 0.9em;
+    }
+
+    .candidate-tabs .filter-chip > span:first-child {
+      white-space: nowrap;
     }
 
     .summary-bar {
@@ -516,10 +559,11 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     <span data-en="Back to counties" data-es="Volver a los condados">Back to counties</span>
   </a>
 
-  <div class="hero reveal">
+  <div class="hero reveal-now">
     <span class="section-tag" data-en="Policies" data-es="Políticas">Policies</span>
     <h1 data-en="Policy positions from 2026 campaigns" data-es="Posiciones de política de las campañas de 2026">Policy positions from 2026 campaigns</h1>
     <p class="hero-subtitle" data-en="A dated library of what candidates proposed, grouped by equity dimension and linked to the Wisconsin measures in PDI." data-es="Una biblioteca fechada de lo que propusieron los candidatos, agrupada por dimensión de equidad y vinculada a las medidas de Wisconsin en PDI.">A dated library of what candidates proposed, grouped by equity dimension and linked to the Wisconsin measures in PDI.</p>
+    <p class="hero-subtitle es-only-notice" style="margin-top:8px;" data-en="" data-es="El texto de estas posiciones está solo en inglés.">El texto de estas posiciones está solo en inglés.</p>
   </div>
 
   <!-- Result banner: dates come from crosswalks/candidates_meta.json -->
@@ -611,7 +655,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     <template x-for="dim in selectedDimensions" :key="dim.key">
       <section class="dimension-section">
         <div class="dimension-header">
-          <h2 class="dimension-label" x-text="dim.label"></h2>
+          <h2 class="dimension-label" :lang="dim.enOnly ? 'en' : null" x-text="dim.label"></h2>
           <span class="dimension-policy-count" x-text="dim.policies.length + ' ' + (dim.policies.length === 1 ? $store.i18n.t('candidates.policy_singular') : $store.i18n.t('candidates.policy_plural'))"></span>
         </div>
 
@@ -643,12 +687,12 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             <div class="card policy-card reveal" :style="'--d:' + Math.min(idx, 6) * 80">
               <div class="policy-card-header">
                 <span class="policy-card-id" x-text="pol.id"></span>
-                <h3 class="policy-card-title" x-text="pol.title"></h3>
+                <h3 class="policy-card-title" lang="en" x-text="pol.title"></h3>
               </div>
-              <p class="policy-card-desc" x-show="pol.description" x-text="pol.description"></p>
+              <p class="policy-card-desc" lang="en" x-show="pol.description" x-text="pol.description"></p>
               <div class="policy-card-meta">
-                <span class="badge badge-info" x-text="pol.category"></span>
-                <span class="badge badge-unknown" x-text="dim.label"></span>
+                <span class="badge badge-info" :lang="enIfSame(pol.category, catLabel(pol.category))" x-text="catLabel(pol.category)"></span>
+                <span class="badge badge-unknown" :lang="dim.enOnly ? 'en' : null" x-text="dim.label"></span>
                 <span class="badge badge-unknown" x-show="scopeLabel(pol)" x-text="scopeLabel(pol)"></span>
                 <a class="evidence-chip" x-show="evidenceCount(pol.id) > 0" :href="'/evidence?search=' + encodeURIComponent(pol.id)">
                   <span class="evidence-chip-count" x-text="evidenceCount(pol.id)"></span>
@@ -684,6 +728,8 @@ function candidateTracker() {
   var CROSSWALK = '/static/crosswalks/wi_equity_crosswalk.json';
   var META = '/static/crosswalks/candidates_meta.json';
   function lang() { return (window.Alpine && Alpine.store('i18n') && Alpine.store('i18n').lang) || 'en'; }
+  /* Category labels whose Spanish is the same word as the English key. */
+  var SAME_IN_ES = { Cannabis: true };
   function pick(o, l) { if (o == null) return ''; if (typeof o === 'string') return o; return o[l] || o.en || ''; }
   function fmtDate(iso, l) {
     if (!iso) return '';
@@ -737,6 +783,10 @@ function candidateTracker() {
       return '';
     },
     evidenceCount(id) { return this.evidenceCounts[id] || 0; },
+    catLabel(c) { return window.PDIVarLabels ? PDIVarLabels.category(c, lang()) : (c || ''); },
+    // 'en' only when a Spanish page still shows the English value. Words that
+    // are the same in both languages are Spanish too.
+    enIfSame(orig, shown) { return (lang() === 'es' && orig && orig === shown && !SAME_IN_ES[orig]) ? 'en' : null; },
 
     // ── Banner / status text ────────────────────────────────────
     bannerTitle() {
@@ -820,11 +870,13 @@ function candidateTracker() {
       }
       var dims = [];
       for (var [dimKey, dimPolicies] of Object.entries(grouped)) {
-        var cw = (this.crosswalk.dimensions && this.crosswalk.dimensions[dimKey]) || { label: dimKey.replace(/_/g, ' '), indicators: [] };
+        var known = !!(this.crosswalk.dimensions && this.crosswalk.dimensions[dimKey]);
+        var cw = (known && this.crosswalk.dimensions[dimKey]) || { label: dimKey.replace(/_/g, ' '), indicators: [] };
+        var dimLabel = (known && lang() === 'es' && window.PDIVarLabels) ? PDIVarLabels.dimension(dimKey, 'es') : cw.label;
         var indicators = (cw.indicators || []).map(id => this.indicatorInfo(id));
         var total = indicators.length, matched = indicators.filter(i => i.available).length;
         dims.push({
-          key: dimKey, label: cw.label, policies: dimPolicies, indicators: indicators,
+          key: dimKey, enOnly: !known, label: dimLabel, policies: dimPolicies, indicators: indicators,
           totalIndicators: total, matchedIndicators: matched,
           matchPct: total > 0 ? Math.round(matched / total * 100) : 0
         });

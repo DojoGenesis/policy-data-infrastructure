@@ -115,7 +115,7 @@ Generate data-driven policy documents mechanically from any geography:
 
 ## API
 
-Start with `pdi serve --port 8340`. Routes live under `/v1/policy/` (read-only GET routes are public; a few POST routes take a request body):
+Start with `pdi serve --port 8340`. Routes live under `/v1/policy/` (read-only GET routes are public; a few POST routes take a request body). The full reference, with parameters, response fields, status codes, error shape, paging and caching rules, is in [docs/API.md](docs/API.md); the list below is a short guide:
 
 ```
 GET  /geographies                   List geographies (counties, tracts), with total
@@ -130,7 +130,7 @@ GET  /analyses, /analyses/:id       Stored analyses and their scores
 GET  /policies, /evidence-cards     Policy positions and their evidence cards
 POST /query, /compare, /composite   Flexible query, comparison, composite index
 POST /generate/narrative            Generate narrative HTML
-GET  /health  (site root)           {"status":"ok"} when the service is up
+GET  /health  (site root)           {"status":"ok","version":"...","commit":"..."}; GET /readyz also checks the database
 ```
 
 ## Other states

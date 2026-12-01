@@ -5,7 +5,7 @@
 <script>(function(d){var r=d.documentElement;r.classList.add('js');
 try{var t=localStorage.getItem('tp-theme');if(t==='light'||t==='dark'){r.setAttribute('data-theme',t);}}catch(e){}
 if(d.hidden){r.classList.add('motion-failed');}
-window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed');},2000);})(document);</script>
+window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed');},2000);window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.add('nav-failed');}});})(document);</script>
 <style>html.motion-failed .reveal,html.motion-failed .reveal.in{opacity:1!important;transform:none!important;transition:none!important}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Evidence cards for 2026 campaign positions — PDI</title>
@@ -73,16 +73,33 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
       'evidence.counties': { en: 'counties', es: 'condados' },
       'evidence.range': { en: 'range', es: 'rango' },
       'evidence.avg_of': { en: 'Unweighted average of', es: 'Promedio sin ponderar de' },
+      'evidence.avg_of_share': { en: 'Unweighted average of the', es: 'Promedio sin ponderar del' },
       'evidence.across': { en: 'across counties', es: 'entre condados' },
       'evidence.county_link': { en: 'Go to the county page', es: 'Ir a la página del condado' }
     });
   });
 </script>
 <script defer src="/static/nav.js"></script>
+<script defer src="/static/lib/var-labels.js"></script>
+<script defer src="/static/lib/acs.js"></script>
 <script defer src="/static/alpine.min.js"></script>
 
 <style>
   [x-cloak] { display: none !important; }
+
+  /* Spanish URLs: until lang-toggle.js has swapped the text (html.lang-ready),
+     keep the blocks below the hero hidden so they never paint in English.
+     The hero itself is motion.css's (.reveal-now). Failsafe with no script:
+     shown after 3 s. visibility keeps their space, so nothing shifts. */
+  @keyframes evidence-lang-wait { to { visibility: visible; } }
+  html[lang="es"]:not(.lang-ready) main > :not(.reveal-now) {
+    visibility: hidden;
+    animation: evidence-lang-wait 0s linear 3s forwards;
+  }
+
+  /* Shown on Spanish URLs only, from CSS, so it is in place at first paint. */
+  .es-only-notice { display: none; }
+  html[lang="es"] .es-only-notice { display: block; }
 
   /* ── Evidence page-specific ──────────────────────────────────── */
   :root {
@@ -144,6 +161,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   }
 
   .search-wrap {
+    flex: 1 1 320px;
     max-width: 380px;
     margin-bottom: 0;
   }
@@ -215,6 +233,17 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     line-height: 1.3;
     margin: 0;
     flex: 1;
+  }
+
+  /* The title is a button inside the heading; the focus ring is styles.css's. */
+  .evidence-card-toggle {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    cursor: pointer;
   }
 
   .evidence-card-finding {
@@ -491,6 +520,9 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     height: 0.75em;
   }
 
+  /* Reserve the page's height so the loaded grid does not push the footer. */
+  main#main { min-height: 100svh; }
+
   /* ── Responsive ─────────────────────────────────────────────── */
   /* Single-column gallery (operator call 2026-08-08): one card per row at
      every width. Overrides styles.css's auto-fill multi-column base — a
@@ -508,6 +540,8 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
     .search-wrap {
       max-width: none;
+      /* the bar is a column here, so the 320px basis would be a height */
+      flex-basis: auto;
     }
 
     .filter-select {
@@ -643,7 +677,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     }
 
     .chip-row {
-      gap: 4px;
+      gap: 8px;
     }
 
     .filter-chip {
@@ -698,6 +732,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     .nav-pill {
       font-size: 0.65rem;
       padding: 3px 8px;
+      white-space: normal; /* a long Spanish pill wraps instead of widening the card */
     }
   }
 
@@ -744,7 +779,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   </a>
 
   <!-- ── Hero ─────────────────────────────────────────────────── -->
-  <div class="hero reveal">
+  <div class="hero reveal-now">
     <span class="section-tag" data-en="Evidence" data-es="Evidencia">Evidence</span>
     <h1 data-en="Evidence cards for 2026 campaign positions" data-es="Tarjetas de evidencia de las posiciones de la campaña de 2026">Evidence cards for 2026 campaign positions</h1>
     <p class="hero-subtitle">
@@ -757,15 +792,18 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
   <hr class="thread" aria-hidden="true">
 
+  <!-- Spanish URLs only: the card titles and the campaign positions are English data. -->
+  <p class="results-info es-only-notice" data-en="" data-es="Los títulos de las tarjetas y las posiciones de las campañas están solo en inglés.">Los títulos de las tarjetas y las posiciones de las campañas están solo en inglés.</p>
+
   <!-- ── Filter bar ───────────────────────────────────────────── -->
   <div class="filter-bar">
     <div class="search-wrap">
       <input
         type="search"
         x-model="searchQuery"
-        placeholder="Search by policy title, county, or indicator…"
-        data-en-placeholder="Search by policy title, county, or indicator…"
-        data-es-placeholder="Buscar por título de política, hallazgo o indicador…"
+        placeholder="Search title, finding or indicator…"
+        data-en-placeholder="Search title, finding or indicator…"
+        data-es-placeholder="Buscar título, hallazgo o indicador…"
         aria-label="Search evidence cards"
         data-en-aria-label="Search evidence cards"
         data-es-aria-label="Buscar tarjetas de evidencia"
@@ -775,7 +813,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
       <select x-model="equityFilter" aria-label="Filter by equity dimension" data-en-aria-label="Filter by equity dimension" data-es-aria-label="Filtrar por dimensión de equidad">
         <option value="" data-en="All equity dimensions" data-es="Todas las dimensiones de equidad">All equity dimensions</option>
         <template x-for="dim in equityDimensions" :key="dim">
-          <option :value="dim" x-text="fmtLabel(dim)"></option>
+          <option :value="dim" :lang="enIfSame(dim, dimLabel(dim))" x-text="dimLabel(dim)"></option>
         </template>
       </select>
     </div>
@@ -786,6 +824,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     <button
       class="filter-chip"
       :class="{ active: categoryFilter === '' }"
+      :aria-pressed="(categoryFilter === '').toString()"
       @click="categoryFilter = ''"
       data-en="All categories" data-es="Todas las categorías"
     >All categories</button>
@@ -793,8 +832,10 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
       <button
         class="filter-chip"
         :class="{ active: categoryFilter === cat }"
+        :aria-pressed="(categoryFilter === cat).toString()"
         @click="categoryFilter = (categoryFilter === cat ? '' : cat)"
-        x-text="cat"
+        :lang="enIfSame(cat, catLabel(cat))"
+        x-text="catLabel(cat)"
       ></button>
     </template>
   </div>
@@ -855,8 +896,8 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
           <!-- ── Card header ──────────────────────────────────── -->
           <div class="evidence-card-header">
             <span class="evidence-card-id" x-text="card.policy_id"></span>
-            <h2 class="evidence-card-title" x-text="card.policy_title"></h2>
-            <span class="expand-icon">
+            <h2 class="evidence-card-title" lang="en"><button type="button" class="evidence-card-toggle" :aria-expanded="(expandedCard === card.policy_id).toString()" :aria-controls="'detail-' + card.policy_id" x-text="card.policy_title"></button></h2>
+            <span class="expand-icon" aria-hidden="true">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M6 9l6 6 6-6"/>
               </svg>
@@ -864,30 +905,30 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
           </div>
 
           <!-- ── Key finding (collapsed summary) ──────────────── -->
-          <p class="evidence-card-finding" x-text="card.key_finding"></p>
+          <p class="evidence-card-finding" :lang="findingLang(card)" x-text="findingFor(card)"></p>
 
           <!-- ── Indicator chips ──────────────────────────────── -->
           <div class="indicator-chips">
             <template x-for="(stats, indicator) in card.statewide_context" :key="indicator">
               <span class="indicator-chip">
-                <span x-text="fmtLabel(indicator)"></span>
-                <span class="indicator-chip-val" :title="$store.i18n.t('evidence.avg_title')" x-text="$store.i18n.t('evidence.avg_short') + ' ' + fmtNum(stats.mean)"></span>
+                <span x-text="indLabel(indicator)"></span>
+                <span class="indicator-chip-val" :title="$store.i18n.t('evidence.avg_title')" x-text="$store.i18n.t('evidence.avg_short') + ' ' + indVal(indicator, stats.mean)"></span>
               </span>
             </template>
           </div>
 
           <!-- ── Meta badges ──────────────────────────────────── -->
           <div class="evidence-card-meta">
-            <span class="badge badge-info" x-text="card.category"></span>
-            <span class="badge badge-equity" :class="card.equity_dimension" x-text="fmtLabel(card.equity_dimension)" x-show="card.equity_dimension"></span>
-            <span class="badge" :class="'badge-' + card.data_quality" x-text="card.data_quality"></span>
+            <span class="badge badge-info" :lang="enIfSame(card.category, catLabel(card.category))" x-text="catLabel(card.category)"></span>
+            <span class="badge badge-equity" :class="card.equity_dimension" :lang="enIfSame(card.equity_dimension, dimLabel(card.equity_dimension))" x-text="dimLabel(card.equity_dimension)" x-show="card.equity_dimension"></span>
+            <span class="badge" :class="'badge-' + card.data_quality" :lang="enIfSame(card.data_quality, qualLabel(card.data_quality))" x-text="qualLabel(card.data_quality)"></span>
           </div>
 
           <!-- ── Expanded detail ──────────────────────────────── -->
-          <div class="expand-detail" @click.stop>
+          <div class="expand-detail" :id="'detail-' + card.policy_id" @click.stop>
 
             <!-- Key finding -->
-            <div class="key-finding-block" x-text="card.key_finding"></div>
+            <div class="key-finding-block" :lang="findingLang(card)" x-text="findingFor(card)"></div>
 
             <!-- Loading strip for the live enrichment layers -->
             <div class="detail-section" x-show="cardExtras[card.policy_id] && cardExtras[card.policy_id].loading" style="display:none">
@@ -896,15 +937,15 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
             <!-- LAYER: The campaign's claim -->
             <div class="detail-section" x-show="cardExtras[card.policy_id] && cardExtras[card.policy_id].policy" style="display:none">
-              <div class="detail-heading" data-en="The Campaign's Position" data-es="La Posición de la Campaña">The Campaign's Position</div>
+              <div class="detail-heading" data-en="The Campaign's Position" data-es="La posición de la campaña">The Campaign's Position</div>
               <template x-if="cardExtras[card.policy_id] && cardExtras[card.policy_id].policy">
                 <div class="methodology-note" style="border-left:3px solid var(--accent);padding-left:12px;">
-                  <div style="font-weight:600;" x-text="cardExtras[card.policy_id].policy.title"></div>
-                  <div style="font-size:0.8rem;margin:4px 0;" x-text="cardExtras[card.policy_id].policy.description"></div>
+                  <div style="font-weight:600;" lang="en" x-text="cardExtras[card.policy_id].policy.title"></div>
+                  <div style="font-size:0.8rem;margin:4px 0;" lang="en" x-text="cardExtras[card.policy_id].policy.description"></div>
                   <div style="font-size:0.72rem;color:var(--muted);">
-                    <span x-text="cardExtras[card.policy_id].policy.candidate"></span> ·
-                    <span x-text="cardExtras[card.policy_id].policy.office"></span> ·
-                    <span x-text="cardExtras[card.policy_id].policy.category"></span>
+                    <span lang="en" x-text="cardExtras[card.policy_id].policy.candidate"></span> ·
+                    <span lang="en" x-text="cardExtras[card.policy_id].policy.office"></span> ·
+                    <span :lang="enIfSame(cardExtras[card.policy_id].policy.category, catLabel(cardExtras[card.policy_id].policy.category))" x-text="catLabel(cardExtras[card.policy_id].policy.category)"></span>
                   </div>
                 </div>
               </template>
@@ -912,13 +953,13 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
             <!-- LAYER: Live data now -->
             <div class="detail-section" x-show="cardExtras[card.policy_id] && Object.keys(cardExtras[card.policy_id].live || {}).length" style="display:none">
-              <div class="detail-heading" data-en="The Data Right Now" data-es="Los Datos en Este Momento">The Data Right Now</div>
+              <div class="detail-heading" data-en="The Data Right Now" data-es="Los datos en este momento">The Data Right Now</div>
               <p style="font-size:0.74rem;color:var(--muted);margin-bottom:0.8em;" data-en="County-level statistics queried live from the database at this moment — compare against the as-generated values below." data-es="Estadísticas a nivel de condado consultadas en vivo desde la base de datos en este momento — compárese con los valores generados abajo.">County-level statistics queried live from the database at this moment — compare against the as-generated values below.</p>
               <div class="detail-stats">
                 <template x-for="(v, ind) in (cardExtras[card.policy_id] ? cardExtras[card.policy_id].live : {})" :key="'live-'+ind">
                   <div class="detail-stat">
-                    <div class="detail-stat-val" x-text="fmtNum(v.avg)"></div>
-                    <div class="detail-stat-label" x-text="fmtLabel(ind) + ' · ' + $store.i18n.t('evidence.avg_stat') + ' ' + v.count + ' ' + $store.i18n.t('evidence.counties') + ' (' + $store.i18n.t('evidence.range') + ' ' + fmtNum(v.min) + '–' + fmtNum(v.max) + ')'"></div>
+                    <div class="detail-stat-val" x-text="indVal(ind, v.avg)"></div>
+                    <div class="detail-stat-label" x-text="indLabel(ind) + ' · ' + $store.i18n.t('evidence.avg_stat') + ' ' + v.count + ' ' + $store.i18n.t('evidence.counties') + ' (' + $store.i18n.t('evidence.range') + ' ' + indVal(ind, v.min) + '–' + indVal(ind, v.max) + ')'"></div>
                   </div>
                 </template>
               </div>
@@ -926,7 +967,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
             <!-- LAYER: Layered analyses -->
             <div class="detail-section" x-show="cardExtras[card.policy_id] && cardExtras[card.policy_id].analyses && cardExtras[card.policy_id].analyses.length" style="display:none">
-              <div class="detail-heading" data-en="Our Layered Analyses" data-es="Nuestros Análisis por Capas">Our Layered Analyses</div>
+              <div class="detail-heading" data-en="Our Layered Analyses" data-es="Nuestros análisis por capas">Our Layered Analyses</div>
               <p style="font-size:0.74rem;color:var(--muted);margin-bottom:0.8em;" data-en="Computed analyses on this card's indicators — rollups with confidence intervals, correlations, segregation indices — from the shared analyses cache." data-es="Análisis calculados sobre los indicadores de esta tarjeta — agregaciones con intervalos de confianza, correlaciones, índices de segregación — desde la caché compartida de análisis.">Computed analyses on this card's indicators — rollups with confidence intervals, correlations, segregation indices — from the shared analyses cache.</p>
               <div class="table-wrapper" style="overflow-x:auto;">
                 <table class="county-mini-table">
@@ -941,8 +982,8 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                   <tbody>
                     <template x-for="a in (cardExtras[card.policy_id] ? cardExtras[card.policy_id].analyses : [])" :key="a.id">
                       <tr>
-                        <td style="font-weight:500;" x-text="fmtAnalysisLabel(a)"></td>
-                        <td x-text="(a.scope_level || '') + ' ' + (a.scope_geoid || '')"></td>
+                        <td style="font-weight:500;" :lang="analysisLabelLang(a)" x-text="fmtAnalysisLabel(a)"></td>
+                        <td :lang="enIfSame(a.scope_level, scopeLabel(a.scope_level))" x-text="scopeLabel(a.scope_level) + ' ' + (a.scope_geoid || '')"></td>
                         <td x-text="a.vintage"></td>
                         <td class="county-val" x-text="a.score_count || '—'"></td>
                       </tr>
@@ -958,8 +999,8 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
               <div class="detail-stats">
                 <template x-for="(stats, indicator) in card.statewide_context" :key="indicator">
                   <div class="detail-stat">
-                    <div class="detail-stat-val" x-text="fmtNum(stats.mean)"></div>
-                    <div class="detail-stat-label" x-text="$store.i18n.t('evidence.avg_of') + ' ' + fmtLabel(indicator).toLowerCase() + ' ' + $store.i18n.t('evidence.across')"></div>
+                    <div class="detail-stat-val" x-text="indVal(indicator, stats.mean)"></div>
+                    <div class="detail-stat-label" x-text="avgOfLabel(indicator)"></div>
                   </div>
                 </template>
               </div>
@@ -967,7 +1008,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
             <!-- County variation -->
             <div class="detail-section" x-show="Object.keys(card.county_variation || {}).length">
-              <div class="detail-heading" data-en="County-Level Variation" data-es="Variación a Nivel de Condado">County-Level Variation</div>
+              <div class="detail-heading" data-en="County-Level Variation" data-es="Variación a nivel de condado">County-Level Variation</div>
               <div class="detail-stats">
                 <template x-for="(v, indicator) in card.county_variation" :key="indicator">
                   <div class="detail-stat">
@@ -992,7 +1033,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
             <!-- Top need counties -->
             <div class="detail-section" x-show="card.top_need_counties && card.top_need_counties.length">
-              <div class="detail-heading" data-en="Counties With Highest Need" data-es="Condados con Mayor Necesidad">Counties With Highest Need</div>
+              <div class="detail-heading" data-en="Counties With Highest Need" data-es="Condados con mayor necesidad">Counties With Highest Need</div>
               <p style="font-size:0.78rem;color:var(--muted);margin-bottom:1em;" data-en="Click any county to explore its full profile on its county page." data-es="Haz clic en un condado para ver su perfil completo en su página de condado.">Click any county to explore its full profile on its county page.</p>
               <div class="table-wrapper" style="overflow-x:auto;">
                 <table class="county-mini-table">
@@ -1005,8 +1046,8 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                   </thead>
                   <tbody>
                     <template x-for="c in card.top_need_counties" :key="c.geoid">
-                      <tr class="county-row" tabindex="0" role="link" :aria-label="c.county_name + ' — ' + $store.i18n.t('evidence.county_link')" @click="goCounty(c.geoid)" @keydown.enter="goCounty(c.geoid)">
-                        <td style="font-weight:500;color:var(--accent);" x-text="c.county_name"></td>
+                      <tr class="county-row" tabindex="0" role="link" :aria-label="countyLabel(c.county_name) + ' — ' + $store.i18n.t('evidence.county_link')" @click="goCounty(c.geoid)" @keydown.enter="goCounty(c.geoid)">
+                        <td style="font-weight:500;color:var(--accent);" x-text="countyLabel(c.county_name)"></td>
                         <td class="county-geoid" x-text="c.geoid"></td>
                         <td class="county-val" x-text="fmtNum(countyVal(c))"></td>
                       </tr>
@@ -1026,7 +1067,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
             <!-- Bottom need counties -->
             <div class="detail-section" x-show="card.bottom_need_counties && card.bottom_need_counties.length">
-              <div class="detail-heading" data-en="Counties With Lowest Need" data-es="Condados con Menor Necesidad">Counties With Lowest Need</div>
+              <div class="detail-heading" data-en="Counties With Lowest Need" data-es="Condados con menor necesidad">Counties With Lowest Need</div>
               <p style="font-size:0.78rem;color:var(--muted);margin-bottom:1em;" data-en="Click any county to explore its full profile on its county page." data-es="Haz clic en un condado para ver su perfil completo en su página de condado.">Click any county to explore its full profile on its county page.</p>
               <div class="table-wrapper" style="overflow-x:auto;">
                 <table class="county-mini-table">
@@ -1039,8 +1080,8 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                   </thead>
                   <tbody>
                     <template x-for="c in card.bottom_need_counties" :key="c.geoid">
-                      <tr class="county-row" tabindex="0" role="link" :aria-label="c.county_name + ' — ' + $store.i18n.t('evidence.county_link')" @click="goCounty(c.geoid)" @keydown.enter="goCounty(c.geoid)">
-                        <td style="font-weight:500;color:var(--accent);" x-text="c.county_name"></td>
+                      <tr class="county-row" tabindex="0" role="link" :aria-label="countyLabel(c.county_name) + ' — ' + $store.i18n.t('evidence.county_link')" @click="goCounty(c.geoid)" @keydown.enter="goCounty(c.geoid)">
+                        <td style="font-weight:500;color:var(--accent);" x-text="countyLabel(c.county_name)"></td>
                         <td class="county-geoid" x-text="c.geoid"></td>
                         <td class="county-val" x-text="fmtNum(countyVal(c))"></td>
                       </tr>
@@ -1054,22 +1095,22 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             <div class="detail-section">
               <div class="detail-heading" data-en="Methodology &amp; Citations" data-es="Metodología y Citas">Methodology &amp; Citations</div>
               <div class="methodology-note">
-                <strong data-en="Data source:" data-es="Fuente de datos:">Data source:</strong> <span data-en="PDI platform — the live sources and vintages for each indicator are listed in the platform's variable catalog, and every value in the Data Right Now section is queried from the database at view time." data-es="Plataforma PDI — las fuentes y vintages en vivo de cada indicador aparecen en el catálogo de variables de la plataforma, y cada valor de la sección Los Datos en Este Momento se consulta de la base de datos al momento de ver.">PDI platform — the live sources and vintages for each indicator are listed in the platform's variable catalog, and every value in the Data Right Now section is queried from the database at view time.</span><br>
+                <strong data-en="Data source:" data-es="Fuente de datos:">Data source:</strong> <span data-en="PDI platform — the live sources and vintages for each indicator are listed in the platform's variable catalog, and every value in the Data Right Now section is queried from the database at view time." data-es="Plataforma PDI — las fuentes y ediciones en vivo de cada indicador aparecen en el catálogo de variables de la plataforma, y cada valor de la sección «Los datos en este momento» se consulta de la base de datos al momento de ver.">PDI platform — the live sources and vintages for each indicator are listed in the platform's variable catalog, and every value in the Data Right Now section is queried from the database at view time.</span><br>
                 <strong data-en="Methodology:" data-es="Metodología:">Methodology:</strong> <span data-en="County-level variation analyzed across all 72 Wisconsin counties. Key indicators are linked to each policy position via the equity dimension crosswalk. Need rankings use raw indicator values sorted by policy relevance (ascending for positive metrics like income, descending for burden metrics like poverty rate)." data-es="La variación a nivel de condado se analiza en los 72 condados de Wisconsin. Los indicadores clave están vinculados a cada posición de política a través de la tabla de correspondencia de dimensiones de equidad. Las clasificaciones de necesidad usan valores brutos de indicadores, ordenados según la relevancia de la política (ascendente para métricas positivas como el ingreso, descendente para métricas de carga como la tasa de pobreza).">County-level variation analyzed across all 72 Wisconsin counties. Key indicators are linked to each policy position via the equity dimension crosswalk. Need rankings use raw indicator values sorted by policy relevance (ascending for positive metrics like income, descending for burden metrics like poverty rate).</span><br>
                 <strong data-en="Data quality:" data-es="Calidad de los datos:">Data quality:</strong>
-                <span x-text="card.data_quality"></span> —
+                <span :lang="enIfSame(card.data_quality, qualLabel(card.data_quality))" x-text="qualLabel(card.data_quality)"></span> —
                 <template x-if="card.data_quality === 'strong'">
                   <span data-en="High-confidence indicators with CV &lt; 15% and full county coverage." data-es="Indicadores de alta confianza con CV &lt; 15% y cobertura completa de condados.">High-confidence indicators with CV &lt; 15% and full county coverage.</span>
                 </template>
                 <template x-if="card.data_quality === 'moderate'">
                   <span data-en="Moderate confidence; some indicators have CV 15–30% or partial county coverage." data-es="Confianza moderada; algunos indicadores tienen CV de 15–30% o cobertura parcial de condados.">Moderate confidence; some indicators have CV 15–30% or partial county coverage.</span>
                 </template>
-                <template x-if="card.data_quality === 'low'">
+                <template x-if="card.data_quality === 'weak' || card.data_quality === 'low'">
                   <span data-en="Limited data availability; use as suggestive evidence only." data-es="Disponibilidad de datos limitada; úsese solo como evidencia sugestiva.">Limited data availability; use as suggestive evidence only.</span>
                 </template>
                 <br>
                 <strong data-en="Policy ID:" data-es="ID de política:">Policy ID:</strong> <span x-text="card.policy_id"></span> ·
-                <strong data-en="Equity dimension:" data-es="Dimensión de equidad:">Equity dimension:</strong> <span x-text="fmtLabel(card.equity_dimension)"></span>
+                <strong data-en="Equity dimension:" data-es="Dimensión de equidad:">Equity dimension:</strong> <span :lang="enIfSame(card.equity_dimension, dimLabel(card.equity_dimension))" x-text="dimLabel(card.equity_dimension)"></span>
               </div>
             </div>
 
@@ -1125,6 +1166,10 @@ function evidenceGallery() {
     categoryFilter: '',
     equityFilter: PDIDeepLink.getParam('dimension', ''),
     expandedCard: null,
+    // The page language is fixed per URL (the toggle navigates), so read it once.
+    lang: (location.pathname === '/es' || location.pathname.indexOf('/es/') === 0) ? 'es' : 'en',
+    findingsEs: {},
+    _findingsEsStarted: false,
     pageSize: 12,
     visibleCount: 12,
 
@@ -1132,13 +1177,81 @@ function evidenceGallery() {
     get categories() {
       const cats = new Set();
       this.allCards.forEach(c => { if (c.category) cats.add(c.category); });
-      return Array.from(cats).sort();
+      // Sorted by the label shown, in the page language.
+      return Array.from(cats).sort((a, b) => this.catLabel(a).localeCompare(this.catLabel(b), this.lang));
     },
 
     get equityDimensions() {
       const dims = new Set();
       this.allCards.forEach(c => { if (c.equity_dimension) dims.add(c.equity_dimension); });
-      return Array.from(dims).sort();
+      // Sorted by the label shown, in the page language.
+      return Array.from(dims).sort((a, b) => this.dimLabel(a).localeCompare(this.dimLabel(b), this.lang));
+    },
+
+    /* ── Display labels (the filter values stay the English keys) ── */
+    catLabel(cat) { return window.PDIVarLabels ? PDIVarLabels.category(cat, this.lang) : (cat || ''); },
+    dimLabel(id) { return window.PDIVarLabels ? PDIVarLabels.dimension(id, this.lang) : fmtLabel(id); },
+    qualLabel(v) { return window.PDIVarLabels ? PDIVarLabels.quality(v, this.lang) : (v || ''); },
+    countyLabel(n) { return window.PDIVarLabels ? PDIVarLabels.countyName(n, this.lang) : (n || ''); },
+    indLabel(ind) {
+      const l = window.PDIAcs ? PDIAcs.label(ind, this.lang) : '';
+      return (l && l !== ind) ? l : fmtLabel(ind);
+    },
+    // An indicator value with its unit: '%' for percent fields, '$' for dollars.
+    indVal(ind, v) {
+      const f = window.PDIAcs && PDIAcs.fields ? PDIAcs.fields[ind] : null;
+      if (v == null || !f) return fmtNum(v);
+      if (f.fmt === 'percent') return PDIAcs.format(ind, v);
+      if (f.fmt === 'dollar') return '$' + fmtNum(v);
+      return fmtNum(v);
+    },
+    // The indicator inside "Unweighted average of … across counties". The three
+    // population fields read as a share; the rest lose only their first capital.
+    avgOfLabel(ind) {
+      const shares = {
+        pct_hispanic: ['Hispanic or Latino share', 'porcentaje de población hispana o latina'],
+        pct_non_hispanic_black: ['Black, non-Hispanic share', 'porcentaje de población negra no hispana'],
+        pct_poc: ['people-of-color share', 'porcentaje de personas de color'],
+      };
+      const es = this.lang === 'es';
+      if (shares[ind]) {
+        return this.$store.i18n.t('evidence.avg_of_share') + ' ' + shares[ind][es ? 1 : 0] + ' ' + this.$store.i18n.t('evidence.across');
+      }
+      // Spanish: each phrase carries its own article ("de la", "del", "de los").
+      const esArt = {
+        poverty_rate: ['evidence.avg_of', 'la tasa de pobreza'],
+        median_hh_income: ['evidence.avg_of_share', 'ingreso mediano del hogar'],
+        pct_cost_burdened: ['evidence.avg_of', 'los hogares con carga del costo de vivienda'],
+        pct_severely_cost_burdened: ['evidence.avg_of', 'la carga severa del costo de vivienda'],
+        uninsured_rate: ['evidence.avg_of', 'la tasa de personas sin seguro'],
+      };
+      if (es && esArt[ind]) {
+        return this.$store.i18n.t(esArt[ind][0]) + ' ' + esArt[ind][1] + ' ' + this.$store.i18n.t('evidence.across');
+      }
+      const l = this.indLabel(ind);
+      return this.$store.i18n.t('evidence.avg_of') + ' ' + l.charAt(0).toLowerCase() + l.slice(1) + ' ' + this.$store.i18n.t('evidence.across');
+    },
+    // 'en' only when a Spanish page still shows the English value. Words that
+    // are the same in both languages are Spanish too.
+    enIfSame(orig, shown) { return (this.lang === 'es' && orig && orig === shown && !SAME_IN_ES[orig]) ? 'en' : null; },
+
+    // Spanish findings (S2): Spanish URLs only, fetched once; English is the fallback.
+    findingFor(card) {
+      const es = this.lang === 'es' && this.findingsEs[card.policy_id];
+      return es || card.key_finding;
+    },
+    findingLang(card) {
+      return (this.lang === 'es' && this.findingsEs[card.policy_id]) ? 'es' : 'en';
+    },
+    async loadFindingsEs() {
+      if (this.lang !== 'es' || this._findingsEsStarted) return;
+      this._findingsEsStarted = true;
+      try {
+        const r = await fetch('/static/evidence_cards.es.json');
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const o = await r.json();
+        this.findingsEs = (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+      } catch (e) { this.findingsEs = {}; }
     },
 
     // Cards are drawn in batches so the page stays short and the main thread free.
@@ -1170,12 +1283,16 @@ function evidenceGallery() {
         cards = cards.filter(c => {
           if (c.policy_title.toLowerCase().includes(q)) return true;
           if (c.key_finding.toLowerCase().includes(q)) return true;
+          if (this.findingFor(c).toLowerCase().includes(q)) return true;
           if (c.policy_id.toLowerCase().includes(q)) return true;
           if (c.category.toLowerCase().includes(q)) return true;
+          if (this.catLabel(c.category).toLowerCase().includes(q)) return true;
           if (c.equity_dimension.toLowerCase().includes(q)) return true;
-          // Search indicator names
+          if (this.dimLabel(c.equity_dimension).toLowerCase().includes(q)) return true;
+          // Search indicator names, as shown and as keyed
           for (const ind of Object.keys(c.statewide_context || {})) {
             if (fmtLabel(ind).toLowerCase().includes(q)) return true;
+            if (this.indLabel(ind).toLowerCase().includes(q)) return true;
           }
           return false;
         });
@@ -1192,6 +1309,19 @@ function evidenceGallery() {
       if (dim) { this.equityFilter = dim; }
       var search = params.get('search');
       if (search) { this.searchQuery = decodeURIComponent(search); }
+
+      // Under 360 px the full search placeholder does not fit: use a shorter
+      // one there (the aria-label keeps the full wording).
+      var search_in = this.$root.querySelector('.search-wrap input');
+      var narrow = window.matchMedia('(max-width: 359px)');
+      var fitPlaceholder = function () {
+        if (!search_in) return;
+        search_in.setAttribute('data-en-placeholder', narrow.matches ? 'Search title, finding…' : 'Search title, finding or indicator…');
+        search_in.setAttribute('data-es-placeholder', narrow.matches ? 'Buscar título, hallazgo…' : 'Buscar título, hallazgo o indicador…');
+        if (window.LangToggle) window.LangToggle.refresh(search_in.parentNode);
+      };
+      if (narrow.matches) fitPlaceholder();
+      if (narrow.addEventListener) narrow.addEventListener('change', fitPlaceholder);
 
       // Inject Copy Link button
       PDIDeepLink.autoInjectCopyButton();
@@ -1223,6 +1353,9 @@ function evidenceGallery() {
       this.cardsLoading = true;
       this.cardsError = '';
       try {
+        // Not awaited: the cards render now, and findingFor() picks up the
+        // Spanish findings when they arrive (English until then).
+        this.loadFindingsEs();
         const resp = await fetch('/v1/policy/evidence-cards?limit=1000');
         if (!resp.ok) throw new Error(`HTTP ${resp.status} ${resp.statusText}`);
         const data = await resp.json();
@@ -1341,16 +1474,46 @@ function evidenceGallery() {
       }
     },
 
-    fmtAnalysisLabel(a) {
-      const names = {
-        tract_rollup: 'County rollup', dissimilarity: 'Segregation index',
-        correlation_matrix: 'Correlation matrix', composite_index: 'Composite index',
-        spearman: 'Rank correlation', factor_rollup: 'County factor rollup',
-        lisa: 'Spatial cluster map', ols_regression: 'Regression',
-      };
+    // [English, Spanish] analysis type names.
+    _analysisNames: {
+      tract_rollup: ['County rollup', 'Resumen por condado'],
+      dissimilarity: ['Segregation index', 'Índice de segregación'],
+      correlation_matrix: ['Correlation matrix', 'Matriz de correlación'],
+      composite_index: ['Composite index', 'Índice compuesto'],
+      spearman: ['Rank correlation', 'Correlación por puestos'],
+      factor_rollup: ['County factor rollup', 'Resumen de factores por condado'],
+      lisa: ['Spatial cluster map', 'Mapa de agrupamientos espaciales'],
+      ols_regression: ['Regression', 'Regresión'],
+    },
+    // Measures behind an analysis, shown by name (group pairs by their label).
+    _analysisSubjects(a) {
       const p = a.parameters || {};
-      const subject = p.variable_id || (Array.isArray(p.variables) ? p.variables.join(', ') : (p.group_pair || ''));
-      return (names[a.type] || a.type) + (subject ? ' — ' + subject : '');
+      const ids = p.variable_id ? [p.variable_id] : (Array.isArray(p.variables) ? p.variables : []);
+      const L = window.PDIVarLabels;
+      if (ids.length) return ids.map(v => {
+        if (this.lang === 'es') return { text: L ? L.name(v, 'es') : v, en: !(L && L.hasName(v)) };
+        // English: the ACS label, else a catalog-free English name, else the id.
+        if (window.PDIAcs && PDIAcs.fields && PDIAcs.fields[v]) return { text: PDIAcs.label(v, 'en'), en: false };
+        const t = L ? L.name(v, 'en') : v;
+        return { text: (t === v.replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase())) ? v : t, en: false };
+      });
+      if (p.group_pair) return [{ text: (L && L.groupPair) ? L.groupPair(p.group_pair, this.lang) : p.group_pair, en: !(L && L.groupPair) }];
+      return [];
+    },
+    fmtAnalysisLabel(a) {
+      const n = this._analysisNames[a.type];
+      const subject = this._analysisSubjects(a).map(s => s.text).join(', ');
+      return (n ? n[this.lang === 'es' ? 1 : 0] : a.type) + (subject ? ' — ' + subject : '');
+    },
+    // 'en' on a Spanish page when any part of the label is still English.
+    analysisLabelLang(a) {
+      if (this.lang !== 'es') return null;
+      if (!this._analysisNames[a.type]) return 'en';
+      return this._analysisSubjects(a).some(s => s.en) ? 'en' : null;
+    },
+    scopeLabel(level) {
+      const es = { state: 'estado', county: 'condado', tract: 'sección censal' };
+      return (this.lang === 'es' && es[level]) ? es[level] : (level || '');
     },
 
     /* ── Filters ──────────────────────────────────────────────── */
@@ -1374,6 +1537,9 @@ function evidenceGallery() {
   };
 }
 
+/* Category labels whose Spanish is the same word as the English key. */
+const SAME_IN_ES = { Cannabis: true };
+
 /* ── Shared formatters ─────────────────────────────────────────── */
 function fmtLabel(s) {
   if (!s) return '';
@@ -1386,15 +1552,16 @@ function fmtLabel(s) {
 function fmtNum(n) {
   if (n == null) return '\u2014';
   if (typeof n === 'number') {
+    var es = location.pathname === '/es' || location.pathname.indexOf('/es/') === 0;
     // Format with appropriate precision
-    if (Math.abs(n) >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+    if (Math.abs(n) >= 1000000) return (n / 1000000).toFixed(1) + (es ? ' millones' : 'M');
     if (Math.abs(n) >= 1000) {
       // Check if it's a dollar amount or population-like
-      if (n > 10000) return (n / 1000).toFixed(1) + 'K';
-      return n.toLocaleString();
+      if (n > 10000) return (n / 1000).toFixed(1) + (es ? ' mil' : 'K');
+      return n.toLocaleString('en-US');
     }
     if (Math.abs(n) < 1) return n.toFixed(3);
-    if (Number.isInteger(n)) return n.toLocaleString();
+    if (Number.isInteger(n)) return n.toLocaleString('en-US');
     return n.toFixed(1);
   }
   return String(n);

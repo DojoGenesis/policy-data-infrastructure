@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"embed"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -197,7 +198,8 @@ SELECT
     geoid, level, COALESCE(parent_geoid,''), name,
     COALESCE(state_fips,''), COALESCE(county_fips,''),
     %s, COALESCE(land_area_m2, 0),
-    %s
+    %s,
+    retired_at
 FROM geographies
 WHERE geoid = $1`, populationExpr, latLonExpr)
 
@@ -205,12 +207,15 @@ WHERE geoid = $1`, populationExpr, latLonExpr)
 
 	var g geo.Geography
 	var level string
+	var retiredAt *time.Time // NULL for a current geography
 	err := row.Scan(
 		&g.GEOID, &level, &g.ParentGEOID, &g.Name,
 		&g.StateFIPS, &g.CountyFIPS,
 		&g.Population, &g.LandAreaM2,
 		&g.Lat, &g.Lon,
+		&retiredAt,
 	)
+	g.RetiredAt = retiredAt
 	if err != nil {
 		if err == pgx.ErrNoRows {
 			return nil, fmt.Errorf("store: GetGeography: geoid %q not found", geoid)
@@ -330,7 +335,8 @@ SELECT
     geoid, level, COALESCE(parent_geoid,''), name,
     COALESCE(state_fips,''), COALESCE(county_fips,''),
     %s, COALESCE(land_area_m2, 0),
-    %s
+    %s,
+    retired_at
 FROM geographies
 %s
 ORDER BY geoid
@@ -346,15 +352,18 @@ LIMIT %d OFFSET %d`, populationExpr, latLonExpr, whereClause, limit, offset)
 	for rows.Next() {
 		var g geo.Geography
 		var level string
+		var retiredAt *time.Time
 		if err := rows.Scan(
 			&g.GEOID, &level, &g.ParentGEOID, &g.Name,
 			&g.StateFIPS, &g.CountyFIPS,
 			&g.Population, &g.LandAreaM2,
 			&g.Lat, &g.Lon,
+			&retiredAt,
 		); err != nil {
 			return nil, fmt.Errorf("store: QueryGeographies scan: %w", err)
 		}
 		g.Level = geo.Level(level)
+		g.RetiredAt = retiredAt
 		result = append(result, g)
 	}
 	if err := rows.Err(); err != nil {
@@ -1327,7 +1336,8 @@ func (s *PostgresStore) ListAnalyses(ctx context.Context) ([]AnalysisSummary, er
 SELECT a.id, a.type,
        COALESCE(a.scope_geoid, ''), COALESCE(a.scope_level::text, ''),
        COALESCE(a.vintage, ''), a.computed_at::text,
-       (SELECT COUNT(*) FROM analysis_scores sc WHERE sc.analysis_id = a.id)
+       (SELECT COUNT(*) FROM analysis_scores sc WHERE sc.analysis_id = a.id),
+       COALESCE(a.parameters, '{}'::jsonb)
 FROM analyses a
 ORDER BY a.computed_at DESC`
 
@@ -1340,14 +1350,17 @@ ORDER BY a.computed_at DESC`
 	var result []AnalysisSummary
 	for rows.Next() {
 		var as AnalysisSummary
+		var params []byte
 		if err := rows.Scan(
 			&as.ID, &as.Type,
 			&as.ScopeGEOID, &as.ScopeLevel,
 			&as.Vintage, &as.ComputedAt,
 			&as.ScoreCount,
+			&params,
 		); err != nil {
 			return nil, fmt.Errorf("store: ListAnalyses scan: %w", err)
 		}
+		as.Parameters = json.RawMessage(params)
 		result = append(result, as)
 	}
 	if err := rows.Err(); err != nil {

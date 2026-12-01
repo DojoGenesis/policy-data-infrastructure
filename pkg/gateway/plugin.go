@@ -77,6 +77,12 @@ func (p *PolicyPlugin) Health() error { return nil }
 // The caller is responsible for choosing a URL prefix (e.g. /api/policy).
 func (p *PolicyPlugin) RegisterRoutes(group *gin.RouterGroup) {
 	geoidMW := ValidateGEOID()
+	// Read-only JSON gets an ETag (seam S12): catalog data may be cached for
+	// five minutes; analysis runs always revalidate, since a re-run changes
+	// them. POSTs, SSE, the narrative HTML, captions, chat and the health
+	// checks are left alone.
+	catalog := JSONETag("public, max-age=300")
+	runs := JSONETag("no-cache")
 
 	// Every JSON POST body is capped (contract 9f); an over-cap body is 413
 	// request_too_large. GET routes are also registered for HEAD.
@@ -86,10 +92,10 @@ func (p *PolicyPlugin) RegisterRoutes(group *gin.RouterGroup) {
 	group.Use(RejectBadText())
 
 	// Geography endpoints.
-	GetHead(group, "/geographies", p.handleListGeographies)
-	GetHead(group, "/geographies/:geoid", geoidMW, p.handleGetGeography)
-	GetHead(group, "/geographies/:geoid/children", geoidMW, p.handleGetChildren)
-	GetHead(group, "/geographies/:geoid/indicators", geoidMW, p.handleGetIndicators)
+	GetHead(group, "/geographies", catalog, p.handleListGeographies)
+	GetHead(group, "/geographies/:geoid", catalog, geoidMW, p.handleGetGeography)
+	GetHead(group, "/geographies/:geoid/children", catalog, geoidMW, p.handleGetChildren)
+	GetHead(group, "/geographies/:geoid/indicators", catalog, geoidMW, p.handleGetIndicators)
 	GetHead(group, "/geographies/:geoid/ranks", geoidMW, p.handleGetRanks)
 
 	// Query & comparison.
@@ -106,16 +112,16 @@ func (p *PolicyPlugin) RegisterRoutes(group *gin.RouterGroup) {
 	GetHead(group, "/pipeline/events", p.handlePipelineEvents)
 
 	// Variable metadata catalog.
-	GetHead(group, "/variables", p.handleListVariables)
+	GetHead(group, "/variables", catalog, p.handleListVariables)
 
 	// Analysis runs + detail + scores. The POST is the queued-run surface:
 	// auth (when configured) and the run budget gate it BEFORE the endpoint
 	// does any work (ADR-014 D10).
-	GetHead(group, "/analyses", p.handleListAnalyses)
+	GetHead(group, "/analyses", runs, p.handleListAnalyses)
 	group.POST("/analyses", runAuthMiddleware(p.runToken), p.handleCreateAnalysisRun)
 	GetHead(group, "/analyses/runs/:id", p.handleGetAnalysisRun)
-	GetHead(group, "/analyses/:id", p.handleGetAnalysis)
-	GetHead(group, "/analyses/:id/scores", p.handleGetAnalysisScores)
+	GetHead(group, "/analyses/:id", runs, p.handleGetAnalysis)
+	GetHead(group, "/analyses/:id/scores", runs, p.handleGetAnalysisScores)
 
 	// Aggregation.
 	group.POST("/aggregate", p.handleAggregate)
@@ -124,14 +130,14 @@ func (p *PolicyPlugin) RegisterRoutes(group *gin.RouterGroup) {
 	group.POST("/composite", p.handleComposite)
 
 	// Data source info.
-	GetHead(group, "/sources", p.handleListSources)
+	GetHead(group, "/sources", catalog, p.handleListSources)
 
 	// Policy positions.
-	GetHead(group, "/policies", p.handleListPolicies)
-	GetHead(group, "/policies/:id", p.handleGetPolicy)
+	GetHead(group, "/policies", catalog, p.handleListPolicies)
+	GetHead(group, "/policies/:id", catalog, p.handleGetPolicy)
 
 	// Evidence cards.
-	GetHead(group, "/evidence-cards", p.handleListEvidenceCards)
+	GetHead(group, "/evidence-cards", catalog, p.handleListEvidenceCards)
 
 	// Factor scores.
 	GetHead(group, "/geographies/:geoid/factors", geoidMW, p.handleGetFactors)

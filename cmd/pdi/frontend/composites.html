@@ -5,7 +5,7 @@
 <script>(function(d){var r=d.documentElement;r.classList.add('js');
 try{var t=localStorage.getItem('tp-theme');if(t==='light'||t==='dark'){r.setAttribute('data-theme',t);}}catch(e){}
 if(d.hidden){r.classList.add('motion-failed');}
-window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed');},2000);})(document);</script>
+window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed');},2000);window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.add('nav-failed');}});})(document);</script>
 <style>html.motion-failed .reveal,html.motion-failed .reveal.in{opacity:1!important;transform:none!important;transition:none!important}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Composite Builder | PDI</title>
@@ -276,27 +276,44 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     margin-top: 8px;
   }
 
+  /* The chip is .filter-chip.active (accent fill), so the remove button takes
+     the chip's own text colour: accent-on-accent was 1:1 and the 'x' was
+     invisible. 24 x 24 is the WCAG 2.2 target-size minimum. */
+  .geoid-chips .filter-chip {
+    min-height: 32px;
+    gap: 4px;
+    cursor: default;
+  }
+
   .geoid-chip-remove {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 16px;
-    height: 16px;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
     border: none;
     background: color-mix(in srgb, var(--accent) 20%, transparent);
     color: var(--accent);
-    font-size: 0.65rem;
+    font-size: 0.9rem;
     font-weight: 700;
     cursor: pointer;
     line-height: 1;
     padding: 0;
-    margin-left: 2px;
+    margin: 0 -4px 0 4px;
     transition: background-color 120ms ease, color 120ms ease;
   }
   .geoid-chip-remove:hover {
     background: var(--accent);
     color: var(--bg);
+  }
+  .filter-chip.active .geoid-chip-remove {
+    color: inherit;
+    background: color-mix(in srgb, currentColor 22%, transparent);
+  }
+  .filter-chip.active .geoid-chip-remove:hover {
+    color: inherit;
+    background: color-mix(in srgb, currentColor 40%, transparent);
   }
 
   /* ── Variable picker ─────────────────────────────────────────── */
@@ -433,6 +450,12 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     outline: none;
     cursor: pointer;
   }
+  /* The range input has no border to recolour: a solid ring is the keyboard focus cue. */
+  .weight-slider:focus-visible,
+  .perturb-slider:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
   .weight-slider::-webkit-slider-thumb {
     -webkit-appearance: none;
     width: 16px;
@@ -453,6 +476,37 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     background: var(--accent);
     border: 2px solid var(--bg);
     cursor: pointer;
+  }
+
+  /* Touch screens: a 24 px hit area with a 24 px thumb; the visible track
+     stays thin (drawn as a centred gradient, not as the element's height). */
+  @media (pointer: coarse) {
+    .weight-slider,
+    .perturb-label .perturb-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 24px;
+      background: linear-gradient(color-mix(in srgb, var(--text) 10%, transparent),
+                                  color-mix(in srgb, var(--text) 10%, transparent))
+                  center / 100% 6px no-repeat;
+    }
+    .weight-slider::-webkit-slider-thumb,
+    .perturb-label .perturb-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--bg);
+    }
+    .weight-slider::-moz-range-thumb,
+    .perturb-label .perturb-slider::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--bg);
+    }
   }
 
   /* Weight distribution bar — uses .chart-bar-track as container */
@@ -553,6 +607,41 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     align-items: center;
     gap: 10px;
     flex-wrap: wrap;
+  }
+
+  /* Small buttons in a card: 36 px tall so they are comfortable targets. */
+  .btn-compact {
+    font-size: 0.68rem;
+    padding: 0.25em 0.65em;
+    min-height: 36px;
+  }
+  .btn-preset {
+    font-size: 0.75rem;
+    padding: 0.35em 0.85em;
+    min-height: 36px;
+  }
+
+  .perturb-row {
+    margin-top: clamp(10px, 1.5vw, 14px);
+  }
+  .perturb-label {
+    font-size: 0.7rem;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .perturb-slider {
+    width: auto;
+    flex: 0 0 140px;
+    height: 4px;
+  }
+  .perturb-val {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text);
+    min-width: 3em;
+    text-align: right;
   }
 
   .compute-spinner {
@@ -658,9 +747,26 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     margin-bottom: 10px;
   }
 
+  /* The scenarios sit in a grid: a result card was a single tall column of
+     small charts; auto-fill puts as many 200 px+ cells in a row as fit. */
+  .sens-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+    gap: 8px 16px;
+  }
+
   .sens-scenario {
     margin-bottom: 10px;
   }
+  /* In the grid the row gap does the spacing; the chart sits at the foot of its
+     cell so charts line up across a row when a label wraps to two lines. */
+  .sens-grid { margin-bottom: 10px; }
+  .sens-grid .sens-scenario {
+    margin-bottom: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .sens-grid .sens-chart { margin-top: auto; }
 
   .sens-scenario-label {
     font-size: 0.72rem;
@@ -880,7 +986,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   </a>
 
   <!-- ── Hero ──────────────────────────────────────────────────── -->
-  <div class="hero reveal">
+  <div class="hero reveal-now">
     <span class="section-tag" data-en="Composites" data-es="Compuestos">Composites</span>
     <h1 data-en="Composite Index Builder" data-es="Constructor de índice compuesto">Composite Index Builder</h1>
     <p class="hero-subtitle" data-en="Build custom composite indices from any available variables. Select geographies, choose variables, set weights, and explore sensitivity." data-es="Construye índices compuestos personalizados a partir de cualquier variable disponible. Selecciona geografías, elige variables, ajusta las ponderaciones y explora la sensibilidad.">
@@ -927,7 +1033,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                 @click="toggleGeoid(g.geoid); geoSearch = ''; geoDropdownOpen = false"
                 type="button"
               >
-                <span x-text="g.name"></span>
+                <span x-text="geoLabel(g.geoid)"></span>
                 <span style="color:var(--quiet);font-size:0.68rem;margin-left:auto;font-family:var(--font-mono)" x-text="g.geoid"></span>
               </button>
             </template>
@@ -937,9 +1043,9 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         <!-- Selected GEOID chips using .filter-chip pattern -->
         <div class="geoid-chips" x-show="geoids.length > 0">
           <template x-for="geoid in geoids" :key="geoid">
-            <span class="filter-chip active" style="cursor:default">
+            <span class="filter-chip active">
               <span x-text="geoLabel(geoid)"></span>
-              <button class="geoid-chip-remove" @click="removeGeoid(geoid)" aria-label="Remove" data-en-aria-label="Remove" data-es-aria-label="Quitar">&times;</button>
+              <button class="geoid-chip-remove" @click="removeGeoid(geoid, true)" type="button" aria-label="Remove" data-en-aria-label="Remove" data-es-aria-label="Quitar">&times;</button>
             </span>
           </template>
         </div>
@@ -1029,7 +1135,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
       <div class="card reveal">
         <div class="card-heading">
           <span class="section-tag" style="margin-bottom:0" data-en="Weights" data-es="Ponderaciones">Weights</span>
-          <button class="btn btn-ghost" style="font-size:0.68rem;padding:0.25em 0.65em" @click="resetEqualWeights()" x-show="variables.length > 0" data-en="Reset equal" data-es="Restablecer iguales">Reset equal</button>
+          <button class="btn btn-ghost btn-compact" type="button" @click="resetEqualWeights()" x-show="variables.length > 0" data-en="Reset equal" data-es="Restablecer iguales">Reset equal</button>
         </div>
 
         <!-- Weight distribution bar using .chart-bar-track -->
@@ -1055,16 +1161,18 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
           <template x-for="v in variables" :key="v">
             <div class="weight-item">
               <div class="weight-item-header">
-                <span class="weight-item-name" x-text="varName(v)" :title="varName(v)"></span>
+                <label class="weight-item-name" :for="'weight-' + v" x-text="varName(v)" :title="varName(v)"></label>
                 <span class="weight-item-val" x-text="rawWeight(v).toFixed(3)"></span>
               </div>
               <input
                 type="range"
                 class="weight-slider"
+                :id="'weight-' + v"
                 min="0"
                 max="1"
                 step="0.01"
                 :value="rawWeight(v)"
+                :aria-valuetext="rawWeight(v).toFixed(3)"
                 @input="setRawWeight(v, parseFloat($event.target.value))"
               >
             </div>
@@ -1086,13 +1194,13 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         <!-- Preset loader -->
         <div class="preset-bar">
           <span class="preset-label" data-en="Preset:" data-es="Preajuste:">Preset:</span>
-          <button class="btn btn-secondary" style="font-size:0.75rem;padding:0.35em 0.85em" @click="loadNariPreset()" :disabled="presetLoading">
+          <button class="btn btn-secondary btn-preset" type="button" @click="loadNariPreset()" :disabled="presetLoading">
             <span x-show="!presetLoading" data-en="Load the Adversity &amp; Resilience Index" data-es="Cargar el Índice de Adversidad y Resiliencia">Load the Adversity &amp; Resilience Index</span>
             <span x-show="presetLoading" data-en="Loading…" data-es="Cargando…">Loading…</span>
           </button>
           <span style="font-size:0.65rem;color:var(--quiet)" data-en="A ready-made set of measures and weights. Measures this page has no county data for are left out, and the page says which." data-es="Un conjunto listo de medidas y ponderaciones. Se omiten las medidas sin datos de condado en esta página, y la página indica cuáles.">A ready-made set of measures and weights. Measures this page has no county data for are left out, and the page says which.</span>
         </div>
-        <p x-show="presetError" x-cloak class="state-error" style="margin-top:8px;font-size:0.75rem" x-text="presetError"></p>
+        <p x-show="presetError" x-cloak class="state-error" role="alert" style="margin-top:8px;font-size:0.75rem" x-text="presetError"></p>
         <p x-show="presetNote" x-cloak style="margin-top:8px;font-size:0.75rem;color:var(--muted)" x-text="presetNote"></p>
       </div>
 
@@ -1108,7 +1216,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             style="font-size:0.9rem;padding:0.65em 1.6em"
           >
             <span x-show="!computing" data-en="Compute Composite" data-es="Calcular índice compuesto">Compute Composite</span>
-            <span x-show="computing">
+            <span x-show="computing" role="status">
               <span class="compute-spinner"></span>
               <span data-en="Computing…" data-es="Calculando…">Computing…</span>
             </span>
@@ -1122,16 +1230,16 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         </div>
 
         <!-- Sensitivity perturbation control -->
-        <div x-show="uniqueGeoidCount >= 2 && variables.length >= 2" style="margin-top:clamp(10px,1.5vw,14px)">
-          <label style="font-size:0.7rem;color:var(--muted);display:flex;align-items:center;gap:8px">
+        <div x-show="uniqueGeoidCount >= 2 && variables.length >= 2" class="perturb-row">
+          <label class="perturb-label">
             <span data-en="Sensitivity perturbation:" data-es="Perturbación de sensibilidad:">Sensitivity perturbation:</span>
-            <input type="range" min="0.05" max="0.50" step="0.05" x-model.number="perturbation" style="width:auto;flex:0 0 140px;height:4px">
-            <span style="font-family:var(--font-mono);font-size:0.68rem;color:var(--text);min-width:3em;text-align:right" x-text="perturbationPct"></span>
+            <input type="range" class="perturb-slider" min="0.05" max="0.50" step="0.05" x-model.number="perturbation" :aria-valuetext="perturbationPct">
+            <span class="perturb-val" x-text="perturbationPct"></span>
           </label>
         </div>
 
         <!-- Error -->
-        <div x-show="computeError" x-cloak class="state-error" style="margin-top:12px">
+        <div x-show="computeError" x-cloak class="state-error" role="alert" style="margin-top:12px">
           <span x-text="computeError"></span>
           <button class="btn btn-ghost" @click="computeComposite()" style="margin-left:0.75em;font-size:0.75rem" data-en="Retry" data-es="Reintentar">Retry</button>
         </div>
@@ -1299,6 +1407,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         <div class="sens-section" x-show="sensitivity && sensitivity.scenarios && sensitivity.scenarios.length > 0">
           <div class="sens-heading"><span x-text="$store.i18n.t('composites.sensitivity_analysis_prefix')"></span><span x-text="perturbationPct"></span>)</div>
 
+          <div class="sens-grid">
           <template x-for="sc in relevantScenarios(idx)" :key="sc.perturbed_variable + '_' + sc.direction">
             <div class="sens-scenario">
               <div class="sens-scenario-label">
@@ -1331,6 +1440,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
             </div>
           </template>
+          </div>
 
           <!-- Stability is keyed by county, so it is one line per county, not per scenario. -->
           <div class="sens-stability" x-show="stabilityLine(r.geoid)" x-text="stabilityLine(r.geoid)"></div>
@@ -1515,13 +1625,29 @@ function compositeBuilder() {
 
     // ── Geo search results ──────────────────────────────────────
     get geoResults() {
-      if (!this.geoSearch.trim()) return [];
-      const q = this.geoSearch.toLowerCase();
-      const names = Object.entries(this.geoNames);
-      return names
-        .filter(([, name]) => name.toLowerCase().includes(q))
-        .slice(0, 10)
-        .map(([geoid, name]) => ({ geoid, name }));
+      const raw = this.geoSearch.trim();
+      if (!raw) return [];
+      // Match on the normalised name (accents, case, 'Condado de', 'County' and
+      // 'Saint' vs 'St.' ignored, PDI S1), an exact match first. The API name
+      // stays the key; geoLabel() is only what the visitor reads.
+      const L = window.PDIVarLabels;
+      const norm = (x) => (L && L.normCounty) ? L.normCounty(x) : String(x).toLowerCase();
+      const q = norm(this.geoSearch);
+      // Only the generic word ('county', 'Condado de'): show every county (FS6).
+      if (!q) return Object.entries(this.geoNames).map(([geoid, name]) => ({ geoid, name }));
+      // Also match the label the visitor reads ('Condado de Dane'), accents and case ignored.
+      const plain = (x) => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const rawq = plain(raw);
+      // Rank by how the county's own name matches (exact, starts with, contains); a
+      // hit that exists only because the query is part of the generic word ('Condado
+      // de', 'county') comes last and is shown only when no name matches at all.
+      const rank = (g) => g.n === q ? 0 : g.n.startsWith(q) ? 1 : g.n.includes(q) ? 2 : 3;
+      let hits = Object.entries(this.geoNames)
+        .map(([geoid, name]) => ({ geoid, name, n: norm(name), label: plain(this.geoLabel(geoid)) }))
+        .filter((g) => g.n.includes(q) || g.label.includes(rawq));
+      if (hits.some((g) => rank(g) < 3)) hits = hits.filter((g) => rank(g) < 3);
+      hits.sort((a, b) => rank(a) - rank(b));
+      return hits.slice(0, 10).map(({ geoid, name }) => ({ geoid, name }));
     },
 
     // ── Init ────────────────────────────────────────────────────
@@ -1638,12 +1764,27 @@ function compositeBuilder() {
       }
     },
 
-    removeGeoid(geoid) {
+    removeGeoid(geoid, fromChip) {
+      let idx = -1;
+      if (fromChip) idx = this.geoids.indexOf(geoid);
       this.geoids = this.geoids.filter(g => g !== geoid);
+      if (fromChip) {
+        // Keep keyboard focus in the chip list: the next chip's remove button,
+        // the previous one, or the search box when none is left.
+        this.$nextTick(() => {
+          const btns = document.querySelectorAll('.geoid-chip-remove');
+          const el = btns.length ? btns[Math.min(Math.max(idx, 0), btns.length - 1)]
+                                 : document.querySelector('input[type="search"]');
+          if (el) el.focus();
+        });
+      }
     },
 
     geoLabel(geoid) {
-      return this.geoNames[geoid] || geoid;
+      const name = this.geoNames[geoid];
+      if (!name) return geoid;
+      const L = window.PDIVarLabels;
+      return (L && L.countyName) ? L.countyName(name, this.lang) : name;
     },
 
     // ── Variable helpers ────────────────────────────────────────

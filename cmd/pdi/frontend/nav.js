@@ -128,6 +128,7 @@
   }
 
   function initMenu() {
+    w.__tpNavInit = true; d.documentElement.classList.remove('nav-failed');
     toggle = d.querySelector('.site-header .nav-toggle');
     nav = d.querySelector('.site-header .site-nav');
     header = d.querySelector('.site-header');

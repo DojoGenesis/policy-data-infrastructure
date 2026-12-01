@@ -5,6 +5,7 @@ package geo
 
 import (
 	"fmt"
+	"time"
 )
 
 // Level represents a geographic level in the US Census hierarchy.
@@ -53,6 +54,9 @@ type Geography struct {
 	LandAreaM2   float64 `json:"land_area_m2"`
 	Lat          float64 `json:"lat,omitempty"`
 	Lon          float64 `json:"lon,omitempty"`
+	// RetiredAt is when the row was retired (geographies.retired_at), nil
+	// for a current geography. The API exposes it as retired/retired_at.
+	RetiredAt *time.Time `json:"-"`
 }
 
 // LevelFromString parses a level name (case-sensitive) and returns the

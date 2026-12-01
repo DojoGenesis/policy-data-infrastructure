@@ -1,13 +1,18 @@
 package gateway
 
+import "encoding/json"
+
 // ── Request types ───────────────────────────────────────────────────────────
 
 // QueryRequest is the body for POST /query.
 type QueryRequest struct {
-	Level       string   `json:"level"`        // geo level filter (optional)
-	ParentGEOID string   `json:"parent_geoid"` // restrict to children of this GEOID
-	StateFIPS   string   `json:"state_fips"`   // restrict to a state
-	NameSearch  string   `json:"name_search"`  // fuzzy name search
+	Level       string `json:"level"`        // geo level filter (optional)
+	ParentGEOID string `json:"parent_geoid"` // restrict to children of this GEOID
+	StateFIPS   string `json:"state_fips"`   // restrict to a state
+	// CountyFIPS restricts to one county (exactly 3 digits, within the
+	// state); anything else is 400 invalid_request.
+	CountyFIPS  string   `json:"county_fips,omitempty"`
+	NameSearch  string   `json:"name_search"` // fuzzy name search
 	Limit       int      `json:"limit"`
 	Offset      int      `json:"offset"`
 	VariableIDs []string `json:"variable_ids"` // inline indicators to fetch
@@ -84,6 +89,10 @@ type GeographyResponse struct {
 	Lon         float64             `json:"lon,omitempty"`
 	Indicators  []IndicatorResponse `json:"indicators,omitempty"`
 	Scores      []ScoreResponse     `json:"scores,omitempty"`
+	// Retired and RetiredAt are present only for a retired geography
+	// (seam S7): retired is true and retired_at is the UTC date, YYYY-MM-DD.
+	Retired   bool   `json:"retired,omitempty"`
+	RetiredAt string `json:"retired_at,omitempty"`
 }
 
 // IndicatorResponse is a single indicator value in a response.
@@ -205,6 +214,9 @@ type AnalysisSummaryResponse struct {
 	Vintage    string `json:"vintage,omitempty"`
 	ComputedAt string `json:"computed_at"`
 	ScoreCount int    `json:"score_count"`
+	// Parameters is always a JSON object (seam S6): the run's stored
+	// parameters, the same object GET /analyses/:id returns, {} when none.
+	Parameters json.RawMessage `json:"parameters"`
 }
 
 // AnalysisListResponse wraps a list of analysis run summaries.

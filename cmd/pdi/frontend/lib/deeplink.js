@@ -7,6 +7,10 @@
 //   2. PDIDeepLink.readParams()            — returns current URLSearchParams
 //   3. PDIDeepLink.copyLink(buttonEl)      — copies current URL to clipboard
 //   4. PDIDeepLink.renderCopyButton(el)    — renders a "Copy Link" button into el
+//   5. PDIDeepLink.downloadCSV(name, header, rows) — downloads a CSV file
+//   6. PDIDeepLink.copyText(text, buttonEl?)       — copies text; returns a promise
+//   7. PDIDeepLink.citation({title, url, sources, lang}) — a citation string
+//   8. PDIDeepLink.renderActionButton(el, key, onClick)  — "Download CSV" / "Copy citation"
 //
 // Usage:
 //   Load <script src="/static/lib/deeplink.js"></script> before your page script.
@@ -102,7 +106,10 @@
                              es: 'Enlace copiado al portapapeles' },
     /* The spoken name starts with the visible text (WCAG 2.5.3). */
     'deeplink.aria':       { en: 'Copy link to clipboard',
-                             es: 'Copiar enlace al portapapeles' }
+                             es: 'Copiar enlace al portapapeles' },
+    'deeplink.csv':        { en: 'Download CSV', es: 'Descargar CSV' },
+    'deeplink.cite':       { en: 'Copy citation', es: 'Copiar cita' },
+    'deeplink.cited':      { en: 'Citation copied', es: 'Cita copiada' }
   };
 
   // The URL is the truth for language (contract section 5): /es or /es/... is
@@ -130,9 +137,30 @@
     return LINK_ICON + ' <span ' + pair('deeplink.copy') + '>' + t('deeplink.copy') + '</span>';
   }
 
+  // ── Status message for screen readers (WCAG 4.1.3) ─────────────
+  // One visually hidden polite live region, made on first use. The text is
+  // set a moment after the region exists so a reader notices the change, and
+  // cleared when the button goes back to its own label.
+  var statusEl = null;
+  function announce(msg, ms) {
+    if (!document.body) return;
+    if (!statusEl) {
+      statusEl = document.createElement('span');
+      statusEl.className = 'visually-hidden';
+      statusEl.setAttribute('role', 'status');
+      statusEl.setAttribute('aria-live', 'polite');
+      document.body.appendChild(statusEl);
+    }
+    var el = statusEl;
+    el.textContent = '';
+    setTimeout(function () { el.textContent = msg; }, 50);
+    setTimeout(function () { if (el.textContent === msg) el.textContent = ''; }, ms);
+  }
+
   // ── Flash "Copied!" on the button ──────────────────────────────
   PDIDeepLink._flashCopied = function (el) {
     if (!el) return;
+    announce(t('deeplink.copied'), 1800);
     var origHTML = el.innerHTML;
     var origTitle = el.getAttribute('title') || '';
     el.innerHTML = CHECK_ICON + ' <span ' + pair('deeplink.copied') + '>' +
@@ -204,6 +232,116 @@
       PDIDeepLink.renderCopyButton(container);
     }
   };
+
+  // ── CSV download ───────────────────────────────────────────────
+  // header: array of strings; rows: array of arrays. Fields with a comma, a
+  // double quote, CR or LF are quoted (quotes doubled); numbers are written as
+  // String(n), never abbreviated or localised; lines end in CRLF; the file
+  // starts with a UTF-8 BOM so spreadsheets read the accents.
+  function csvField(v) {
+    var s = v == null ? '' : String(v);
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  PDIDeepLink.downloadCSV = function (filename, header, rows) {
+    var lines = [];
+    if (header && header.length) lines.push(header.map(csvField).join(','));
+    (rows || []).forEach(function (r) { lines.push(r.map(csvField).join(',')); });
+    var blob = new Blob(['\ufeff' + lines.join('\r\n') + (lines.length ? '\r\n' : '')],
+                        { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename || 'data.csv';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 0);
+  };
+
+  // ── Copy any text; returns a promise. With buttonEl, flashes
+  //    "Citation copied" for 2 s ───────────────────────────────────
+  function flashCited(el) {
+    if (!el) return;
+    var key = el.getAttribute('data-key') || 'deeplink.cite';
+    announce(t('deeplink.cited'), 2000);
+    el.textContent = t('deeplink.cited');
+    el.setAttribute('data-flash', '1');
+    setTimeout(function () {
+      el.removeAttribute('data-flash');
+      el.textContent = t(key);
+    }, 2000);
+  }
+
+  function legacyCopy(text) {
+    return new Promise(function (resolve, reject) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      ta.style.top = '-9999px';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      if (ok) { resolve(); } else { reject(new Error('copy failed')); }
+    });
+  }
+
+  PDIDeepLink.copyText = function (text, buttonEl) {
+    var p;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      p = navigator.clipboard.writeText(text).catch(function () { return legacyCopy(text); });
+    } else {
+      p = legacyCopy(text);
+    }
+    return p.then(function () { flashCited(buttonEl); });
+  };
+
+  // ── Citation text ──────────────────────────────────────────────
+  PDIDeepLink.citation = function (o) {
+    o = o || {};
+    var es = o.lang === 'es';
+    var d = new Date();
+    var date = es
+      ? d.toLocaleDateString('es-US', { day: 'numeric', month: 'long', year: 'numeric' })
+      : d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    var out = 'Policy Data Infrastructure (TresPies LLC). ' + (o.title || '') + '. ' + (o.url || '') + '. ' +
+              (es ? 'Consultado el ' : 'Accessed ') + date + '.';
+    var src = (o.sources || []).filter(function (x) { return x; });
+    if (src.length) out += ' ' + (es ? 'Cifras: ' : 'Figures: ') + src.join('; ') + '.';
+    return out;
+  };
+
+  // ── Render a "Download CSV" or "Copy citation" button ──────────
+  PDIDeepLink.renderActionButton = function (containerEl, key, onClick) {
+    if (!containerEl || !STR[key]) return null;
+    var btn = document.createElement('button');
+    btn.setAttribute('type', 'button');
+    btn.className = 'page-action-btn';
+    btn.setAttribute('data-key', key);
+    btn.setAttribute('data-en', STR[key].en);
+    btn.setAttribute('data-es', STR[key].es);
+    btn.textContent = t(key);
+    if (typeof onClick === 'function') {
+      btn.addEventListener('click', function (e) { onClick(e, btn); });
+    }
+    containerEl.appendChild(btn);
+    return btn;
+  };
+
+  // A second listener beside the one below: re-sets the text of every action
+  // button that is not mid-flash.
+  document.addEventListener('tp:langchange', function () {
+    var btns = document.querySelectorAll('.page-action-btn:not([data-flash])');
+    for (var i = 0; i < btns.length; i++) {
+      var k = btns[i].getAttribute('data-key');
+      if (k && STR[k]) btns[i].textContent = t(k);
+    }
+  });
 
   // If a page switches language in place (LangToggle.setLang), buttons already in
   // the DOM carry data-en/data-es pairs and are re-swapped by lang-toggle.js.

@@ -3,14 +3,15 @@
 > Updated: 2026-11-30 | Last audit: 2026-11-30 (site audit and fix set, branch `fix/pip-267-audit`; see CHANGELOG)
 > Update this file after every work session. Move completed items to CHANGELOG.md.
 
-## P0 — Owner steps after the 2026-11-30 fix set (nothing below is deployed or configured yet)
+## P0 — Owner steps after the 2026-11-30 fix set
 
-- [ ] Deploy only after the migration changes on the branch are reviewed. Confirm with `/health` (`commit` must match): `deploy/OPERATIONS.md` section 1.
-- [ ] Install `deploy/pdi.service` (hardened), `deploy/backup-native.sh` with its service and timer, and `deploy/Caddyfile.example` on the host; run `systemd-analyze verify` and `caddy validate` first (neither was available where the files were written).
-- [ ] Restrict the origin to Cloudflare (Caddy rule, firewall, tunnel or authenticated origin pulls): `deploy/OPERATIONS.md` section 7.
-- [ ] Rotate the production database password; keep the new one only in `/etc/pdi/env`.
-- [ ] Set up the uptime monitor, the alert route and an offsite backup target (`PDI_BACKUP_OFFSITE_CMD`).
-- [ ] Switch off GitHub Pages and remove the custom domain; enable Dependabot alerts and branch protection for `main` (repository settings).
+- [x] `fix/pip-267-audit` merged into `main` on 2026-12-01.
+- [ ] Confirm any deploy with `/health` (`commit` must match): `deploy/OPERATIONS.md` section 1.
+- [ ] Check that `deploy/pdi.service`, `deploy/backup-native.sh` with its service and timer, and the PDI blocks of `deploy/Caddyfile.example` are installed on the host; run `systemd-analyze verify` and `caddy validate` there.
+- [ ] Check that the origin accepts only Cloudflare (Caddy rule, firewall, tunnel or authenticated origin pulls): `deploy/OPERATIONS.md` section 7.
+- [ ] Check that the production database password is a strong, non-default value kept only in `/etc/pdi/env`.
+- [ ] Check that the uptime monitor, the alert route and an offsite backup target (`PDI_BACKUP_OFFSITE_CMD`) are set.
+- [ ] Check that GitHub Pages is off and the custom domain removed; check that Dependabot alerts and branch protection for `main` are on (repository settings).
 - [ ] Decide on the stored April 2026 analyses with old vintage labels (re-run or retire).
 - [ ] Review the governor's-race status columns in `data/policies/*.csv`: the loader does not read them yet, so no page shows them until a loader and page change.
 - [ ] A named release dataset id for CDC PLACES: none exists yet for the 2025 release (the ingest checks the dataset name instead). When CDC publishes the next release, the previous one gets its own id; update `EXPECTED_RELEASE` and the label together.
@@ -34,11 +35,11 @@
 
 ## P1 — Follow-ups from the 2026-08-09 chat routing
 
-- [ ] **No planner on prod, so natural-language data questions still fall to the
-  Gateway.** The structured lane covers rank/lookup/compare/threshold/aggregate
+- [ ] **Natural-language data questions fall to the Gateway unless a planner is
+  configured.** The structured lane covers rank/lookup/compare/threshold/aggregate
   with no model, but anything phrased outside those shapes needs a planner. Set
   `OPENROUTER_API_KEY` (+ optional `OPENROUTER_MODEL`) or `OLLAMA_BASE_URL` in
-  `/etc/pdi/env`; `/chat/schema`'s `planner_configured` flips to true and the
+  the environment file; `/chat/schema`'s `planner_configured` flips to true and the
   client starts using the NL grounded lane automatically [source: chat routing 2026-08-09]
 - [ ] **Widen the client matcher as real questions arrive.** It declines rather
   than guesses, so misses are silent (they just go to prose). `ChatAdapter._lastLane`

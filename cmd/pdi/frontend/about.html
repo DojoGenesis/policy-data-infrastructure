@@ -5,7 +5,8 @@
 <script>(function(d){var r=d.documentElement;r.classList.add('js');
 try{var t=localStorage.getItem('tp-theme');if(t==='light'||t==='dark'){r.setAttribute('data-theme',t);}}catch(e){}
 if(d.hidden){r.classList.add('motion-failed');}
-window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed');},2000);})(document);</script>
+window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed');},2000);
+window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.add('nav-failed');}});})(document);</script>
 <style>html.motion-failed .reveal,html.motion-failed .reveal.in{opacity:1!important;transform:none!important;transition:none!important}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>About — Policy Data Infrastructure</title>
@@ -71,12 +72,23 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     });
   });
 </script>
+<script defer src="/static/lib/var-labels.js"></script>
 <script defer src="/static/alpine.min.js"></script>
 <style>
+  /* A #hash link stops below the sticky header (49 px on phones, 85 px wide), with room
+     for the 22 px the section still rises as it is revealed. */
+  .about-section[id] { scroll-margin-top: 4.5rem; }
+  @media (min-width: 701px) { .about-section[id] { scroll-margin-top: 7rem; } }
 [x-cloak] { display: none !important; }
 
 /* ── About-page layout ──────────────────────────────────────────── */
-.about-section { margin-bottom: var(--section-gap, 48px); }
+.about-section { margin-bottom: calc(var(--section-gap, 48px) * 0.15); }
+/* The band's plane runs flush to its content unless the section pads itself
+   (only the home page defines this for .section-band). Vertical only: the
+   narrow wrapper already supplies the side gutter. The thread above and below
+   each band is cut to a tenth (the section's own bottom margin to 15%) so the page does not grow by the padding. */
+.about-section.section-band { padding-block: clamp(36px, 5.5vw, 68px); }
+main .thread { margin-block: calc(var(--section-gap) * 0.1); }
 
 .about-section-title {
   font-size: clamp(1.3rem, 3.4vw, 1.8rem);
@@ -90,6 +102,10 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   color: var(--muted);
   margin-bottom: 1.25em;
 }
+/* The coverage line is filled from the API after first paint: hold two lines
+   (one from 700px) so the text below does not move when it arrives. */
+#coverage-live { min-height: 2lh; }
+@media (min-width: 700px) { #coverage-live { min-height: 1lh; } }
 
 /* ── Hero stat row ──────────────────────────────────────────────── */
 .hero-stats {
@@ -336,8 +352,11 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 }
 .var-item:last-child { border-bottom: none; }
 .var-name { color: var(--text); font-weight: 500; }
-.var-unit { color: var(--quiet); font-size: 0.7rem; margin-left: 0.5em; }
-.var-desc { color: var(--muted); font-size: 0.7rem; max-width: 38em; text-align: right; }
+.var-unit { color: var(--quiet); font-size: 0.75rem; margin-left: 0.5em; }
+.var-desc { color: var(--muted); font-size: 0.75rem; max-width: 38em; text-align: right; margin-left: auto; }
+@media (max-width: 699px) {
+  .var-desc { flex-basis: 100%; text-align: left; max-width: none; }
+}
 
 /* ── Manim video gallery ────────────────────────────────────────── */
 .manim-grid {
@@ -501,8 +520,25 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: var(--r-card);
+  /* Scroll shadows, CSS only: the two shadows stay with the box, the two covers
+     (same colour as the plane the table sits on) travel with the content and
+     hide a shadow once that end is reached. */
+  background-color: var(--plane-band);
+  background-image:
+    linear-gradient(to right, var(--plane-band), var(--plane-band)),
+    linear-gradient(to left, var(--plane-band), var(--plane-band)),
+    linear-gradient(to right, var(--border-strong), transparent),
+    linear-gradient(to left, var(--border-strong), transparent);
+  background-position: left center, right center, left center, right center;
+  background-repeat: no-repeat;
+  background-size: 28px 100%, 28px 100%, 14px 100%, 14px 100%;
+  background-attachment: local, local, scroll, scroll;
 }
 .about-section .table-wrapper .data-table { margin: 0; }
+/* Cells must not paint over the scroll shadows: the header and the stripes
+   are see-through here (same tints as the shared rule, without the backdrop). */
+.about-section .table-wrapper .data-table th { background: transparent; }
+.about-section .table-wrapper .data-table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--bg-alt) 50%, transparent); }
 </style>
   <!-- Motion kit — scroll reveals, FLIP, counters (spine/kits/motion) -->
   <script defer src="/static/motion.js"></script>
@@ -539,13 +575,13 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 <main id="main" class="wrap-narrow" x-data="aboutPage()">
 
   <!-- ── Platform Overview ────────────────────────────────────────── -->
-  <section class="about-section section-band reveal" id="overview">
+  <section class="about-section section-band reveal-now" id="overview">
     <span class="section-tag" data-en="About PDI" data-es="Acerca de PDI">About PDI</span>
-    <h1 class="about-section-title" data-en="Platform Overview" data-es="Resumen de la Plataforma">Platform Overview</h1>
+    <h1 class="about-section-title" data-en="Platform Overview" data-es="Resumen de la plataforma">Platform Overview</h1>
     <p class="about-section-subtitle" data-en="An open-source policy data platform that brings together census, health, social vulnerability and food-access data at the county and census tract level. The public site holds Wisconsin only." data-es="Una plataforma de datos de políticas de código abierto que reúne datos de censo, salud, vulnerabilidad social y acceso a alimentos a nivel de condado y de sección censal. El sitio público cubre solo Wisconsin.">An open-source policy data platform that brings together census, health, social vulnerability and food-access data at the county and census tract level. The public site holds Wisconsin only.</p>
-    <p class="about-section-subtitle" id="coverage-live" aria-live="polite" x-text="coverageText"></p>
+    <p class="about-section-subtitle" id="coverage-live" aria-live="polite" :aria-busy="counties === null &amp;&amp; !countsFailed ? 'true' : 'false'" x-text="coverageText"><span data-en="Counts read from the API: –– counties and ––– census tracts, on ––––––––– –, ––––." data-es="Cifras leídas de la API: –– condados y ––– secciones censales, el – de –––––––––– de ––––.">Counts read from the API: –– counties and ––– census tracts, on ––––––––– –, ––––.</span></p>
 
-    <p><span data-en="PDI ingests public data from " data-es="PDI recopila datos públicos de ">PDI ingests public data from </span><strong x-text="sourcesPhrase"></strong><span data-en=", keeps " data-es=", mantiene ">, keeps </span><strong x-text="variablesPhrase"></strong><span data-en=", and runs a " data-es=" y ejecuta un ">, and runs a </span><strong data-en="5-layer statistical engine" data-es="motor estadístico de 5 capas">5-layer statistical engine</strong><span data-en=" grounded in peer-reviewed methodology. From raw indicators to query-time composites, every computation is documented, reproducible, and open." data-es=" fundamentado en metodología revisada por pares. Desde indicadores en bruto hasta compuestos en tiempo de consulta, cada cálculo está documentado, es reproducible y es abierto."> grounded in peer-reviewed methodology. From raw indicators to query-time composites, every computation is documented, reproducible, and open.</span></p>
+    <p><span data-en="PDI ingests public data from " data-es="PDI recopila datos públicos de ">PDI ingests public data from </span><strong x-text="sourcesPhrase"><span data-en="– sources that have data" data-es="– fuentes que tienen datos">– sources that have data</span></strong><span data-en=", keeps " data-es=", mantiene ">, keeps </span><strong x-text="variablesPhrase"><span data-en="a catalog of –– variables" data-es="un catálogo de –– variables">a catalog of –– variables</span></strong><span data-en=", and runs a " data-es=" y ejecuta un ">, and runs a </span><strong data-en="5-layer statistical engine" data-es="motor estadístico de 5 capas">5-layer statistical engine</strong><span data-en=" grounded in peer-reviewed methodology. From raw indicators to query-time composites, every computation is documented, reproducible, and open." data-es=" fundamentado en metodología revisada por pares. Desde indicadores en bruto hasta compuestos en tiempo de consulta, cada cálculo está documentado, es reproducible y es abierto."> grounded in peer-reviewed methodology. From raw indicators to query-time composites, every computation is documented, reproducible, and open.</span></p>
 
     <p><span data-en="The platform runs on a seven-stage DAG pipeline — " data-es="La plataforma se ejecuta sobre un pipeline DAG de siete etapas — ">The platform runs on a seven-stage DAG pipeline — </span><em data-en="fetch → validate → process → enrich → analyze → synthesize → deliver" data-es="obtener → validar → procesar → enriquecer → analizar → sintetizar → entregar">fetch &rarr; validate &rarr; process &rarr; enrich &rarr; analyze &rarr; synthesize &rarr; deliver</em><span data-en=" — with stages executing in concurrent waves via topological sort. Raw indicators are stored in PostGIS, validated features are derived mathematically, and composites exist only at query time with mandatory sensitivity analysis." data-es=" — con etapas que se ejecutan en oleadas concurrentes mediante ordenamiento topológico. Los indicadores en bruto se almacenan en PostGIS, las características validadas se derivan matemáticamente, y los compuestos existen solo en el momento de la consulta con análisis de sensibilidad obligatorio."> — with stages executing in concurrent waves via topological sort. Raw indicators are stored in PostGIS, validated features are derived mathematically, and composites exist only at query time with mandatory sensitivity analysis.</span></p>
 
@@ -557,42 +593,42 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   <!-- ── Five-Layer Architecture ──────────────────────────────────── -->
   <section class="about-section section-band section-band--alt reveal" id="architecture">
     <span class="section-tag" data-en="Architecture" data-es="Arquitectura">Architecture</span>
-    <h2 class="about-section-title" data-en="Five-Layer Statistical Architecture" data-es="Arquitectura Estadística de Cinco Capas">Five-Layer Statistical Architecture</h2>
+    <h2 class="about-section-title" data-en="Five-Layer Statistical Architecture" data-es="Arquitectura estadística de cinco capas">Five-Layer Statistical Architecture</h2>
     <p class="about-section-subtitle" data-en="Each layer builds on the one below. Composites exist only at the top — computed at query time, never stored as truth." data-es="Cada capa se construye sobre la anterior. Los compuestos existen solo en la cima — se calculan en el momento de la consulta, nunca se almacenan como verdad absoluta.">Each layer builds on the one below. Composites exist only at the top — computed at query time, never stored as truth.</p>
 
     <div class="arch-diagram">
       <div class="arch-layer" style="background:var(--plane-1, var(--raised));">
         <div class="arch-layer-num" data-en="Layer 5" data-es="Capa 5">Layer 5</div>
-        <div class="arch-layer-name" data-en="Composite Views" data-es="Vistas Compuestas">Composite Views</div>
+        <div class="arch-layer-name" data-en="Composite Views" data-es="Vistas compuestas">Composite Views</div>
         <div class="arch-layer-desc" data-en="Query-time only. Geometric mean aggregation with automated sensitivity analysis (±20% weight perturbation). Never persisted. Multiple composite specifications can coexist for different policy questions." data-es="Solo en tiempo de consulta. Agregación por media geométrica con análisis de sensibilidad automatizado (perturbación de peso ±20%). Nunca se almacena de forma persistente. Pueden coexistir múltiples especificaciones de compuestos para distintas preguntas de política.">Query-time only. Geometric mean aggregation with automated sensitivity analysis (&plusmn;20% weight perturbation). Never persisted. Multiple composite specifications can coexist for different policy questions.</div>
       </div>
       <div class="arch-layer">
         <div class="arch-layer-num" data-en="Layer 4" data-es="Capa 4">Layer 4</div>
-        <div class="arch-layer-name" data-en="Spatial Analysis" data-es="Análisis Espacial">Spatial Analysis</div>
+        <div class="arch-layer-name" data-en="Spatial Analysis" data-es="Análisis espacial">Spatial Analysis</div>
         <div class="arch-layer-desc" data-en="LISA local Moran's I clusters (HH/LL/HL/LH)." data-es="Agrupamientos espaciales LISA con la I de Moran local (HH/LL/HL/LH).">LISA local Moran's I clusters (HH/LL/HL/LH).</div>
       </div>
       <div class="arch-layer" style="background:var(--plane-1, var(--raised));">
         <div class="arch-layer-num" data-en="Layer 3" data-es="Capa 3">Layer 3</div>
-        <div class="arch-layer-name" data-en="Factor Scores" data-es="Puntuaciones Factoriales">Factor Scores</div>
+        <div class="arch-layer-name" data-en="Factor Scores" data-es="Puntuaciones factoriales">Factor Scores</div>
         <div class="arch-layer-desc" data-en="Exploratory Factor Analysis with oblimin rotation, run on the Wisconsin data. Dimensions named by loading profile; variable loadings documented. Per-tract factor scores, with percentile ranks among the tracts loaded." data-es="Análisis Factorial Exploratorio con rotación oblimin, aplicado a los datos de Wisconsin. Las dimensiones se nombran según su perfil de cargas; las cargas de las variables están documentadas. Puntuaciones factoriales por sección censal, con puestos percentiles entre las secciones censales cargadas.">Exploratory Factor Analysis with oblimin rotation, run on the Wisconsin data. Dimensions named by loading profile; variable loadings documented. Per-tract factor scores, with percentile ranks among the tracts loaded.</div>
       </div>
       <div class="arch-layer">
         <div class="arch-layer-num" data-en="Layer 2" data-es="Capa 2">Layer 2</div>
-        <div class="arch-layer-name" data-en="Validated Features" data-es="Características Validadas">Validated Features</div>
-        <div class="arch-layer-desc" data-en="ICE (Index of Concentration at the Extremes), Dissimilarity Index, z-scores, percentile ranks, and coefficient of variation (CV) reliability flags. Bootstrap confidence intervals for selected statistics." data-es="ICE (Índice de Concentración en los Extremos), Índice de Disimilitud, z-scores, puestos percentiles y marcadores de confiabilidad por coeficiente de variación (CV). Intervalos de confianza bootstrap para algunas estadísticas.">ICE (Index of Concentration at the Extremes), Dissimilarity Index, z-scores, percentile ranks, and coefficient of variation (CV) reliability flags. Bootstrap confidence intervals for selected statistics.</div>
+        <div class="arch-layer-name" data-en="Validated Features" data-es="Características validadas">Validated Features</div>
+        <div class="arch-layer-desc" data-en="ICE (Index of Concentration at the Extremes), Dissimilarity Index, z-scores, percentile ranks, and coefficient of variation (CV) reliability flags. Bootstrap confidence intervals for selected statistics." data-es="Índice de concentración en los extremos (ICE), índice de disimilitud, z-scores, puestos percentiles y marcadores de confiabilidad por coeficiente de variación (CV). Intervalos de confianza bootstrap para algunas estadísticas.">ICE (Index of Concentration at the Extremes), Dissimilarity Index, z-scores, percentile ranks, and coefficient of variation (CV) reliability flags. Bootstrap confidence intervals for selected statistics.</div>
       </div>
       <div class="arch-layer" style="background:var(--plane-1, var(--raised));">
         <div class="arch-layer-num" data-en="Layer 1" data-es="Capa 1">Layer 1</div>
-        <div class="arch-layer-name" data-en="Raw Indicators" data-es="Indicadores en Bruto">Raw Indicators</div>
+        <div class="arch-layer-name" data-en="Raw Indicators" data-es="Indicadores en bruto">Raw Indicators</div>
         <div class="arch-layer-desc" data-en="Stored in PostGIS with vintage tracking. ACS estimates carry a margin of error and, where it can be computed, a coefficient of variation flag and reliability tier (high / moderate / low). CDC PLACES, CDC SVI and USDA values carry no reliability tier, and USDA values carry no margin of error. Geo-enabled for spatial queries at all levels." data-es="Almacenados en PostGIS con seguimiento de la edición (año de referencia de los datos). Las estimaciones de la ACS incluyen margen de error y, donde se puede calcular, un marcador de coeficiente de variación y un nivel de confiabilidad (alto / moderado / bajo). Los valores de CDC PLACES, CDC SVI y USDA no tienen nivel de confiabilidad, y los de USDA no tienen margen de error. Habilitados geoespacialmente para consultas espaciales en todos los niveles.">Stored in PostGIS with vintage tracking. ACS estimates carry a margin of error and, where it can be computed, a coefficient of variation flag and reliability tier (high / moderate / low). CDC PLACES, CDC SVI and USDA values carry no reliability tier, and USDA values carry no margin of error. Geo-enabled for spatial queries at all levels.</div>
       </div>
     </div>
 
     <!-- Video: Pipeline DAG (system architecture, not gated behind a separate page) -->
-    <div class="video-label" data-en="📹 How the Ingest Pipeline Runs" data-es="📹 Cómo Funciona el Pipeline de Ingesta">📹 How the Ingest Pipeline Runs</div>
+    <div class="video-label" data-en="📹 How the Ingest Pipeline Runs" data-es="📹 Cómo funciona el pipeline de ingesta">📹 How the Ingest Pipeline Runs</div>
     <div class="video-player" x-data="pipelineVideo()">
       <div class="video-wrapper">
-        <video x-ref="video" src="/static/videos/pipeline_dag.mp4" preload="none"
+        <video x-ref="video" src="/static/videos/pipeline_dag.mp4" preload="none" poster="/static/videos/pipeline_dag.jpg"
           :controls="playing" @play="playing=true" @pause="playing=false" @ended="playing=false"
           playsinline muted></video>
         <button class="video-play-btn" x-show="!playing" @click="play()" aria-label="Play video" data-en-aria-label="Play video" data-es-aria-label="Reproducir video">
@@ -610,8 +646,8 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
        Alpine auto-calls a data object's own init(). Here it would double the
        GET /v1/policy/sources fetch. Do not re-add it. -->
   <section class="about-section section-band reveal" id="sources" x-data="sourcesData()">
-    <span class="section-tag" data-en="Data Sources" data-es="Fuentes de Datos">Data Sources</span>
-    <h2 class="about-section-title" data-en="Data Sources" data-es="Fuentes de Datos">Data Sources</h2>
+    <span class="section-tag" data-en="Data Sources" data-es="Fuentes de datos">Data Sources</span>
+    <h2 class="about-section-title" data-en="Data Sources" data-es="Fuentes de datos">Data Sources</h2>
     <p class="about-section-subtitle" data-en="Read from the PDI API when the page loads. Each source below holds data in the public instance." data-es="Se leen de la API de PDI al cargar la página. Cada fuente de abajo tiene datos en la instancia pública.">Read from the PDI API when the page loads. Each source below holds data in the public instance.</p>
 
     <div x-show="loading" x-cloak class="loading-row" data-en="Loading sources&hellip;" data-es="Cargando fuentes&hellip;">Loading sources&hellip;</div>
@@ -628,13 +664,13 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                 <tr>
                   <th data-en="Source" data-es="Fuente">Source</th>
                   <th data-en="Variables" data-es="Variables">Variables</th>
-                  <th data-en="Geographic Levels" data-es="Niveles Geográficos">Geographic Levels</th>
+                  <th data-en="Geographic Levels" data-es="Niveles geográficos">Geographic Levels</th>
                 </tr>
               </thead>
               <tbody>
                 <template x-for="s in rows" :key="s.key">
                   <tr>
-                    <td style="font-weight:500;" x-text="s.name"></td>
+                    <td style="font-weight:500;" x-text="pdiSourceName(s.name, $store.i18n.lang)"></td>
                     <td x-text="s.variables == null ? '—' : s.variables"></td>
                     <td x-text="levelsText(s.levels)"></td>
                   </tr>
@@ -654,38 +690,38 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   <!-- ── Statistical Methodology ──────────────────────────────────── -->
   <section class="about-section section-band section-band--alt reveal" id="methodology">
     <span class="section-tag" data-en="Methodology" data-es="Metodología">Methodology</span>
-    <h2 class="about-section-title" data-en="Statistical Methodology" data-es="Metodología Estadística">Statistical Methodology</h2>
+    <h2 class="about-section-title" data-en="Statistical Methodology" data-es="Metodología estadística">Statistical Methodology</h2>
     <p class="about-section-subtitle" data-en="Six core methods. Each grounded in peer-reviewed research." data-es="Seis métodos centrales. Cada uno respaldado por investigación revisada por pares.">Six core methods. Each grounded in peer-reviewed research.</p>
 
     <div class="method-grid">
       <div class="method-card">
-        <div class="method-card-name" data-en="ICE — Index of Concentration at the Extremes" data-es="ICE — Índice de Concentración en los Extremos">ICE — Index of Concentration at the Extremes</div>
-        <div class="method-card-cite">Krieger et al., American Journal of Public Health, 2016</div>
+        <div class="method-card-name" data-en="ICE — Index of Concentration at the Extremes" data-es="Índice de concentración en los extremos (ICE)">ICE — Index of Concentration at the Extremes</div>
+        <div class="method-card-cite" lang="en">Krieger et al., American Journal of Public Health, 2016</div>
         <div class="method-card-desc" data-en="Measures spatial polarization without collapsing race and income. Formula: (people in one extreme group − people in the opposite extreme group) ÷ total population. Runs from −1 to 1. Captures both ends of the distribution simultaneously." data-es="Mide la polarización espacial sin combinar raza e ingreso en una sola medida. Fórmula: (personas de un grupo extremo − personas del grupo extremo opuesto) ÷ población total. Va de −1 a 1. Captura ambos extremos de la distribución simultáneamente.">Measures spatial polarization without collapsing race and income. Formula: (people in one extreme group − people in the opposite extreme group) ÷ total population. Runs from −1 to 1. Captures both ends of the distribution simultaneously.</div>
       </div>
       <div class="method-card">
-        <div class="method-card-name" data-en="Dissimilarity Index" data-es="Índice de Disimilitud">Dissimilarity Index</div>
-        <div class="method-card-cite">Massey &amp; Denton, 1988</div>
+        <div class="method-card-name" data-en="Dissimilarity Index" data-es="Índice de disimilitud">Dissimilarity Index</div>
+        <div class="method-card-cite" lang="en">Massey &amp; Denton, 1988</div>
         <div class="method-card-desc" data-en="D = 0.5 × Σ |bi/B − wi/W|. Canonical measure of residential segregation between two groups." data-es="D = 0.5 × Σ |bi/B − wi/W|. Medida canónica de la segregación residencial entre dos grupos.">D = 0.5 &times; &sum; |b<sub>i</sub>/B &minus; w<sub>i</sub>/W|. Canonical measure of residential segregation between two groups.</div>
       </div>
       <div class="method-card">
-        <div class="method-card-name" data-en="LISA — Local Indicators of Spatial Association" data-es="LISA — Indicadores Locales de Asociación Espacial">LISA — Local Indicators of Spatial Association</div>
-        <div class="method-card-cite">Anselin, Geographical Analysis, 1995</div>
+        <div class="method-card-name" data-en="LISA — Local Indicators of Spatial Association" data-es="LISA — indicadores locales de asociación espacial">LISA — Local Indicators of Spatial Association</div>
+        <div class="method-card-cite" lang="en">Anselin, Geographical Analysis, 1995</div>
         <div class="method-card-desc" data-en="Identifies statistically significant spatial clusters (HH, LL, HL, LH) from local Moran's I decomposition." data-es="Identifica agrupamientos espaciales estadísticamente significativos (HH, LL, HL, LH) a partir de la descomposición local de la I de Moran.">Identifies statistically significant spatial clusters (HH, LL, HL, LH) from local Moran's I decomposition.</div>
       </div>
       <div class="method-card">
-        <div class="method-card-name" data-en="Factor Analysis" data-es="Análisis Factorial">Factor Analysis</div>
-        <div class="method-card-cite">Kolak et al., JAMA Network Open, 2020</div>
+        <div class="method-card-name" data-en="Factor Analysis" data-es="Análisis factorial">Factor Analysis</div>
+        <div class="method-card-cite" lang="en">Kolak et al., JAMA Network Open, 2020</div>
         <div class="method-card-desc" data-en="PDI&#x27;s third layer uses exploratory factor analysis with oblimin rotation on its own Wisconsin data, and names each factor by its loading profile. Kolak et al. (2020) built a related neighborhood index for US census tracts with principal component analysis." data-es="La tercera capa de PDI usa análisis factorial exploratorio con rotación oblimin sobre sus propios datos de Wisconsin, y nombra cada factor según su perfil de cargas. Kolak et al. (2020) construyeron un índice de vecindario relacionado para las secciones censales de EE. UU. con análisis de componentes principales.">PDI's third layer uses exploratory factor analysis with oblimin rotation on its own Wisconsin data, and names each factor by its loading profile. Kolak et al. (2020) built a related neighborhood index for US census tracts with principal component analysis.</div>
       </div>
       <div class="method-card">
-        <div class="method-card-name" data-en="Bootstrap Confidence Intervals" data-es="Intervalos de Confianza Bootstrap">Bootstrap Confidence Intervals</div>
-        <div class="method-card-cite">Efron &amp; Tibshirani, 1993</div>
+        <div class="method-card-name" data-en="Bootstrap Confidence Intervals" data-es="Intervalos de confianza bootstrap">Bootstrap Confidence Intervals</div>
+        <div class="method-card-cite" lang="en">Efron &amp; Tibshirani, 1993</div>
         <div class="method-card-desc" data-en="Non-parametric resampling for any statistic. Parallelized via Go goroutines for tract-level computation." data-es="Remuestreo no paramétrico para cualquier estadística. Paralelizado mediante goroutines de Go para cálculos a nivel de sección censal.">Non-parametric resampling for any statistic. Parallelized via Go goroutines for tract-level computation.</div>
       </div>
       <div class="method-card">
-        <div class="method-card-name" data-en="Query-Time Composites" data-es="Compuestos en Tiempo de Consulta">Query-Time Composites</div>
-        <div class="method-card-cite">Stiglitz-Sen-Fitoussi, 2009; PMC, 2022&ndash;2025</div>
+        <div class="method-card-name" data-en="Query-Time Composites" data-es="Compuestos en tiempo de consulta">Query-Time Composites</div>
+        <div class="method-card-cite" lang="en">Stiglitz-Sen-Fitoussi, 2009; PMC, 2022&ndash;2025</div>
         <div class="method-card-desc" data-en="Geometric mean aggregation with mandatory sensitivity analysis. Weight perturbation (±20%) and alternative normalization documented per query." data-es="Agregación por media geométrica con análisis de sensibilidad obligatorio. La perturbación de peso (±20%) y la normalización alternativa se documentan por consulta.">Geometric mean aggregation with mandatory sensitivity analysis. Weight perturbation (&plusmn;20%) and alternative normalization documented per query.</div>
       </div>
     </div>
@@ -701,8 +737,9 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
        GET /v1/policy/variables fetch. Do not re-add it. -->
   <section class="about-section section-band reveal" id="variables" x-data="variablesData()">
     <span class="section-tag" data-en="Variables" data-es="Variables">Variables</span>
-    <h2 class="about-section-title" data-en="Variable Catalog" data-es="Catálogo de Variables">Variable Catalog</h2>
+    <h2 class="about-section-title" data-en="Variable Catalog" data-es="Catálogo de variables">Variable Catalog</h2>
     <p class="about-section-subtitle" data-en="The variables in the catalog, grouped by source. A variable marked &quot;No data yet&quot; is defined but holds no values in the public instance." data-es="Las variables del catálogo, agrupadas por fuente. Una variable marcada &quot;Sin datos aún&quot; está definida pero no tiene valores en la instancia pública.">The variables in the catalog, grouped by source. A variable marked "No data yet" is defined but holds no values in the public instance.</p>
+    <p class="about-section-subtitle" x-show="$store.i18n.lang === 'es'" x-cloak data-en="" data-es="Las descripciones de las variables están solo en inglés.">Las descripciones de las variables están solo en inglés.</p>
 
     <div x-show="loading" x-cloak class="loading-row" data-en="Loading variable catalog&hellip;" data-es="Cargando catálogo de variables&hellip;">Loading variable catalog&hellip;</div>
     <div x-show="error" x-cloak class="error-inline" x-text="error"></div>
@@ -715,15 +752,15 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         <div x-show="groupedVariables.length === 0" class="state-empty" x-text="search ? $store.i18n.t('about.no_variables_match') + '\u201c' + search + '\u201d.' : $store.i18n.t('about.no_variables_available')"></div>
         <template x-for="[name, vars] in groupedVariables" :key="name">
           <div class="var-group">
-            <div class="var-group-title" x-text="name + ' (' + vars.length + ')'"></div>
+            <div class="var-group-title" x-text="pdiSourceName(name, $store.i18n.lang) + ' (' + vars.length + ')'"></div>
             <template x-for="v in vars" :key="v.id">
               <div class="var-item">
                 <span>
-                  <span class="var-name" x-text="v.name || v.id"></span>
-                  <span class="var-unit" x-show="v.unit" x-text="v.unit"></span>
+                  <span class="var-name" x-text="pdiVarName(v, $store.i18n.lang)"></span>
+                  <span class="var-unit" x-show="pdiVarUnit(v, $store.i18n.lang)" x-text="pdiVarUnit(v, $store.i18n.lang)"></span>
                   <span class="badge badge-type-unsure" x-show="hasData(v) === false" data-en="No data yet" data-es="Sin datos aún">No data yet</span>
                 </span>
-                <span class="var-desc" x-text="v.description || ''"></span>
+                <span class="var-desc" lang="en" x-text="v.description || ''"></span>
               </div>
             </template>
           </div>
@@ -737,14 +774,14 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   <!-- ── Manim Video Gallery ──────────────────────────────────────── -->
   <section class="about-section section-band section-band--alt reveal" id="manim">
     <span class="section-tag" data-en="Animations" data-es="Animaciones">Animations</span>
-    <h2 class="about-section-title" data-en="Manim Video Gallery" data-es="Galería de Videos de Manim">Manim Video Gallery</h2>
+    <h2 class="about-section-title" data-en="Manim Video Gallery" data-es="Galería de videos de Manim">Manim Video Gallery</h2>
     <p class="about-section-subtitle" data-en="Statistical concept animations explaining the methodology." data-es="Animaciones de conceptos estadísticos que explican la metodología.">Statistical concept animations explaining the methodology.</p>
 
     <div class="manim-grid">
       <div class="manim-video-card">
         <div class="video-player" x-data="pipelineVideo()">
           <div class="video-wrapper">
-            <video x-ref="video" src="/static/videos/zscore.mp4" preload="none"
+            <video x-ref="video" src="/static/videos/zscore.mp4" preload="none" data-poster="/static/videos/zscore.jpg"
               :controls="playing" @play="playing=true" @pause="playing=false" @ended="playing=false"
               playsinline muted></video>
             <button class="video-play-btn" x-show="!playing" @click="play()" aria-label="Play z-score video" data-en-aria-label="Play z-score video" data-es-aria-label="Reproducir video de z-score">
@@ -757,7 +794,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
       <div class="manim-video-card">
         <div class="video-player" x-data="pipelineVideo()">
           <div class="video-wrapper">
-            <video x-ref="video" src="/static/videos/ice.mp4" preload="none"
+            <video x-ref="video" src="/static/videos/ice.mp4" preload="none" data-poster="/static/videos/ice.jpg"
               :controls="playing" @play="playing=true" @pause="playing=false" @ended="playing=false"
               playsinline muted></video>
             <button class="video-play-btn" x-show="!playing" @click="play()" aria-label="Play ICE video" data-en-aria-label="Play ICE video" data-es-aria-label="Reproducir video de ICE">
@@ -770,7 +807,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
       <div class="manim-video-card">
         <div class="video-player" x-data="pipelineVideo()">
           <div class="video-wrapper">
-            <video x-ref="video" src="/static/videos/bootstrap_ci.mp4" preload="none"
+            <video x-ref="video" src="/static/videos/bootstrap_ci.mp4" preload="none" data-poster="/static/videos/bootstrap_ci.jpg"
               :controls="playing" @play="playing=true" @pause="playing=false" @ended="playing=false"
               playsinline muted></video>
             <button class="video-play-btn" x-show="!playing" @click="play()" aria-label="Play bootstrap video" data-en-aria-label="Play bootstrap video" data-es-aria-label="Reproducir video de bootstrap">
@@ -778,12 +815,12 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             </button>
           </div>
         </div>
-        <div class="manim-video-label" data-en="Bootstrap Sampling" data-es="Muestreo Bootstrap">Bootstrap Sampling</div>
+        <div class="manim-video-label" data-en="Bootstrap Sampling" data-es="Muestreo bootstrap">Bootstrap Sampling</div>
       </div>
       <div class="manim-video-card">
         <div class="video-player" x-data="pipelineVideo()">
           <div class="video-wrapper">
-            <video x-ref="video" src="/static/videos/quantile_classification.mp4" preload="none"
+            <video x-ref="video" src="/static/videos/quantile_classification.mp4" preload="none" data-poster="/static/videos/quantile_classification.jpg"
               :controls="playing" @play="playing=true" @pause="playing=false" @ended="playing=false"
               playsinline muted></video>
             <button class="video-play-btn" x-show="!playing" @click="play()" aria-label="Play quantile video" data-en-aria-label="Play quantile video" data-es-aria-label="Reproducir video de cuantiles">
@@ -791,12 +828,12 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             </button>
           </div>
         </div>
-        <div class="manim-video-label" data-en="Quantile Transformation" data-es="Transformación por Cuantiles">Quantile Transformation</div>
+        <div class="manim-video-label" data-en="Quantile Transformation" data-es="Transformación por cuantiles">Quantile Transformation</div>
       </div>
       <div class="manim-video-card">
         <div class="video-player" x-data="pipelineVideo()">
           <div class="video-wrapper">
-            <video x-ref="video" src="/static/videos/lisa_cluster_map.mp4" preload="none"
+            <video x-ref="video" src="/static/videos/lisa_cluster_map.mp4" preload="none" data-poster="/static/videos/lisa_cluster_map.jpg"
               :controls="playing" @play="playing=true" @pause="playing=false" @ended="playing=false"
               playsinline muted></video>
             <button class="video-play-btn" x-show="!playing" @click="play()" aria-label="Play LISA video" data-en-aria-label="Play LISA video" data-es-aria-label="Reproducir video de LISA">
@@ -809,7 +846,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
       <div class="manim-video-card">
         <div class="video-player" x-data="pipelineVideo()">
           <div class="video-wrapper">
-            <video x-ref="video" src="/static/videos/pipeline_dag.mp4" preload="none"
+            <video x-ref="video" src="/static/videos/pipeline_dag.mp4" preload="none" data-poster="/static/videos/pipeline_dag.jpg"
               :controls="playing" @play="playing=true" @pause="playing=false" @ended="playing=false"
               playsinline muted></video>
             <button class="video-play-btn" x-show="!playing" @click="play()" aria-label="Play pipeline DAG video" data-en-aria-label="Play pipeline DAG video" data-es-aria-label="Reproducir video del pipeline DAG">
@@ -817,7 +854,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             </button>
           </div>
         </div>
-        <div class="manim-video-label" data-en="Pipeline DAG Flow" data-es="Flujo del Pipeline DAG">Pipeline DAG Flow</div>
+        <div class="manim-video-label" data-en="Pipeline DAG Flow" data-es="Flujo del pipeline DAG">Pipeline DAG Flow</div>
       </div>
     </div>
   </section>
@@ -827,8 +864,9 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   <!-- ── Research References ──────────────────────────────────────── -->
   <section class="about-section section-band reveal" id="references" x-data="referencesData()" x-init="load()">
     <span class="section-tag" data-en="References" data-es="Referencias">References</span>
-    <h2 class="about-section-title" data-en="Research References" data-es="Referencias de Investigación">Research References</h2>
+    <h2 class="about-section-title" data-en="Research References" data-es="Referencias de investigación">Research References</h2>
     <p class="about-section-subtitle" data-en="Peer-reviewed and technical sources that ground the statistical architecture." data-es="Fuentes revisadas por pares y técnicas que fundamentan la arquitectura estadística.">Peer-reviewed and technical sources that ground the statistical architecture.</p>
+    <p class="about-section-subtitle" x-show="$store.i18n.lang === 'es'" x-cloak data-en="" data-es="Los títulos y hallazgos de las referencias están solo en inglés.">Los títulos y hallazgos de las referencias están solo en inglés.</p>
 
     <div x-show="loading" x-cloak class="loading-row" data-en="Loading references&hellip;" data-es="Cargando referencias&hellip;">Loading references&hellip;</div>
     <div x-show="error" x-cloak class="error-inline" x-text="error"></div>
@@ -838,20 +876,20 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         <div class="table-wrapper" tabindex="0" role="region" aria-label="Research references" data-en-aria-label="Research references" data-es-aria-label="Referencias de investigación">
           <table class="data-table ref-table">
             <thead>
-              <tr><th>#</th><th data-en="Title" data-es="Título">Title</th><th data-en="Authors" data-es="Autores">Authors</th><th data-en="Year" data-es="Año">Year</th><th data-en="Type" data-es="Tipo">Type</th><th data-en="Key Finding" data-es="Hallazgo Clave">Key Finding</th></tr>
+              <tr><th>#</th><th data-en="Title" data-es="Título">Title</th><th data-en="Authors" data-es="Autores">Authors</th><th data-en="Year" data-es="Año">Year</th><th data-en="Type" data-es="Tipo">Type</th><th data-en="Key Finding" data-es="Hallazgo clave">Key Finding</th></tr>
             </thead>
             <tbody>
               <template x-for="r in refs" :key="r.id">
                 <tr>
                   <td class="ref-id" x-text="r.id"></td>
-                  <td class="ref-title">
+                  <td class="ref-title" lang="en">
                     <a x-show="r.url" :href="r.url" target="_blank" rel="noopener" x-text="r.title"></a>
                     <span x-show="!r.url" x-text="r.title"></span>
                   </td>
                   <td class="ref-authors" x-text="r.authors"></td>
                   <td class="ref-year" x-text="r.year"></td>
-                  <td class="ref-type" x-text="r.type"></td>
-                  <td class="ref-key" x-text="r.keyFinding"></td>
+                  <td class="ref-type" x-text="typeLabel(r.type)"></td>
+                  <td class="ref-key" lang="en" x-text="r.keyFinding"></td>
                 </tr>
               </template>
             </tbody>
@@ -994,7 +1032,34 @@ function pdiGroupVariables(vars) {
   return order.map(function (k) { return by[k]; });
 }
 
+/* A link like /about#manim scrolls to its target before the source table, the
+   variable catalog and the references have loaded; they then push the target far
+   down. Once all three have settled, scroll to the target again, unless the
+   visitor has already scrolled or pressed a key. */
+var pdiHash = { waiting: 3, touched: false };
+['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(function (ev) {
+  window.addEventListener(ev, function () { pdiHash.touched = true; }, { passive: true, once: true });
+});
+function pdiHashSettled() {
+  if (--pdiHash.waiting !== 0 || pdiHash.touched || !location.hash) { return; }
+  /* A reload or a back/forward visit restores the visitor's own scroll position: leave it alone. */
+  var nav = (window.performance && performance.getEntriesByType) ? performance.getEntriesByType('navigation')[0] : null;
+  if (nav && nav.type !== 'navigate') { return; }
+  var el = null;
+  try { el = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) { el = null; }
+  if (!el) { return; }
+  requestAnimationFrame(function () {
+    if (!pdiHash.touched) { el.scrollIntoView({ block: 'start', behavior: 'instant' }); }
+  });
+}
+
 function pdiNum(n) { return Number(n).toLocaleString('en-US'); } /* the site writes 1,542 in both languages */
+
+/* Label helpers that still work if lib/var-labels.js did not load: the API's own
+   names show, units stay empty. */
+function pdiVarName(v, lang) { return window.PDIVarLabels ? PDIVarLabels.name(v.id, lang, v.name) : (v.name || v.id || ''); }
+function pdiVarUnit(v, lang) { return window.PDIVarLabels ? PDIVarLabels.unit(v.unit, lang) : ''; }
+function pdiSourceName(n, lang) { return window.PDIVarLabels ? PDIVarLabels.source(n, lang) : (n || ''); }
 
 /* ── About page root scope: live coverage line and overview counts ─── */
 function aboutPage() {
@@ -1005,6 +1070,8 @@ function aboutPage() {
     countsFailed: false,
     sourcesWithData: null,
     variableTotal: null,
+    sourcesFailed: false,
+    variablesFailed: false,
 
     init() {
       var self = this;
@@ -1016,14 +1083,15 @@ function aboutPage() {
       }
       pdiCountLevel('county').then(function (r) { c = r; finish(); }).catch(function () { self.countsFailed = true; });
       pdiCountLevel('tract').then(function (r) { t = r; finish(); }).catch(function () { self.countsFailed = true; });
-      pdiGet('/v1/policy/variables').then(function (r) { self.variableTotal = (r.json.variables || []).length; }).catch(function () {});
+      pdiGet('/v1/policy/variables').then(function (r) { self.variableTotal = (r.json.variables || []).length; }).catch(function () { self.variablesFailed = true; });
       pdiGet('/v1/policy/sources').then(function (r) {
         var j = r.json, srcs = j.sources || [];
         if (typeof j.sources_with_data === 'number') { self.sourcesWithData = j.sources_with_data; }
         else if (srcs.some(function (s) { return 'status' in s; })) {
           self.sourcesWithData = srcs.filter(function (s) { return s.status === 'loaded'; }).length;
         }
-      }).catch(function () {});
+        if (self.sourcesWithData === null) { self.sourcesFailed = true; }
+      }).catch(function () { self.sourcesFailed = true; });
     },
 
     get coverageText() {
@@ -1041,11 +1109,16 @@ function aboutPage() {
       if (this.countsFailed) {
         return es ? 'No se pudieron cargar las cifras en vivo en este momento.' : 'Live counts could not be loaded right now.';
       }
-      return '';
+      /* While the answer is on its way the line is about as long as the final one (a dash stands in for each digit and letter), so it wraps to the same number of lines. */
+      return es
+        ? 'Cifras leídas de la API: –– condados y ––– secciones censales, el – de –––––––––– de ––––.'
+        : 'Counts read from the API: –– counties and ––– census tracts, on ––––––––– –, ––––.';
     },
 
     get sourcesPhrase() {
       var es = this.$store.i18n.lang === 'es', n = this.sourcesWithData;
+      /* While the answer is on its way the phrase is about as long as the final one (a dash stands in for each digit of the number), so the paragraph keeps its height. */
+      if (n === null && !this.sourcesFailed) { return es ? '– fuentes que tienen datos' : '– sources that have data'; }
       if (n === null) { return es ? 'varias fuentes' : 'multiple sources'; }
       if (es) { return pdiNum(n, true) + (n === 1 ? ' fuente que tiene datos' : ' fuentes que tienen datos'); }
       return pdiNum(n, false) + (n === 1 ? ' source that has data' : ' sources that have data');
@@ -1053,6 +1126,7 @@ function aboutPage() {
 
     get variablesPhrase() {
       var es = this.$store.i18n.lang === 'es', n = this.variableTotal;
+      if (n === null && !this.variablesFailed) { return es ? 'un catálogo de –– variables' : 'a catalog of –– variables'; }
       if (n === null) { return es ? 'un catálogo de variables' : 'a catalog of variables'; }
       return es ? 'un catálogo de ' + pdiNum(n, true) + ' variables' : 'a catalog of ' + pdiNum(n, false) + ' variables';
     }
@@ -1067,6 +1141,20 @@ function aboutPage() {
 function pipelineVideo() {
   return {
     playing: false,
+
+    /* A poster is fetched as soon as the attribute exists, so the gallery players
+       carry it as data-poster and get it when they come within 300px of the
+       viewport; the first player keeps its poster attribute. */
+    init() {
+      var vid = this.$refs.video;
+      if (!vid || !vid.getAttribute('data-poster')) { return; }
+      function give() { vid.poster = vid.getAttribute('data-poster'); }
+      if (!('IntersectionObserver' in window)) { give(); return; }
+      var io = new IntersectionObserver(function (entries) {
+        if (entries.some(function (e) { return e.isIntersecting; })) { io.disconnect(); give(); }
+      }, { rootMargin: '300px' });
+      io.observe(vid);
+    },
 
     play() {
       var vid = this.$refs.video;
@@ -1126,6 +1214,7 @@ function sourcesData() {
         // The table renders via `x-if="!loading"`, after the language swap already ran.
         this.$nextTick(() => {
           if (window.LangToggle) { window.LangToggle.refresh(); }
+          pdiHashSettled();
         });
       }
     },
@@ -1178,6 +1267,7 @@ function variablesData() {
         // Same async-render-outruns-swapDOM gap as sourcesData() above.
         this.$nextTick(() => {
           if (window.LangToggle) { window.LangToggle.refresh(); }
+          pdiHashSettled();
         });
       }
     },
@@ -1195,6 +1285,7 @@ function variablesData() {
       return this.variables.filter(v =>
         (v.id || '').toLowerCase().includes(q) ||
         (v.name || '').toLowerCase().includes(q) ||
+        (this.$store.i18n.lang === 'es' && pdiVarName(v, 'es').toLowerCase().includes(q)) ||
         (v.description || '').toLowerCase().includes(q) ||
         (v.source_name || '').toLowerCase().includes(q) ||
         (v.source_id || '').toLowerCase().includes(q)
@@ -1219,6 +1310,24 @@ function referencesData() {
     refs: [],
     loading: true,
     error: '',
+
+    typeLabel(code) {
+      var es = this.$store.i18n.lang === 'es';
+      var names = {
+        peer_reviewed: ['Peer reviewed', 'Revisado por pares'],
+        technical_doc: ['Technical document', 'Documento técnico'],
+        methodology: ['Methodology', 'Metodología'],
+        platform: ['Platform', 'Plataforma'],
+        report: ['Report', 'Informe'],
+        canonical: ['Canonical', 'Canónica'],
+        workshop: ['Workshop', 'Taller'],
+        documentation: ['Documentation', 'Documentación'],
+        federal_standard: ['Federal standard', 'Estándar federal'],
+        textbook: ['Textbook', 'Libro de texto']
+      };
+      var key = String(code || '').toLowerCase();
+      return names[key] ? names[key][es ? 1 : 0] : String(code || '').replace(/_/g, ' ');
+    },
 
     async load() {
       try {
@@ -1249,6 +1358,7 @@ function referencesData() {
         // the references table's th's only exist once `!loading` renders.
         this.$nextTick(() => {
           if (window.LangToggle) { window.LangToggle.refresh(); }
+          pdiHashSettled();
         });
       }
     }

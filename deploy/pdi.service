@@ -12,11 +12,18 @@ StartLimitBurst=5
 Type=simple
 User=pdi
 Group=pdi
-ExecStart=/usr/local/bin/pdi serve --host 127.0.0.1 --port 8340
-# Holds PDI_DATABASE_URL and API keys. Not in this repository. Mode 0640, owned
-# by root. systemd reads it as root before it drops to User=, so the service
-# user needs no read access to it. The binary file is owned by dojo:dojo and
-# only needs to be executable by pdi.
+# The service defaults to loopback below (Environment=PDI_HOST=127.0.0.1) and
+# takes the bind address from PDI_HOST, not from a --host flag: a binary older
+# than the 2026-11-30 release does not know that flag and would fail to start
+# if a rollback ever put it back under this unit. A PDI_HOST line in the
+# environment file overrides the default; without either, the binary would
+# listen on every interface.
+ExecStart=/usr/local/bin/pdi serve --port 8340
+Environment=PDI_HOST=127.0.0.1
+# Holds PDI_DATABASE_URL, API keys, PDI_ENV and, if needed, PDI_HOST. Not in
+# this repository. Keep it mode 600. systemd reads it as root before it drops
+# to User=, so the service user needs no read access to it. The binary file
+# only needs to be executable by the service account.
 EnvironmentFile=/etc/pdi/env
 Restart=on-failure
 RestartSec=10

@@ -149,6 +149,12 @@ func orderedLevels(m map[string]bool) []string {
 // handleListVariables returns the indicator_meta catalog with source info and,
 // for each variable, levels_with_data (contract 5).
 func (p *PolicyPlugin) handleListVariables(c *gin.Context) {
+	// limit/offset are validated like every other list (400 invalid_paging),
+	// but the catalog is small and not paged: a valid request gets every row
+	// (pages send ?limit=1000).
+	if _, _, ok := queryPaging(c, 50); !ok {
+		return
+	}
 	ctx := c.Request.Context()
 	vars, err := p.store.QueryVariables(ctx)
 	if err != nil {
@@ -204,6 +210,10 @@ func (p *PolicyPlugin) handleListVariables(c *gin.Context) {
 // catalogued variable. When a lookup fails, the *_ok flag says the matching
 // figure is a fallback, as before, and the endpoint still answers.
 func (p *PolicyPlugin) handleListSources(c *gin.Context) {
+	// Paging is validated, not applied: the list is short and not paged.
+	if _, _, ok := queryPaging(c, 50); !ok {
+		return
+	}
 	ctx := c.Request.Context()
 
 	sources := []SourceResponse{}
