@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Policy Data Infrastructure</title>
-<meta name="description" content="Open-source national policy data platform. From raw public data to the stories that change how decisions are made.">
+<meta name="description" content="Open-source policy data platform. The public instance holds Wisconsin only. From raw public data to the stories that change how decisions are made.">
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,400;0,700;1,300;1,400&family=Source+Sans+3:wght@300;400;600;700&display=swap');
@@ -144,6 +144,10 @@
 </head>
 <body>
 
+<div style="background:#fff7e0;color:#4a3b00;border-bottom:1px solid #e6c766;padding:10px 16px;font:14px/1.4 system-ui,sans-serif;text-align:center;">
+  Archived overview from April 2026. Figures and card text below were not updated and some are out of date. The current site is <a href="https://policydatainfrastructure.com" style="color:#4a3b00;font-weight:600;">policydatainfrastructure.com</a>; its public instance holds Wisconsin only (72 counties, 1,542 census tracts). Noted November 30, 2026.
+</div>
+
 <!-- ═══════ COVER ═══════ -->
 <header class="cover">
   <div class="cover-inner">
@@ -154,7 +158,7 @@
       <a href="https://github.com/DojoGenesis/policy-data-infrastructure" class="btn btn-primary">View Source</a>
       <a href="#show" class="btn btn-secondary">See it work</a>
     </div>
-    <div class="cover-meta">DojoGenesis &middot; Open Source &middot; Madison, WI</div>
+    <div class="cover-meta">A TresPies LLC project &middot; Open Source</div>
   </div>
   <div class="cover-scroll">Scroll</div>
 </header>
@@ -409,7 +413,7 @@
       <tr><td>COI 3.0</td><td class="partial">Docs</td><td class="yes">Yes</td><td class="no">Download</td><td class="no">No</td><td class="no">Composite</td></tr>
       <tr><td>National Equity Atlas</td><td class="no">No</td><td class="partial">Metro</td><td class="no">No</td><td class="no">No</td><td class="partial">Dashboard</td></tr>
       <tr><td>Opportunity Insights</td><td class="partial">Code</td><td class="yes">Yes</td><td class="no">Download</td><td class="no">No</td><td class="yes">Yes</td></tr>
-      <tr class="hl"><td><strong>PDI</strong></td><td class="yes"><strong>Yes</strong></td><td class="yes"><strong>Yes</strong></td><td class="yes"><strong>REST+SSE</strong></td><td class="yes"><strong>Go tmpl</strong></td><td class="yes"><strong>Yes</strong></td></tr>
+      <tr class="hl"><td><strong>PDI</strong></td><td class="yes"><strong>Yes</strong></td><td class="partial"><strong>Wisconsin data</strong></td><td class="yes"><strong>REST+SSE</strong></td><td class="yes"><strong>Go tmpl</strong></td><td class="yes"><strong>Yes</strong></td></tr>
     </tbody>
   </table>
 </section>
@@ -418,10 +422,10 @@
 <div class="dark">
   <div class="section">
     <div class="section-num">05 &mdash; Where this comes from</div>
-    <h2>From 125 Tracts to 85,000</h2>
+    <h2>From 125 Tracts to 1,542</h2>
     <hr class="section-rule" style="background:var(--amber);">
     <p>PDI began as the Madison Equity Atlas &mdash; a 22-layer GIS platform analyzing 125 census tracts in Dane County, Wisconsin. The Atlas produced <em>Five Mornings in Madison</em>, 70 evidence cards, a founding partnership proposal, and a field guide for decision makers.</p>
-    <p>The Atlas proved that when tract-level data is structured right, it produces stories that move people and evidence that informs campaigns. PDI generalizes that methodology to run for any county in America.</p>
+    <p>The Atlas proved that when tract-level data is structured right, it produces stories that move people and evidence that informs campaigns. PDI generalizes that methodology. The code can load other states; the public instance holds Wisconsin only.</p>
     <p style="font-family:var(--sans);font-size:14px;opacity:0.5;margin-top:24px;">
       Go + Python + PostgreSQL/PostGIS &middot; 12 REST endpoints + SSE streaming &middot; Apache-2.0<br>
       <a href="https://github.com/DojoGenesis/policy-data-infrastructure" style="font-weight:600;font-size:15px;display:inline-block;margin-top:8px;">GitHub &rarr; DojoGenesis/policy-data-infrastructure</a>
@@ -431,7 +435,7 @@
 
 <div class="footer">
   <p style="margin-bottom: 8px;"><a href="report-april-2026.html" style="font-weight: 600;">Read the April 2026 Project Report &rarr;</a></p>
-  Policy Data Infrastructure &middot; <a href="https://github.com/DojoGenesis/policy-data-infrastructure">DojoGenesis</a> &middot; Apache-2.0
+  Policy Data Infrastructure &middot; a TresPies LLC project &middot; <a href="https://github.com/DojoGenesis/policy-data-infrastructure">Source on GitHub</a> &middot; Apache-2.0
 </div>
 </body>
 </html>

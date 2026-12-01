@@ -3,6 +3,8 @@ package gateway
 import (
 	"net/http"
 	"regexp"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
 )
@@ -24,18 +26,42 @@ func ValidateGEOID() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		geoid := c.Param("geoid")
 		if geoid == "" {
-			c.AbortWithStatusJSON(http.StatusBadRequest, ErrorResponse{
-				Error: "missing geoid path parameter",
-			})
+			abortError(c, http.StatusBadRequest, CodeInvalidRequest, "A GEOID is required.", nil)
 			return
 		}
 		if !reGEOID.MatchString(geoid) {
-			c.AbortWithStatusJSON(http.StatusBadRequest, ErrorResponse{
-				Error:  "invalid geoid format",
-				Detail: "GEOIDs must be 2, 5, 11, or 12 zero-padded digits (state / county / tract / block-group)",
-			})
+			abortError(c, http.StatusBadRequest, CodeInvalidRequest,
+				"A GEOID must be 2, 5, 11 or 12 digits (state, county, tract or block group).", nil)
 			return
 		}
 		c.Next()
 	}
+}
+
+// RejectBadText answers 400 invalid_request when the path or any query
+// value carries a NUL byte or is not valid UTF-8. PostgreSQL refuses both in
+// text parameters, so before this a caller's typo (?state_fips=%00%ff,
+// /policies/%00) reached the database and came back as a 500.
+func RejectBadText() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if badText(c.Request.URL.Path) {
+			abortError(c, http.StatusBadRequest, CodeInvalidRequest, msgBadText, nil)
+			return
+		}
+		for _, vals := range c.Request.URL.Query() {
+			for _, v := range vals {
+				if badText(v) {
+					abortError(c, http.StatusBadRequest, CodeInvalidRequest, msgBadText, nil)
+					return
+				}
+			}
+		}
+		c.Next()
+	}
+}
+
+const msgBadText = "The request contains a character the server cannot read (a NUL byte or text that is not UTF-8)."
+
+func badText(s string) bool {
+	return strings.IndexByte(s, 0) >= 0 || !utf8.ValidString(s)
 }

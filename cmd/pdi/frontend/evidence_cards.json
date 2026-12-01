@@ -87,7 +87,7 @@
         "display_value": 6.3
       }
     ],
-    "key_finding": "Wisconsin's highest-poverty counties (Menominee, Milwaukee at 21.7%) would benefit most from this food access policy (statewide mean poverty rate: 10.5%).",
+    "key_finding": "Menominee County has the highest poverty rate among Wisconsin counties (21.7%). The average across Wisconsin's counties (unweighted) is 10.5%. This card uses that measure as a stand-in for food access, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -178,7 +178,7 @@
         "display_value": 6.3
       }
     ],
-    "key_finding": "Counties with the highest poverty rates (Menominee, Milwaukee at 21.7%) face the greatest childcare affordability burden (statewide mean poverty rate: 10.5%).",
+    "key_finding": "Menominee County has the highest poverty rate among Wisconsin counties (21.7%). The average across Wisconsin's counties (unweighted) is 10.5%. This card uses that measure as a stand-in for childcare access, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -269,7 +269,7 @@
         "display_value": 92109.0
       }
     ],
-    "key_finding": "The lowest-income counties (Langlade, Adams) face the highest relative property tax burden for school funding, making them the primary beneficiaries of income-to-property tax reform.",
+    "key_finding": "Langlade and Adams counties have the lowest median household incomes among Wisconsin counties. This card uses that measure as a stand-in for education funding, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -375,7 +375,7 @@
         "display_value": 8.2
       }
     ],
-    "key_finding": "Counties where racial and economic disadvantage compound — particularly Milwaukee, Racine — show the greatest need for equitable education policy.",
+    "key_finding": "Milwaukee and Racine counties rank highest on combined Black population share and poverty rate among Wisconsin counties. This card uses that measure as a stand-in for education equity, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -466,7 +466,7 @@
         "display_value": 92109.0
       }
     ],
-    "key_finding": "The lowest-income counties (Langlade, Adams) face the highest relative property tax burden for school funding, making them the primary beneficiaries of income-to-property tax reform.",
+    "key_finding": "Langlade and Adams counties have the lowest median household incomes among Wisconsin counties. This card uses that measure as a stand-in for education funding, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -557,7 +557,7 @@
         "display_value": 6.3
       }
     ],
-    "key_finding": "Menominee, Milwaukee show the highest need relevant to this policy based on ACS poverty rate as education access proxy (low-income areas have reduced higher education access).",
+    "key_finding": "Menominee and Milwaukee counties rank highest on poverty rate among Wisconsin counties. This card uses that measure as a stand-in for education access, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -648,7 +648,7 @@
         "display_value": 92109.0
       }
     ],
-    "key_finding": "Lower-wage counties like Langlade, Adams have the most to gain from stronger labor protections, collective bargaining, and wage standards.",
+    "key_finding": "Langlade and Adams counties have the lowest median household incomes among Wisconsin counties. This card uses that measure as a stand-in for labor rights, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -739,7 +739,7 @@
         "display_value": 92109.0
       }
     ],
-    "key_finding": "The lowest-income counties in Wisconsin (Langlade, Adams) would see the greatest relative benefit from a $20 minimum wage indexed to cost of living.",
+    "key_finding": "Langlade and Adams counties have the lowest median household incomes among Wisconsin counties. This card uses that measure as a stand-in for income equity, not a direct measure of it.",
     "data_quality": "strong"
   },
   {
@@ -830,7 +830,7 @@
         "display_value": 92109.0
       }
     ],
-    "key_finding": "Lower-wage counties like Langlade, Adams have the most to gain from stronger labor protections, collective bargaining, and wage standards.",
+    "key_finding": "Langlade and Adams counties have the lowest median household incomes among Wisconsin counties. This card uses that measure as a stand-in for labor rights, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -921,7 +921,7 @@
         "display_value": 3.1
       }
     ],
-    "key_finding": "Clark, Menominee have the highest uninsured rates in Wisconsin (22.5%), making them the strongest candidates for BadgerCare expansion (statewide mean: 6.0%).",
+    "key_finding": "Clark County has the highest uninsured rate among Wisconsin counties (22.5%). The average across Wisconsin's counties (unweighted) is 6.0%. This measure relates directly to health coverage.",
     "data_quality": "strong"
   },
   {
@@ -1012,7 +1012,7 @@
         "display_value": 3.1
       }
     ],
-    "key_finding": "Clark, Menominee have the highest uninsured rates in Wisconsin (22.5%), making them the strongest candidates for BadgerCare expansion (statewide mean: 6.0%).",
+    "key_finding": "Clark County has the highest uninsured rate among Wisconsin counties (22.5%). The average across Wisconsin's counties (unweighted) is 6.0%. This measure relates directly to health coverage.",
     "data_quality": "strong"
   },
   {
@@ -1103,7 +1103,7 @@
         "display_value": 3.1
       }
     ],
-    "key_finding": "Clark, Menominee have the highest uninsured rates in Wisconsin (22.5%), making them the strongest candidates for BadgerCare expansion (statewide mean: 6.0%).",
+    "key_finding": "Clark County has the highest uninsured rate among Wisconsin counties (22.5%). The average across Wisconsin's counties (unweighted) is 6.0%. This measure relates directly to health coverage.",
     "data_quality": "strong"
   },
   {
@@ -1209,7 +1209,7 @@
         "display_value": 9.6
       }
     ],
-    "key_finding": "Counties with the highest combined poverty and housing cost burden — Milwaukee, Menominee — face the most acute economic disadvantage and stand to benefit most from structural economic equity reforms.",
+    "key_finding": "Milwaukee and Menominee counties rank highest on combined poverty rate and housing cost burden among Wisconsin counties. This card uses that measure as a stand-in for economic equity, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -1300,7 +1300,7 @@
         "display_value": 3.1
       }
     ],
-    "key_finding": "Clark, Menominee have the highest uninsured rates in Wisconsin (22.5%), making them the strongest candidates for BadgerCare expansion (statewide mean: 6.0%).",
+    "key_finding": "Clark County has the highest uninsured rate among Wisconsin counties (22.5%). The average across Wisconsin's counties (unweighted) is 6.0%. This measure relates directly to health coverage.",
     "data_quality": "strong"
   },
   {
@@ -1391,7 +1391,7 @@
         "display_value": null
       }
     ],
-    "key_finding": "Clark, Menominee show the highest need relevant to this policy based on ACS ACS uninsured rate + CDC no-healthcare-access as health equity gap measure.",
+    "key_finding": "Clark and Menominee counties rank highest on uninsured rate among Wisconsin counties. This card uses that measure as a stand-in for health equity, not a direct measure of it.",
     "data_quality": "strong"
   },
   {
@@ -1497,7 +1497,7 @@
         "display_value": 20.2
       }
     ],
-    "key_finding": "Milwaukee, Dane lead Wisconsin with 35.3% of households cost-burdened (statewide mean: 23.8%), making them primary targets for affordable housing investment.",
+    "key_finding": "Milwaukee County has the highest share of households that are cost-burdened among Wisconsin counties (35.3%). The average across Wisconsin's counties (unweighted) is 23.8%. This measure relates directly to housing affordability.",
     "data_quality": "strong"
   },
   {
@@ -1603,7 +1603,7 @@
         "display_value": 20.2
       }
     ],
-    "key_finding": "Milwaukee, Dane show the highest need relevant to this policy based on ACS housing cost burden as supply shortage indicator (cost burden rises when supply is constrained).",
+    "key_finding": "Milwaukee and Dane counties rank highest on share of households that are cost-burdened among Wisconsin counties. This card uses that measure as a stand-in for housing supply, not a direct measure of it.",
     "data_quality": "strong"
   },
   {
@@ -1709,7 +1709,7 @@
         "display_value": 20.2
       }
     ],
-    "key_finding": "Milwaukee, Dane lead Wisconsin with 35.3% of households cost-burdened (statewide mean: 23.8%), making them primary targets for affordable housing investment.",
+    "key_finding": "Milwaukee County has the highest share of households that are cost-burdened among Wisconsin counties (35.3%). The average across Wisconsin's counties (unweighted) is 23.8%. This measure relates directly to housing affordability.",
     "data_quality": "strong"
   },
   {
@@ -1815,7 +1815,7 @@
         "display_value": 7.8
       }
     ],
-    "key_finding": "Milwaukee, Dane have the highest rates of severe housing cost burden (17.0%), indicating the greatest risk of housing instability (statewide mean: 10.1%).",
+    "key_finding": "Milwaukee County has the highest share of households that are severely cost-burdened among Wisconsin counties (17.0%). The average across Wisconsin's counties (unweighted) is 10.1%. This card uses that measure as a stand-in for housing stability, not a direct measure of it.",
     "data_quality": "strong"
   },
   {
@@ -1921,7 +1921,7 @@
         "display_value": 23.5
       }
     ],
-    "key_finding": "Counties combining high housing cost burden with high poverty — led by Milwaukee, Menominee — face the greatest eviction risk and would benefit most from right-to-counsel protections.",
+    "key_finding": "Milwaukee and Menominee counties rank highest on combined housing cost burden and poverty rate among Wisconsin counties. This card uses that measure as a stand-in for eviction prevention, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -2027,7 +2027,7 @@
         "display_value": 9.6
       }
     ],
-    "key_finding": "Counties with the highest combined poverty and housing cost burden — Milwaukee, Menominee — face the most acute economic disadvantage and stand to benefit most from structural economic equity reforms.",
+    "key_finding": "Milwaukee and Menominee counties rank highest on combined poverty rate and housing cost burden among Wisconsin counties. This card uses that measure as a stand-in for economic equity, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -2118,7 +2118,7 @@
         "display_value": 92109.0
       }
     ],
-    "key_finding": "Langlade, Adams show the highest need relevant to this policy based on ACS median household income (inverse) — lower-income communities have least fiscal autonomy under state levy limits.",
+    "key_finding": "Langlade and Adams counties have the lowest median household incomes among Wisconsin counties. This card uses that measure as a stand-in for fiscal autonomy, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -2209,7 +2209,7 @@
         "display_value": 3.1
       }
     ],
-    "key_finding": "Clark, Menominee have the highest uninsured rates in Wisconsin (22.5%), making them the strongest candidates for BadgerCare expansion (statewide mean: 6.0%).",
+    "key_finding": "Clark County has the highest uninsured rate among Wisconsin counties (22.5%). The average across Wisconsin's counties (unweighted) is 6.0%. This measure relates directly to health coverage.",
     "data_quality": "strong"
   },
   {
@@ -2238,7 +2238,7 @@
     },
     "top_need_counties": [],
     "bottom_need_counties": [],
-    "key_finding": "Insufficient ACS data to identify county-level need for Hospital and nursing home staffing.",
+    "key_finding": "This card does not rank counties for Hospital and nursing home staffing: no county-level measure was available when it was built.",
     "data_quality": "moderate"
   },
   {
@@ -2329,7 +2329,7 @@
         "display_value": 6.3
       }
     ],
-    "key_finding": "Counties with the highest poverty rates (Menominee, Milwaukee at 21.7%) face the greatest childcare affordability burden (statewide mean poverty rate: 10.5%).",
+    "key_finding": "Menominee County has the highest poverty rate among Wisconsin counties (21.7%). The average across Wisconsin's counties (unweighted) is 10.5%. This card uses that measure as a stand-in for childcare access, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -2435,7 +2435,7 @@
         "display_value": 9.6
       }
     ],
-    "key_finding": "Milwaukee, Menominee show the highest need relevant to this policy based on ACS poverty_rate + pct_cost_burdened composite as fiscal inequity measure.",
+    "key_finding": "Milwaukee and Menominee counties rank highest on combined poverty rate and housing cost burden among Wisconsin counties. This card uses that measure as a stand-in for fiscal equity, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -2526,7 +2526,7 @@
         "display_value": 6.3
       }
     ],
-    "key_finding": "High-poverty counties like Menominee, Milwaukee (21.7%) have the highest transit dependency and would benefit most from expanded transit options (statewide mean poverty: 10.5%).",
+    "key_finding": "Menominee County has the highest poverty rate among Wisconsin counties (21.7%). The average across Wisconsin's counties (unweighted) is 10.5%. This card uses that measure as a stand-in for transit access, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -2617,7 +2617,7 @@
         "display_value": 6.3
       }
     ],
-    "key_finding": "Menominee, Milwaukee show the highest need relevant to this policy based on ACS poverty rate as transit safety proxy (safety deficits concentrate in low-income transit-dependent communities).",
+    "key_finding": "Menominee and Milwaukee counties rank highest on poverty rate among Wisconsin counties. This card uses that measure as a stand-in for transit safety, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -2708,7 +2708,7 @@
         "display_value": 6.3
       }
     ],
-    "key_finding": "Menominee, Milwaukee show the highest need relevant to this policy based on ACS poverty rate as transit-housing nexus proxy (low-income residents most dependent on transit-oriented housing).",
+    "key_finding": "Menominee and Milwaukee counties rank highest on poverty rate among Wisconsin counties. This card uses that measure as a stand-in for housing near transit, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -2799,7 +2799,7 @@
         "display_value": 6.3
       }
     ],
-    "key_finding": "High-poverty counties like Menominee, Milwaukee (21.7%) have the highest transit dependency and would benefit most from expanded transit options (statewide mean poverty: 10.5%).",
+    "key_finding": "Menominee County has the highest poverty rate among Wisconsin counties (21.7%). The average across Wisconsin's counties (unweighted) is 10.5%. This card uses that measure as a stand-in for transit access, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -2890,7 +2890,7 @@
         "display_value": 3.1
       }
     ],
-    "key_finding": "Clark, Menominee have the highest uninsured rates in Wisconsin (22.5%), making them the strongest candidates for BadgerCare expansion (statewide mean: 6.0%).",
+    "key_finding": "Clark County has the highest uninsured rate among Wisconsin counties (22.5%). The average across Wisconsin's counties (unweighted) is 6.0%. This measure relates directly to health coverage.",
     "data_quality": "strong"
   },
   {
@@ -2981,7 +2981,7 @@
         "display_value": 6.3
       }
     ],
-    "key_finding": "High-poverty counties like Menominee, Milwaukee (21.7%) have the highest transit dependency and would benefit most from expanded transit options (statewide mean poverty: 10.5%).",
+    "key_finding": "Menominee County has the highest poverty rate among Wisconsin counties (21.7%). The average across Wisconsin's counties (unweighted) is 10.5%. This card uses that measure as a stand-in for transit access, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -3072,7 +3072,7 @@
         "display_value": 6.3
       }
     ],
-    "key_finding": "Wisconsin's highest-poverty counties (Menominee, Milwaukee at 21.7%) would benefit most from this food access policy (statewide mean poverty rate: 10.5%).",
+    "key_finding": "Menominee County has the highest poverty rate among Wisconsin counties (21.7%). The average across Wisconsin's counties (unweighted) is 10.5%. This card uses that measure as a stand-in for food access, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -3178,7 +3178,7 @@
         "display_value": 8.2
       }
     ],
-    "key_finding": "Milwaukee, Racine show the highest need relevant to this policy based on ACS pct_non_hispanic_black × poverty_rate as environmental justice intersection proxy.",
+    "key_finding": "Milwaukee and Racine counties rank highest on combined Black population share and poverty rate among Wisconsin counties. This card uses that measure as a stand-in for environmental justice, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -3269,7 +3269,7 @@
         "display_value": 6.3
       }
     ],
-    "key_finding": "Menominee, Milwaukee show the highest need relevant to this policy based on ACS poverty rate as climate vulnerability proxy (low-income communities bear disproportionate climate burden).",
+    "key_finding": "Menominee and Milwaukee counties rank highest on poverty rate among Wisconsin counties. This card uses that measure as a stand-in for climate equity, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -3390,7 +3390,7 @@
         "display_value": 6.4
       }
     ],
-    "key_finding": "Counties with the highest concentrations of people of color — Menominee, Milwaukee (87.0% POC) — face disproportionate environmental health burdens and are the primary beneficiaries of environmental justice policies.",
+    "key_finding": "Menominee County has the highest share of residents who are people of color among Wisconsin counties (87.0%). This card uses that measure as a stand-in for environmental health, not a direct measure of it.",
     "data_quality": "weak"
   },
   {
@@ -3481,7 +3481,7 @@
         "display_value": 6.3
       }
     ],
-    "key_finding": "Menominee, Milwaukee show the highest need relevant to this policy based on ACS poverty rate as rural land access proxy (development pressure displaces low-income rural communities).",
+    "key_finding": "Menominee and Milwaukee counties rank highest on poverty rate among Wisconsin counties. This card uses that measure as a stand-in for land preservation, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -3602,7 +3602,7 @@
         "display_value": 6.4
       }
     ],
-    "key_finding": "Menominee, Milwaukee show the highest need relevant to this policy based on ACS pct_poc as proxy for communities most harmed by weak environmental governance.",
+    "key_finding": "Menominee and Milwaukee counties rank highest on share of residents who are people of color among Wisconsin counties. This card uses that measure as a stand-in for communities affected by weak environmental governance, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -3723,7 +3723,7 @@
         "display_value": 6.4
       }
     ],
-    "key_finding": "Menominee, Milwaukee show the highest need relevant to this policy based on ACS pct_poc as proxy for tribal community concentration (tribal nations are POC communities in WI data).",
+    "key_finding": "Menominee and Milwaukee counties rank highest on share of residents who are people of color among Wisconsin counties. This card uses that measure as a stand-in for the presence of tribal communities, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -3844,7 +3844,7 @@
         "display_value": 6.4
       }
     ],
-    "key_finding": "Menominee, Milwaukee show the highest need relevant to this policy based on ACS pct_poc as proxy for immigrant community concentration.",
+    "key_finding": "Menominee and Milwaukee counties rank highest on share of residents who are people of color among Wisconsin counties. This card uses that measure as a stand-in for immigrant communities, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -3950,7 +3950,7 @@
         "display_value": 8.2
       }
     ],
-    "key_finding": "Milwaukee, Racine show the highest need relevant to this policy based on ACS pct_non_hispanic_black × poverty_rate as racial disparity measure.",
+    "key_finding": "Milwaukee and Racine counties rank highest on combined Black population share and poverty rate among Wisconsin counties. This card uses that measure as a stand-in for civil rights, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -4041,7 +4041,7 @@
         "display_value": 6.3
       }
     ],
-    "key_finding": "Menominee, Milwaukee show the highest need relevant to this policy based on ACS poverty rate as education access proxy (low-income areas have reduced higher education access).",
+    "key_finding": "Menominee and Milwaukee counties rank highest on poverty rate among Wisconsin counties. This card uses that measure as a stand-in for education access, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -4132,7 +4132,7 @@
         "display_value": 92109.0
       }
     ],
-    "key_finding": "Lower-wage counties like Langlade, Adams have the most to gain from stronger labor protections, collective bargaining, and wage standards.",
+    "key_finding": "Langlade and Adams counties have the lowest median household incomes among Wisconsin counties. This card uses that measure as a stand-in for labor rights, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -4223,7 +4223,7 @@
         "display_value": 92109.0
       }
     ],
-    "key_finding": "Lower-wage counties like Langlade, Adams have the most to gain from stronger labor protections, collective bargaining, and wage standards.",
+    "key_finding": "Langlade and Adams counties have the lowest median household incomes among Wisconsin counties. This card uses that measure as a stand-in for labor rights, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -4314,7 +4314,7 @@
         "display_value": 92109.0
       }
     ],
-    "key_finding": "Lower-wage counties like Langlade, Adams have the most to gain from stronger labor protections, collective bargaining, and wage standards.",
+    "key_finding": "Langlade and Adams counties have the lowest median household incomes among Wisconsin counties. This card uses that measure as a stand-in for labor rights, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -4405,7 +4405,7 @@
         "display_value": 92109.0
       }
     ],
-    "key_finding": "Langlade, Adams show the highest need relevant to this policy based on ACS median household income (inverse) — lower income correlates with reduced labor mobility and wage suppression.",
+    "key_finding": "Langlade and Adams counties have the lowest median household incomes among Wisconsin counties. This card uses that measure as a stand-in for labor mobility, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -4496,7 +4496,7 @@
         "display_value": 92109.0
       }
     ],
-    "key_finding": "Lower-wage counties like Langlade, Adams have the most to gain from stronger labor protections, collective bargaining, and wage standards.",
+    "key_finding": "Langlade and Adams counties have the lowest median household incomes among Wisconsin counties. This card uses that measure as a stand-in for labor rights, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -4587,7 +4587,7 @@
         "display_value": null
       }
     ],
-    "key_finding": "Clark, Menominee show the highest need relevant to this policy based on ACS ACS uninsured rate + CDC no-healthcare-access as reproductive healthcare access proxy.",
+    "key_finding": "Clark and Menominee counties rank highest on uninsured rate among Wisconsin counties. This card uses that measure as a stand-in for reproductive rights, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -4678,7 +4678,7 @@
         "display_value": null
       }
     ],
-    "key_finding": "Clark, Menominee show the highest need relevant to this policy based on ACS ACS uninsured rate + CDC no-healthcare-access as health equity gap measure.",
+    "key_finding": "Clark and Menominee counties rank highest on uninsured rate among Wisconsin counties. This card uses that measure as a stand-in for health equity, not a direct measure of it.",
     "data_quality": "strong"
   },
   {
@@ -4784,7 +4784,7 @@
         "display_value": 8.2
       }
     ],
-    "key_finding": "Milwaukee, Racine show the highest need relevant to this policy based on ACS pct_non_hispanic_black × poverty_rate as racial disparity measure.",
+    "key_finding": "Milwaukee and Racine counties rank highest on combined Black population share and poverty rate among Wisconsin counties. This card uses that measure as a stand-in for civil rights, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -4890,7 +4890,7 @@
         "display_value": 8.2
       }
     ],
-    "key_finding": "The intersection of race and poverty is most pronounced in Milwaukee, Racine, where criminal justice reform would have the greatest equity impact.",
+    "key_finding": "Milwaukee and Racine counties rank highest on combined Black population share and poverty rate among Wisconsin counties. This card uses that measure as a stand-in for criminal justice, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -4996,7 +4996,7 @@
         "display_value": 8.2
       }
     ],
-    "key_finding": "Milwaukee, Racine show the highest need relevant to this policy based on ACS pct_non_hispanic_black × poverty_rate as legal system disparity proxy.",
+    "key_finding": "Milwaukee and Racine counties rank highest on combined Black population share and poverty rate among Wisconsin counties. This card uses that measure as a stand-in for legal equity, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -5102,7 +5102,7 @@
         "display_value": 8.2
       }
     ],
-    "key_finding": "Milwaukee, Racine show the highest need relevant to this policy based on ACS pct_non_hispanic_black × poverty_rate as community safety disparity proxy.",
+    "key_finding": "Milwaukee and Racine counties rank highest on combined Black population share and poverty rate among Wisconsin counties. This card uses that measure as a stand-in for community safety, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -5208,7 +5208,7 @@
         "display_value": 8.2
       }
     ],
-    "key_finding": "The intersection of race and poverty is most pronounced in Milwaukee, Racine, where criminal justice reform would have the greatest equity impact.",
+    "key_finding": "Milwaukee and Racine counties rank highest on combined Black population share and poverty rate among Wisconsin counties. This card uses that measure as a stand-in for criminal justice, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -5314,7 +5314,7 @@
         "display_value": 8.2
       }
     ],
-    "key_finding": "The intersection of race and poverty is most pronounced in Milwaukee, Racine, where criminal justice reform would have the greatest equity impact.",
+    "key_finding": "Milwaukee and Racine counties rank highest on combined Black population share and poverty rate among Wisconsin counties. This card uses that measure as a stand-in for criminal justice, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -5420,7 +5420,7 @@
         "display_value": 8.2
       }
     ],
-    "key_finding": "Milwaukee, Racine show the highest need relevant to this policy based on ACS pct_non_hispanic_black × poverty_rate as public safety disparity proxy.",
+    "key_finding": "Milwaukee and Racine counties rank highest on combined Black population share and poverty rate among Wisconsin counties. This card uses that measure as a stand-in for public safety, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -5526,7 +5526,7 @@
         "display_value": 8.2
       }
     ],
-    "key_finding": "The intersection of race and poverty is most pronounced in Milwaukee, Racine, where criminal justice reform would have the greatest equity impact.",
+    "key_finding": "Milwaukee and Racine counties rank highest on combined Black population share and poverty rate among Wisconsin counties. This card uses that measure as a stand-in for criminal justice, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -5632,7 +5632,7 @@
         "display_value": 9.6
       }
     ],
-    "key_finding": "Counties with the highest combined poverty and housing cost burden — Milwaukee, Menominee — face the most acute economic disadvantage and stand to benefit most from structural economic equity reforms.",
+    "key_finding": "Milwaukee and Menominee counties rank highest on combined poverty rate and housing cost burden among Wisconsin counties. This card uses that measure as a stand-in for economic equity, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -5723,7 +5723,7 @@
         "display_value": null
       }
     ],
-    "key_finding": "Clark, Menominee show the highest need relevant to this policy based on ACS ACS uninsured rate + CDC no-healthcare-access as care access proxy.",
+    "key_finding": "Clark and Menominee counties rank highest on uninsured rate among Wisconsin counties. This card uses that measure as a stand-in for care access, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -5814,7 +5814,7 @@
         "display_value": 92109.0
       }
     ],
-    "key_finding": "The lowest-income counties in Wisconsin (Langlade, Adams) would see the greatest relative benefit from a $20 minimum wage indexed to cost of living.",
+    "key_finding": "Langlade and Adams counties have the lowest median household incomes among Wisconsin counties. This card uses that measure as a stand-in for income equity, not a direct measure of it.",
     "data_quality": "strong"
   },
   {
@@ -5905,7 +5905,7 @@
         "display_value": 6.3
       }
     ],
-    "key_finding": "Menominee, Milwaukee show the highest need relevant to this policy based on ACS poverty rate as care workforce shortage proxy (low-income areas have highest vacancy rates).",
+    "key_finding": "Menominee and Milwaukee counties rank highest on poverty rate among Wisconsin counties. This card uses that measure as a stand-in for care workforce, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -5996,7 +5996,7 @@
         "display_value": 92109.0
       }
     ],
-    "key_finding": "Langlade, Adams show the highest need relevant to this policy based on ACS median household income (inverse) — rural counties have lower median incomes and face greater equity gaps.",
+    "key_finding": "Langlade and Adams counties have the lowest median household incomes among Wisconsin counties. This card uses that measure as a stand-in for rural equity, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -6087,7 +6087,7 @@
         "display_value": 92109.0
       }
     ],
-    "key_finding": "Langlade, Adams show the highest need relevant to this policy based on ACS median household income (inverse) — rural counties have lower median incomes and face greater equity gaps.",
+    "key_finding": "Langlade and Adams counties have the lowest median household incomes among Wisconsin counties. This card uses that measure as a stand-in for rural equity, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -6178,7 +6178,7 @@
         "display_value": 6.3
       }
     ],
-    "key_finding": "Wisconsin's highest-poverty counties (Menominee, Milwaukee at 21.7%) would benefit most from this food access policy (statewide mean poverty rate: 10.5%).",
+    "key_finding": "Menominee County has the highest poverty rate among Wisconsin counties (21.7%). The average across Wisconsin's counties (unweighted) is 10.5%. This card uses that measure as a stand-in for food access, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -6269,7 +6269,7 @@
         "display_value": 92109.0
       }
     ],
-    "key_finding": "Lower-wage counties like Langlade, Adams have the most to gain from stronger labor protections, collective bargaining, and wage standards.",
+    "key_finding": "Langlade and Adams counties have the lowest median household incomes among Wisconsin counties. This card uses that measure as a stand-in for labor rights, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -6360,7 +6360,7 @@
         "display_value": 6.3
       }
     ],
-    "key_finding": "Menominee, Milwaukee show the highest need relevant to this policy based on ACS poverty rate as rural land access proxy (development pressure displaces low-income rural communities).",
+    "key_finding": "Menominee and Milwaukee counties rank highest on poverty rate among Wisconsin counties. This card uses that measure as a stand-in for land preservation, not a direct measure of it.",
     "data_quality": "moderate"
   },
   {
@@ -6481,7 +6481,7 @@
         "display_value": 6.4
       }
     ],
-    "key_finding": "Counties with the highest concentrations of people of color — Menominee, Milwaukee (87.0% POC) — face disproportionate environmental health burdens and are the primary beneficiaries of environmental justice policies.",
+    "key_finding": "Menominee County has the highest share of residents who are people of color among Wisconsin counties (87.0%). This card uses that measure as a stand-in for environmental health, not a direct measure of it.",
     "data_quality": "weak"
   },
   {
@@ -6602,7 +6602,7 @@
         "display_value": 6.4
       }
     ],
-    "key_finding": "Counties with the highest concentrations of people of color — Menominee, Milwaukee (87.0% POC) — face disproportionate environmental health burdens and are the primary beneficiaries of environmental justice policies.",
+    "key_finding": "Menominee County has the highest share of residents who are people of color among Wisconsin counties (87.0%). This card uses that measure as a stand-in for environmental health, not a direct measure of it.",
     "data_quality": "weak"
   },
   {
@@ -6693,7 +6693,7 @@
         "display_value": 92109.0
       }
     ],
-    "key_finding": "Langlade, Adams show the highest need relevant to this policy based on ACS median household income (inverse) — lower income = less economic opportunity.",
+    "key_finding": "Langlade and Adams counties have the lowest median household incomes among Wisconsin counties. This card uses that measure as a stand-in for economic opportunity, not a direct measure of it.",
     "data_quality": "strong"
   },
   {
@@ -6799,7 +6799,7 @@
         "display_value": 9.6
       }
     ],
-    "key_finding": "Counties with the highest combined poverty and housing cost burden — Milwaukee, Menominee — face the most acute economic disadvantage and stand to benefit most from structural economic equity reforms.",
+    "key_finding": "Milwaukee and Menominee counties rank highest on combined poverty rate and housing cost burden among Wisconsin counties. This card uses that measure as a stand-in for economic equity, not a direct measure of it.",
     "data_quality": "moderate"
   }
 ]

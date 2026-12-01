@@ -240,10 +240,29 @@ type LISAClusterEntry struct {
 
 // LISACountyProfile provides a county-level summary of LISA clusters
 // computed from tract-level analysis_scores.
+//
+// A profile describes ONE LISA analysis (one variable): TotalTracts counts
+// distinct tracts in that analysis, never tract-by-analysis rows. The fields
+// after TotalTracts are filled by QueryLISACountyProfileForAnalysis (and by
+// QueryLISACountyProfile, which describes the most recent analysis); they are
+// omitted from JSON when the county has no LISA data.
 type LISACountyProfile struct {
-	GEOID   string            `json:"geoid"`
-	Clusters []LISAClusterEntry `json:"clusters"`
-	TotalTracts int           `json:"total_tracts"`
+	GEOID       string             `json:"geoid"`
+	Clusters    []LISAClusterEntry `json:"clusters"`
+	TotalTracts int                `json:"total_tracts"`
+
+	AnalysisID        string            `json:"analysis_id,omitempty"`
+	AnalysisName      string            `json:"analysis_name,omitempty"`
+	VariableID        string            `json:"variable_id,omitempty"`
+	VariableName      string            `json:"variable_name,omitempty"`
+	AnalysesAvailable []LISAAnalysisRef `json:"analyses_available,omitempty"`
+}
+
+// LISAAnalysisRef names one LISA analysis that has tracts in a county.
+type LISAAnalysisRef struct {
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	VariableID string `json:"variable_id"`
 }
 
 // EvidenceCardFilter provides optional query-parameter filters for

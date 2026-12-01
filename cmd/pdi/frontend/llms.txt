@@ -1,22 +1,57 @@
-# casa-datos
+# Policy Data Infrastructure (PDI)
 
-> The TresPies parametric data-viz stack: hand-rolled chart, small-multiples, and choropleth SVG primitives, the house 8-color categorical scale, and a single-file data tool. Zero dependencies, zero build step. All sample data on this site is synthetic — none of it describes a real client, program, or place.
+> Open data and an open API on social conditions in Wisconsin. The public instance holds Wisconsin only: 72 counties and 1,542 census tracts. PDI is a TresPies LLC project, released under the Apache-2.0 license. The data comes from public sources (Census Bureau American Community Survey, CDC PLACES, CDC Social Vulnerability Index and USDA food access). It is not synthetic.
 
-## Docs
+How to read the numbers:
 
-- [casa-datos](https://example.com/casa-datos/): the example site — all four primitives shown live, with a seed control that regenerates the synthetic sample dataset reproducibly.
-- [Data tool](https://example.com/casa-datos/tool.html): a single self-contained HTML file — paste a small label,value dataset, get a bar chart back, no other file required.
-- [DATAVIZ-RULES.md](https://example.com/casa-datos/DATAVIZ-RULES.md): the house data-viz rules — the categorical scale, color-vision accessibility, axis legibility, the accessible-table requirement, and honest-scale rules.
+- Census figures are ACS 2020-2024 5-year estimates. Survey estimates carry margins of error.
+- Health measures are labelled "CDC PLACES, 2025 release (2023 survey data)".
+- EPA EJScreen was taken down by the EPA on February 5, 2025. It is not a live source here.
+- Which sources have data today is reported by the API, not by this file: see `sources_with_data` at https://policydatainfrastructure.com/v1/policy/sources .
+- The 2026 Wisconsin governor's race is over. The policy pages are a dated record of what 2026 candidates proposed. They are not a recommendation.
 
-## Machine-readable
+## Pages
 
-- [site-manifest.json](https://example.com/casa-datos/site-manifest.json): structured index of this site's sections and items — the same data the page's own script renders from.
+- [Explorer (home)](https://policydatainfrastructure.com/): look up a county and its indicators.
+- [Evidence](https://policydatainfrastructure.com/evidence): one evidence card per policy position, with the county data it is compared against.
+- [Policies](https://policydatainfrastructure.com/candidates): positions from 2026 campaigns, each labelled with its jurisdiction.
+- [Compare](https://policydatainfrastructure.com/compare): two counties side by side.
+- [Composites](https://policydatainfrastructure.com/composite): the Adversity & Resilience Index and other composite measures.
+- [Map](https://policydatainfrastructure.com/map): census tracts colored by spatial cluster (LISA) for a chosen indicator, with county outlines you can switch on.
+- [Briefs](https://policydatainfrastructure.com/narrative): written briefs, where one exists.
+- [Chat](https://policydatainfrastructure.com/chat): questions answered from the data. Questions are sent to an outside AI model.
+- [About](https://policydatainfrastructure.com/about): who built it and how.
+- [Data and citation](https://policydatainfrastructure.com/data): sources, license, how to cite, corrections.
+- [Privacy](https://policydatainfrastructure.com/privacy)
+- [Accessibility](https://policydatainfrastructure.com/accessibility)
+
+## API
+
+Base URL: https://policydatainfrastructure.com/v1/policy . Read-only GET endpoints return JSON.
+
+- [Sources](https://policydatainfrastructure.com/v1/policy/sources): every source, its status, and `sources_with_data`.
+- [Variables](https://policydatainfrastructure.com/v1/policy/variables): every variable with its source, unit and direction.
+- [Geographies](https://policydatainfrastructure.com/v1/policy/geographies): counties and census tracts. `/geographies/{geoid}/indicators` and `/geographies/{geoid}/ranks` give one place's values and ranks.
+- [Evidence cards](https://policydatainfrastructure.com/v1/policy/evidence-cards)
+- [Policies](https://policydatainfrastructure.com/v1/policy/policies)
+- [Analyses](https://policydatainfrastructure.com/v1/policy/analyses): stored spatial clusters, composites and correlations.
+- [Health check](https://policydatainfrastructure.com/health): `{"status":"ok"}` when the service is up.
 
 ## Español
 
-- [casa-datos (español)](https://example.com/casa-datos/es/): la página de ejemplo, en español.
-- [Herramienta de datos (español)](https://example.com/casa-datos/es/tool.html): la herramienta de un solo archivo, en español.
+- [Explorador](https://policydatainfrastructure.com/es/)
+- [Evidencia](https://policydatainfrastructure.com/es/evidence)
+- [Políticas](https://policydatainfrastructure.com/es/candidates)
+- [Comparar](https://policydatainfrastructure.com/es/compare)
+- [Compuestos](https://policydatainfrastructure.com/es/composite)
+- [Mapa](https://policydatainfrastructure.com/es/map)
+- [Informes](https://policydatainfrastructure.com/es/narrative)
+- [Acerca de](https://policydatainfrastructure.com/es/about)
+- [Datos y cómo citar](https://policydatainfrastructure.com/es/data)
 
 ## Optional
 
-- [README.md](https://example.com/casa-datos/README.md): what this stack is, when to reach for it instead of a sibling stack, and how to copy it and start.
+- [Source code](https://github.com/DojoGenesis/policy-data-infrastructure): Apache-2.0.
+- [Machine-readable site index](https://policydatainfrastructure.com/static/site-manifest.json)
+- [TresPies LLC](https://trespiesdesign.com): the company behind PDI, and the way to reach the team.
+- [Madison Equity Data](https://madisonequitydata.org): a sister site that uses this data for Dane County maps.

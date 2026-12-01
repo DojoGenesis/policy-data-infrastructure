@@ -8,8 +8,25 @@ if(d.hidden){r.classList.add('motion-failed');}
 window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed');},2000);})(document);</script>
 <style>html.motion-failed .reveal,html.motion-failed .reveal.in{opacity:1!important;transform:none!important;transition:none!important}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Composite Index Builder — PDI</title>
-<meta name="description" content="Build custom composite indices from any variable with variable picker, weight sliders, and sensitivity analysis.">
+<title>Composite Builder | PDI</title>
+<meta name="description" content="Build a custom composite from census and health measures for Wisconsin counties, set the weights, and see how stable each county's place is when the weights change.">
+<meta name="pdi:title-es" content="Constructor de compuestos | PDI">
+<meta name="pdi:description-es" content="Construye un compuesto personalizado con medidas censales y de salud de los condados de Wisconsin, ajusta las ponderaciones y mira qué tan estable es el puesto de cada condado cuando cambian las ponderaciones.">
+<link rel="canonical" href="https://policydatainfrastructure.com/composite">
+<link rel="alternate" hreflang="en" href="https://policydatainfrastructure.com/composite">
+<link rel="alternate" hreflang="es" href="https://policydatainfrastructure.com/es/composite">
+<link rel="alternate" hreflang="x-default" href="https://policydatainfrastructure.com/composite">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Policy Data Infrastructure">
+<meta property="og:url" content="https://policydatainfrastructure.com/composite">
+<meta property="og:title" content="Composite Builder | PDI">
+<meta property="og:description" content="Build a custom composite for Wisconsin counties and see how stable each county's place is when the weights change.">
+<meta property="og:image" content="https://policydatainfrastructure.com/static/og-card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/static/pdi-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<script defer src="/static/nav.js"></script>
 
 <!-- Design tokens — Night Shift + Rainbow, all colors via var() -->
 <link rel="stylesheet" href="/static/tokens.css">
@@ -77,28 +94,28 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
          it on every evaluation, including the FIRST one for a freshly cloned
          x-for node, regardless of when that node was created relative to any
          swapDOM() pass. */
-      'composites.composite_score': { en: 'Composite Score', es: 'Puntuación Compuesta' },
-      'composites.contributing_variables': { en: 'Contributing Variables', es: 'Variables Contribuyentes' },
-      'composites.missing_variables': { en: 'Missing Variables', es: 'Variables Faltantes' },
-      'composites.sensitivity_analysis_prefix': { en: '🔍 Sensitivity Analysis (', es: '🔍 Análisis de Sensibilidad (' },
+      'composites.composite_score': { en: 'Composite Score', es: 'Puntaje compuesto' },
+      'composites.contributing_variables': { en: 'Contributing Variables', es: 'Variables que contribuyen' },
+      'composites.missing_variables': { en: 'Missing Variables', es: 'Variables faltantes' },
+      'composites.sensitivity_analysis_prefix': { en: 'Sensitivity Analysis (', es: 'Análisis de sensibilidad (' },
       'composites.weight': { en: 'weight', es: 'ponderación' },
-      'composites.sensitivity_caption': { en: 'Sensitivity comparison: base vs perturbed composite score', es: 'Comparación de sensibilidad: puntuación compuesta base frente a perturbada' },
+      'composites.sensitivity_caption': { en: 'Sensitivity comparison: base vs perturbed composite score', es: 'Comparación de sensibilidad: puntaje compuesto base frente a perturbado' },
       'composites.scenario': { en: 'Scenario', es: 'Escenario' },
-      'composites.composite_score_lower': { en: 'Composite score', es: 'Puntuación compuesta' },
-      'composites.ranking_stability': { en: 'Ranking stability:', es: 'Estabilidad del ranking:' },
+      'composites.composite_score_lower': { en: 'Composite score', es: 'Puntaje compuesto' },
+      'composites.ranking_stability': { en: 'Ranking stability:', es: 'Estabilidad del puesto:' },
 
       /* Aggregate-first empty state (PIP brief 2026-07-29). Every number
          these strings sit next to comes from allVariables/geoNames via
          Alpine bindings in the markup — never typed into these strings
          themselves, so the strings stay pure prose and can't drift the
          way a hardcoded count could. */
-      'composites.catalog_tag': { en: '📚 The Catalog', es: '📚 El Catálogo' },
+      'composites.catalog_tag': { en: 'The Catalog', es: 'El catálogo' },
       'composites.stat_variables': { en: 'Variables in the catalog', es: 'Variables en el catálogo' },
       'composites.stat_sources': { en: 'Data sources', es: 'Fuentes de datos' },
       'composites.stat_counties': { en: 'Counties available', es: 'Condados disponibles' },
       'composites.methodology_blurb': {
-        en: 'A composite blends several variables into one comparable score per geography. Pick variables, set their relative weights, choose a combination method below, and each geography gets a single score you can rank and compare.',
-        es: 'Un índice compuesto combina varias variables en una sola puntuación comparable por geografía. Elige variables, ajusta sus ponderaciones relativas, selecciona un método de combinación a continuación, y cada geografía obtiene una puntuación única que puedes clasificar y comparar.'
+        en: 'A composite blends several variables into one comparable score per geography. Pick variables, set their relative weights, and each geography gets a single score you can rank and compare.',
+        es: 'Un índice compuesto combina varias variables en un solo puntaje comparable por geografía. Elige variables, ajusta sus ponderaciones relativas, y cada geografía obtiene un puntaje único que puedes ordenar y comparar.'
       },
       'composites.example_label': { en: 'For example:', es: 'Por ejemplo:' },
 
@@ -107,6 +124,20 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
       'composites.dir_adversity':  { en: 'adversity',  es: 'adversidad' },
       'composites.dir_resilience': { en: 'resilience', es: 'resiliencia' },
       'composites.dir_neutral':    { en: 'neutral',    es: 'neutral' },
+
+      /* Preset result, method note, deep-link and count notes. */
+      'composites.preset_applied': { en: 'Loaded {n} of {m} measures from the preset.', es: 'Se cargaron {n} de {m} medidas del preajuste.' },
+      'composites.preset_skipped': { en: ' Left out because this page has no county data for them: ', es: ' Se omitieron porque esta página no tiene datos de condado para ellas: ' },
+      'composites.preset_too_few': { en: 'The preset has fewer than two measures with county data, so nothing was changed.', es: 'El preajuste tiene menos de dos medidas con datos de condado, así que no se cambió nada.' },
+      'composites.counts_note': { en: 'Counts are left out of this list: a larger county has bigger counts, so a score built from them would mostly rank counties by size.', es: 'Los recuentos no aparecen en esta lista: un condado más grande tiene recuentos más grandes, así que un puntaje basado en ellos ordenaría los condados sobre todo por tamaño.' },
+      'composites.same_county': { en: 'Choose two different counties.', es: 'Elige dos condados distintos.' },
+      'composites.err_too_few_geographies': { en: 'Choose at least two different counties.', es: 'Elige al menos dos condados distintos.' },
+      'composites.err_too_many_geographies': { en: 'Choose 100 counties or fewer.', es: 'Elige 100 condados o menos.' },
+      'composites.err_too_few_variables': { en: 'Choose at least two variables.', es: 'Elige al menos dos variables.' },
+      'composites.err_too_many_variables': { en: 'Choose 25 variables or fewer.', es: 'Elige 25 variables o menos.' },
+      'composites.err_unknown_weight_variable': { en: 'A weight does not match any of the chosen variables.', es: 'Una ponderación no corresponde a ninguna de las variables elegidas.' },
+      'composites.err_request_too_large': { en: 'The request is too large.', es: 'La solicitud es demasiado grande.' },
+      'composites.err_generic': { en: 'The composite could not be computed.', es: 'No se pudo calcular el compuesto.' },
     };
     if (window.LangToggle) {
       window.LangToggle.addStrings(strings);
@@ -117,6 +148,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     }
   })();
 </script>
+<script defer src="/static/lib/var-labels.js"></script>
 <script defer src="/static/alpine.min.js"></script>
 
 <style>
@@ -810,21 +842,22 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 </head>
 <body>
 
-<a class="skip-link visually-hidden" href="#main" data-en="Skip to content" data-es="Saltar al contenido">Skip to content</a>
+<a class="skip-link" href="#main" data-en="Skip to content" data-es="Saltar al contenido">Skip to content</a>
 
 <header class="site-header">
   <div class="site-header-inner">
     <a href="/" class="site-logo">
       <span class="site-logo-accent">PDI</span> Policy Data Infrastructure
     </a>
-    <nav class="site-nav" aria-label="Main navigation" data-en-aria-label="Main navigation" data-es-aria-label="Navegación principal">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-en="Menu" data-es="Menú">Menu</button>
+    <nav class="site-nav" id="site-nav" aria-label="Main navigation" data-en-aria-label="Main navigation" data-es-aria-label="Navegación principal">
       <a href="/" data-en="Explorer" data-es="Explorador">Explorer</a>
       <a href="/evidence" data-en="Evidence" data-es="Evidencia">Evidence</a>
-      <a href="/candidates" data-en="Candidates" data-es="Candidatos">Candidates</a>
+      <a href="/candidates" data-en="Policies" data-es="Políticas">Policies</a>
       <a href="/compare" data-en="Compare" data-es="Comparar">Compare</a>
       <a href="/composite" aria-current="page" data-en="Composites" data-es="Compuestos">Composites</a>
       <a href="/map" data-en="Map" data-es="Mapa">Map</a>
-      <a href="/narrative" data-en="Narrative" data-es="Narrativa">Narrative</a>
+      <a href="/narrative" data-en="Briefs" data-es="Informes">Briefs</a>
       <a href="/chat" data-en="Chat" data-es="Chat">Chat</a>
       <a href="/about" data-en="About" data-es="Acerca de">About</a>
     </nav>
@@ -843,13 +876,13 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M19 12H5M12 19l-7-7 7-7"/>
     </svg>
-    <span data-en="Back to County Explorer" data-es="Volver al Explorador de Condados">Back to County Explorer</span>
+    <span data-en="Back to County Explorer" data-es="Volver al explorador de condados">Back to County Explorer</span>
   </a>
 
   <!-- ── Hero ──────────────────────────────────────────────────── -->
   <div class="hero reveal">
     <span class="section-tag" data-en="Composites" data-es="Compuestos">Composites</span>
-    <h1 data-en="Composite Index Builder" data-es="Constructor de Índice Compuesto">Composite Index Builder</h1>
+    <h1 data-en="Composite Index Builder" data-es="Constructor de índice compuesto">Composite Index Builder</h1>
     <p class="hero-subtitle" data-en="Build custom composite indices from any available variables. Select geographies, choose variables, set weights, and explore sensitivity." data-es="Construye índices compuestos personalizados a partir de cualquier variable disponible. Selecciona geografías, elige variables, ajusta las ponderaciones y explora la sensibilidad.">
       Build custom composite indices from any available variables.
       Select geographies, choose variables, set weights, and explore sensitivity.
@@ -867,7 +900,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
       <!-- ── Geography Selector ────────────────────────────────── -->
       <div class="card reveal">
         <div class="card-heading">
-          <span class="section-tag" style="margin-bottom:0" data-en="📍 Geographies" data-es="📍 Geografías">📍 Geographies</span>
+          <span class="section-tag" style="margin-bottom:0" data-en="Geographies" data-es="Geografías">Geographies</span>
           <span style="font-size:0.65rem;font-weight:400;color:var(--quiet)" x-text="geoids.length + (countyCount > 0 ? '/' + countyCount : '') + $store.i18n.t('composites.selected')"></span>
         </div>
 
@@ -911,16 +944,16 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
           </template>
         </div>
 
-        <p x-show="geoids.length === 0" style="font-size:0.72rem;color:var(--quiet);margin-top:8px" data-en="Select one or more counties to include in the composite." data-es="Selecciona uno o más condados para incluir en el índice compuesto.">
-          Select one or more counties to include in the composite.
+        <p x-show="geoids.length === 0" style="font-size:0.72rem;color:var(--quiet);margin-top:8px" data-en="Select two or more counties to include in the composite." data-es="Selecciona dos o más condados para incluir en el índice compuesto.">
+          Select two or more counties to include in the composite.
         </p>
       </div>
 
       <!-- ── Variable Picker ───────────────────────────────────── -->
       <div class="card reveal">
         <div class="card-heading">
-          <span class="section-tag" style="margin-bottom:0" data-en="📊 Variables" data-es="📊 Variables">📊 Variables</span>
-          <span style="font-size:0.65rem;font-weight:400;color:var(--quiet)" x-text="variables.length + (allVariables.length > 0 ? '/' + allVariables.length : '') + $store.i18n.t('composites.selected')"></span>
+          <span class="section-tag" style="margin-bottom:0" data-en="Variables" data-es="Variables">Variables</span>
+          <span style="font-size:0.65rem;font-weight:400;color:var(--quiet)" x-text="variables.length + (pickableVariables.length > 0 ? '/' + pickableVariables.length : '') + $store.i18n.t('composites.selected')"></span>
         </div>
 
         <!-- Filter -->
@@ -957,8 +990,8 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                 @change="toggleVariable(v.id)"
               >
               <div class="var-item-info">
-                <div class="var-item-name" x-text="v.name"></div>
-                <div class="var-item-meta" x-text="v.source_name + ' · ' + (v.unit || $store.i18n.t('composites.index_unit'))"></div>
+                <div class="var-item-name" x-text="varName(v.id)"></div>
+                <div class="var-item-meta" x-text="varMeta(v)"></div>
               </div>
               <span
                 class="filter-chip"
@@ -970,6 +1003,8 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             </label>
           </template>
         </div>
+
+        <p style="font-size:0.68rem;color:var(--quiet);margin:8px 0 0" x-text="$store.i18n.t('composites.counts_note')"></p>
 
         <p x-show="filteredVariables.length === 0 && !varsLoading" style="font-size:0.75rem;color:var(--quiet);padding:1em 0;text-align:center" data-en="No variables match your filter." data-es="Ninguna variable coincide con tu filtro.">
           No variables match your filter.
@@ -993,8 +1028,8 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
       <!-- ── Weight Sliders ────────────────────────────────────── -->
       <div class="card reveal">
         <div class="card-heading">
-          <span class="section-tag" style="margin-bottom:0" data-en="⚖️ Weights" data-es="⚖️ Ponderaciones">⚖️ Weights</span>
-          <button class="btn btn-ghost" style="font-size:0.68rem;padding:0.25em 0.65em" @click="resetEqualWeights()" x-show="variables.length > 0" data-en="Reset equal" data-es="Restablecer igual">Reset equal</button>
+          <span class="section-tag" style="margin-bottom:0" data-en="Weights" data-es="Ponderaciones">Weights</span>
+          <button class="btn btn-ghost" style="font-size:0.68rem;padding:0.25em 0.65em" @click="resetEqualWeights()" x-show="variables.length > 0" data-en="Reset equal" data-es="Restablecer iguales">Reset equal</button>
         </div>
 
         <!-- Weight distribution bar using .chart-bar-track -->
@@ -1043,41 +1078,27 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
       <!-- ── Method & Preset ───────────────────────────────────── -->
       <div class="card reveal">
-        <span class="section-tag" data-en="⚙️ Method &amp; Preset" data-es="⚙️ Método y Preajuste">⚙️ Method &amp; Preset</span>
+        <span class="section-tag" data-en="Preset" data-es="Preajuste">Preset</span>
 
-        <!-- Method selector -->
-        <div class="method-select">
-          <label class="method-option" :class="{ active: method === 'geometric_mean' }">
-            <input type="radio" value="geometric_mean" x-model="method">
-            <div>
-              <span class="method-option-label" data-en="Geometric Mean" data-es="Media Geométrica">Geometric Mean</span>
-              <span class="method-option-desc" data-en="Penalizes extreme disparities across dimensions. Best for adversity indices." data-es="Penaliza las disparidades extremas entre dimensiones. Ideal para índices de adversidad.">Penalizes extreme disparities across dimensions. Best for adversity indices.</span>
-            </div>
-          </label>
-          <label class="method-option" :class="{ active: method === 'weighted_zscore' }">
-            <input type="radio" value="weighted_zscore" x-model="method">
-            <div>
-              <span class="method-option-label" data-en="Weighted Z-Score" data-es="Z-Score Ponderado">Weighted Z-Score</span>
-              <span class="method-option-desc" data-en="Linear additive combination. Best when variables share a common scale." data-es="Combinación lineal aditiva. Ideal cuando las variables comparten una escala común.">Linear additive combination. Best when variables share a common scale.</span>
-            </div>
-          </label>
-        </div>
+        <!-- One method only: the server computes the same score whichever method name it is sent. -->
+        <p class="method-note" style="font-size:0.78rem;color:var(--muted);margin:0 0 12px" data-en="The score is the weighted geometric mean of each measure's z-scores, shifted so every value is positive." data-es="El puntaje es la media geométrica ponderada de los puntajes z de cada medida, desplazados para que todos los valores sean positivos.">The score is the weighted geometric mean of each measure's z-scores, shifted so every value is positive.</p>
 
         <!-- Preset loader -->
         <div class="preset-bar">
           <span class="preset-label" data-en="Preset:" data-es="Preajuste:">Preset:</span>
           <button class="btn btn-secondary" style="font-size:0.75rem;padding:0.35em 0.85em" @click="loadNariPreset()" :disabled="presetLoading">
-            <span x-show="!presetLoading" data-en="Load NARI v2" data-es="Cargar NARI v2">Load NARI v2</span>
+            <span x-show="!presetLoading" data-en="Load the Adversity &amp; Resilience Index" data-es="Cargar el Índice de Adversidad y Resiliencia">Load the Adversity &amp; Resilience Index</span>
             <span x-show="presetLoading" data-en="Loading…" data-es="Cargando…">Loading…</span>
           </button>
-          <span style="font-size:0.65rem;color:var(--quiet)" data-en="Neighborhood Adversity &amp; Resilience Index" data-es="Neighborhood Adversity &amp; Resilience Index">Neighborhood Adversity &amp; Resilience Index</span>
+          <span style="font-size:0.65rem;color:var(--quiet)" data-en="A ready-made set of measures and weights. Measures this page has no county data for are left out, and the page says which." data-es="Un conjunto listo de medidas y ponderaciones. Se omiten las medidas sin datos de condado en esta página, y la página indica cuáles.">A ready-made set of measures and weights. Measures this page has no county data for are left out, and the page says which.</span>
         </div>
         <p x-show="presetError" x-cloak class="state-error" style="margin-top:8px;font-size:0.75rem" x-text="presetError"></p>
+        <p x-show="presetNote" x-cloak style="margin-top:8px;font-size:0.75rem;color:var(--muted)" x-text="presetNote"></p>
       </div>
 
       <!-- ── Compute ───────────────────────────────────────────── -->
       <div class="card reveal">
-        <span class="section-tag" data-en="🔬 Compute" data-es="🔬 Calcular">🔬 Compute</span>
+        <span class="section-tag" data-en="Compute" data-es="Calcular">Compute</span>
 
         <div class="compute-bar">
           <button
@@ -1086,7 +1107,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             :disabled="!canCompute || computing"
             style="font-size:0.9rem;padding:0.65em 1.6em"
           >
-            <span x-show="!computing" data-en="Compute Composite" data-es="Calcular Índice Compuesto">Compute Composite</span>
+            <span x-show="!computing" data-en="Compute Composite" data-es="Calcular índice compuesto">Compute Composite</span>
             <span x-show="computing">
               <span class="compute-spinner"></span>
               <span data-en="Computing…" data-es="Calculando…">Computing…</span>
@@ -1094,13 +1115,14 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
           </button>
 
           <span style="font-size:0.7rem;color:var(--quiet)" x-show="!canCompute && !computing">
-            <span x-show="geoids.length === 0" data-en="Select geographies" data-es="Selecciona geografías">Select geographies</span>
-            <span x-show="geoids.length > 0 && variables.length < 2" data-en="Select 2+ variables" data-es="Selecciona 2 o más variables">Select 2+ variables</span>
+            <span x-show="uniqueGeoidCount < 2" data-en="Select at least two different counties" data-es="Selecciona al menos dos condados distintos">Select at least two different counties</span>
+            <span x-show="uniqueGeoidCount >= 2 && variables.length < 2" data-en="Select at least two variables" data-es="Selecciona al menos dos variables">Select at least two variables</span>
+            <span x-show="variables.length > 25" data-en="Choose 25 variables or fewer" data-es="Elige 25 variables o menos">Choose 25 variables or fewer</span>
           </span>
         </div>
 
         <!-- Sensitivity perturbation control -->
-        <div x-show="canCompute" style="margin-top:clamp(10px,1.5vw,14px)">
+        <div x-show="uniqueGeoidCount >= 2 && variables.length >= 2" style="margin-top:clamp(10px,1.5vw,14px)">
           <label style="font-size:0.7rem;color:var(--muted);display:flex;align-items:center;gap:8px">
             <span data-en="Sensitivity perturbation:" data-es="Perturbación de sensibilidad:">Sensitivity perturbation:</span>
             <input type="range" min="0.05" max="0.50" step="0.05" x-model.number="perturbation" style="width:auto;flex:0 0 140px;height:4px">
@@ -1128,7 +1150,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
   <!-- Empty state (no compute yet) -->
   <div x-show="!computing && !computeError && results.length === 0 && canCompute" class="state-empty" x-cloak>
-    <p><span data-en="Ready to compute. Adjust weights and click " data-es="Listo para calcular. Ajusta las ponderaciones y haz clic en ">Ready to compute. Adjust weights and click </span><strong data-en="Compute Composite" data-es="Calcular Índice Compuesto">Compute Composite</strong><span data-en="." data-es=".">.</span></p>
+    <p><span data-en="Ready to compute. Adjust weights and click " data-es="Listo para calcular. Ajusta las ponderaciones y haz clic en ">Ready to compute. Adjust weights and click </span><strong data-en="Compute Composite" data-es="Calcular índice compuesto">Compute Composite</strong><span data-en="." data-es=".">.</span></p>
   </div>
 
   <!-- Aggregate-first empty state: the catalog and its methodology ARE the
@@ -1150,7 +1172,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     </div>
 
     <div x-show="!varsLoading && (varsError || allVariables.length === 0)" class="state-empty catalog-fallback">
-      <p><span data-en="Select at least " data-es="Selecciona al menos ">Select at least </span><strong data-en="2 variables" data-es="2 variables">2 variables</strong><span data-en=" and " data-es=" y ">and</span> <strong data-en="1 geography" data-es="1 geografía">1 geography</strong><span data-en=" to get started." data-es=" para comenzar."> to get started.</span></p>
+      <p><span data-en="Select at least " data-es="Selecciona al menos ">Select at least </span><strong data-en="2 variables" data-es="2 variables">2 variables</strong><span data-en=" and " data-es=" y ">and</span> <strong data-en="2 counties" data-es="2 condados">2 counties</strong><span data-en=" to get started." data-es=" para comenzar."> to get started.</span></p>
     </div>
 
     <div class="card catalog-overview reveal" x-show="!varsLoading && !varsError && allVariables.length > 0">
@@ -1199,12 +1221,12 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         <span class="catalog-example-label" x-text="$store.i18n.t('composites.example_label')"></span>
         <div class="catalog-example-flow">
           <span class="catalog-example-chip">
-            <span x-text="exampleVariables[0]?.name"></span>
+            <span x-text="exampleVariables[0] ? varName(exampleVariables[0].id) : ''"></span>
             <span class="catalog-example-weight" x-text="examplePct"></span>
           </span>
           <span class="catalog-example-op" aria-hidden="true">+</span>
           <span class="catalog-example-chip">
-            <span x-text="exampleVariables[1]?.name"></span>
+            <span x-text="exampleVariables[1] ? varName(exampleVariables[1].id) : ''"></span>
             <span class="catalog-example-weight" x-text="examplePct"></span>
           </span>
           <span class="catalog-example-arrow" aria-hidden="true">&rarr;</span>
@@ -1215,13 +1237,17 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
       <!-- Original instruction, kept verbatim — now secondary guidance
            under real content, not the entire screen. -->
       <p class="catalog-instruction">
-        <span data-en="Select at least " data-es="Selecciona al menos ">Select at least </span><strong data-en="2 variables" data-es="2 variables">2 variables</strong><span data-en=" and " data-es=" y ">and</span> <strong data-en="1 geography" data-es="1 geografía">1 geography</strong><span data-en=" to get started." data-es=" para comenzar."> to get started.</span>
+        <span data-en="Select at least " data-es="Selecciona al menos ">Select at least </span><strong data-en="2 variables" data-es="2 variables">2 variables</strong><span data-en=" and " data-es=" y ">and</span> <strong data-en="2 counties" data-es="2 condados">2 counties</strong><span data-en=" to get started." data-es=" para comenzar."> to get started.</span>
       </p>
     </div>
   </div>
 
   <!-- ═══ RESULTS CARDS ═══ -->
   <div x-show="!computing && !computeError && results.length > 0" x-cloak>
+    <div class="card" x-show="stabilitySummary" x-cloak>
+      <p style="margin:0;font-size:0.85rem" x-text="stabilitySummary"></p>
+      <p style="margin:6px 0 0;font-size:0.72rem;color:var(--quiet)" data-en="A higher score means higher values on the chosen measures combined. It does not mean better or worse." data-es="Un puntaje más alto significa valores más altos en las medidas elegidas, combinadas. No significa mejor ni peor.">A higher score means higher values on the chosen measures combined. It does not mean better or worse.</p>
+    </div>
     <template x-for="(r, idx) in results" :key="r.geoid">
       <!-- idx % 8, not raw idx: --d feeds motion.css's transition-delay
            (calc(var(--d,0) * 1ms), --motion-reveal-delay-step: 80ms). results is a
@@ -1244,7 +1270,6 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             <div class="result-score" x-text="r.score != null ? r.score.toFixed(3) : 'N/A'"></div>
             <div class="result-score-label" x-text="$store.i18n.t('composites.composite_score')"></div>
           </div>
-          <span class="badge badge-info" x-text="methodLabel"></span>
         </div>
 
         <!-- Contributing variables -->
@@ -1279,7 +1304,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
               <div class="sens-scenario-label">
                 <strong x-text="varName(sc.perturbed_variable)"></strong>
                 <span x-text="$store.i18n.t('composites.weight')"></span>
-                <span :style="'color:' + (sc.direction === 'increase' ? 'var(--gated)' : 'var(--info)')" x-text="sc.direction === 'increase' ? '+' + perturbationPct : '-' + perturbationPct"></span>
+                <span :style="'color:' + (sc.direction === 'up' ? 'var(--gated)' : 'var(--info)')" x-text="sc.direction === 'up' ? '+' + perturbationPct.replace('±','') : '−' + perturbationPct.replace('±','')"></span>
               </div>
 
               <!-- Sensitivity mini bar chart: base vs perturbed, via charts.js buildBarChart
@@ -1304,18 +1329,11 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                 </tbody>
               </table>
 
-              <!-- Stability -->
-              <div
-                class="sens-stability"
-                x-show="sensitivity.stability && sensitivity.stability[sc.perturbed_variable] != null"
-                :class="stabilityClass(sensitivity.stability[sc.perturbed_variable])"
-              >
-                <span x-text="$store.i18n.t('composites.ranking_stability')"></span>
-                <span x-text="(sensitivity.stability[sc.perturbed_variable] * 100).toFixed(1) + '%'"></span>
-                <span style="font-size:0.62rem;font-weight:400;color:var(--muted);margin-left:4px" x-text="stabilityLabel(sensitivity.stability[sc.perturbed_variable])"></span>
-              </div>
             </div>
           </template>
+
+          <!-- Stability is keyed by county, so it is one line per county, not per scenario. -->
+          <div class="sens-stability" x-show="stabilityLine(r.geoid)" x-text="stabilityLine(r.geoid)"></div>
         </div>
       </div>
     </template>
@@ -1325,9 +1343,15 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
 <!-- ═══════════════════════════ FOOTER ═══════════════════════════ -->
 <footer class="site-footer">
-  Policy Data Infrastructure ·
-  <a href="https://github.com/DojoGenesis/policy-data-infrastructure" target="_blank" rel="noopener">DojoGenesis</a>
-  · Apache-2.0
+  <p><span data-en="Policy Data Infrastructure · a TresPies LLC project · Apache-2.0" data-es="Policy Data Infrastructure · un proyecto de TresPies LLC · Apache-2.0">Policy Data Infrastructure · a TresPies LLC project · Apache-2.0</span></p>
+  <nav class="footer-links" aria-label="Footer" data-en-aria-label="Footer" data-es-aria-label="Pie de página">
+    <a href="https://github.com/DojoGenesis/policy-data-infrastructure" rel="noopener" data-en="Source" data-es="Código fuente">Source</a>
+    <a href="/data" data-en="Data &amp; citation" data-es="Datos y cómo citar">Data &amp; citation</a>
+    <a href="/privacy" data-en="Privacy" data-es="Privacidad">Privacy</a>
+    <a href="/accessibility" data-en="Accessibility" data-es="Accesibilidad">Accessibility</a>
+    <a href="https://trespiesdesign.com" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
+  </nav>
+  <p class="footer-sister"><a href="https://madisonequitydata.org" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
 </footer>
 
 <script src="/static/theme-toggle.js"></script>
@@ -1361,6 +1385,8 @@ function compositeBuilder() {
     // ── Preset state ────────────────────────────────────────────
     presetLoading: false,
     presetError: '',
+    presetNote: '',
+    urlVarsPending: false,   // variables came from ?vars= and still need checking against the catalog
 
     // ── Compute state ───────────────────────────────────────────
     computing: false,
@@ -1385,15 +1411,23 @@ function compositeBuilder() {
       return this.variables.reduce((sum, v) => sum + (this.rawWeights[v] || 0), 0);
     },
 
-    get canCompute() {
-      return this.geoids.length >= 1 && this.variables.length >= 2 && !this.computing;
+    get uniqueGeoidCount() {
+      return new Set(this.geoids).size;
     },
 
+    get canCompute() {
+      return this.uniqueGeoidCount >= 2 && this.uniqueGeoidCount <= 100 && this.variables.length >= 2 && this.variables.length <= 25 && !this.computing;
+    },
+
+    // One method only: the server returns the same score for either method name,
+    // so the page offers no choice and always sends geometric_mean.
     get methodLabel() {
-      if (this.lang === 'es') {
-        return this.method === 'geometric_mean' ? 'Media Geométrica' : 'Z-Score Ponderado';
-      }
-      return this.method === 'geometric_mean' ? 'Geometric Mean' : 'Weighted Z-Score';
+      return this.lang === 'es' ? 'Media geométrica' : 'Geometric mean';
+    },
+
+    // Variables offered in the picker: counts are left out (a bigger county has bigger counts).
+    get pickableVariables() {
+      return this.allVariables.filter(v => String(v.unit || '').toLowerCase() !== 'count');
     },
 
     // ── Catalog overview (aggregate-first empty state) ─────────────
@@ -1428,11 +1462,12 @@ function compositeBuilder() {
 
     // ── Filtered variables ──────────────────────────────────────
     get filteredVariables() {
-      let vars = this.allVariables;
+      let vars = this.pickableVariables;
       if (this.varSearch.trim()) {
         const q = this.varSearch.toLowerCase();
         vars = vars.filter(v =>
           v.name.toLowerCase().includes(q) ||
+          this.varName(v.id).toLowerCase().includes(q) ||
           v.id.toLowerCase().includes(q) ||
           (v.source_name && v.source_name.toLowerCase().includes(q))
         );
@@ -1506,14 +1541,15 @@ function compositeBuilder() {
       var varsParam = PDIDeepLink.getParam('vars', '');
       if (varsParam) {
         var preselected = varsParam.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
-        this.variables = preselected;
-        this.pendingPreselected = preselected;
+        // No duplicates; unknown ids are dropped in loadVariables() once the catalog is here.
+        this.variables = Array.from(new Set(preselected));
+        this.urlVarsPending = true;
       }
 
       // Read pre-selected geography from URL: ?geoid=55025
       var geoidParam = PDIDeepLink.getParam('geoid', '');
       if (geoidParam) {
-        this.geoids = geoidParam.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+        this.geoids = Array.from(new Set(geoidParam.split(',').map(function (s) { return s.trim(); }).filter(Boolean)));
       }
 
       this.loadVariables();
@@ -1544,6 +1580,10 @@ function compositeBuilder() {
         for (const g of (data.items || [])) {
           this.geoNames[g.geoid] = g.name;
         }
+        // Deep-linked counties that are not in the county list are dropped.
+        if (Object.keys(this.geoNames).length > 0) {
+          this.geoids = this.geoids.filter(id => this.geoNames[id]);
+        }
       } catch (e) {
         // non-critical — search will just be empty
       }
@@ -1557,7 +1597,18 @@ function compositeBuilder() {
         const resp = await fetch('/v1/policy/variables');
         if (!resp.ok) throw new Error(`${this.lang === 'es' ? 'Error de API' : 'API error'}: ${resp.status}`);
         const data = await resp.json();
-        this.allVariables = data.variables || [];
+        // Offer only variables that have county data. A variable with no
+        // levels_with_data field (older API) is kept.
+        this.allVariables = (data.variables || []).filter(v => !Array.isArray(v.levels_with_data) || v.levels_with_data.indexOf('county') !== -1);
+        // A deep link (?vars=) keeps only ids the picker offers, and gets equal weights so the
+        // weights panel, the sum and the compute step all agree.
+        if (this.urlVarsPending) {
+          this.urlVarsPending = false;
+          const ok = new Set(this.pickableVariables.map(v => v.id));
+          this.variables = this.variables.filter(id => ok.has(id));
+          this.rawWeights = {};
+          if (this.variables.length > 0) this.resetEqualWeights();
+        }
       } catch (e) {
         this.varsError = `${this.lang === 'es' ? 'Error al cargar variables' : 'Failed to load variables'}: ${e.message}`;
       } finally {
@@ -1612,7 +1663,17 @@ function compositeBuilder() {
 
     varName(varId) {
       const v = this.allVariables.find(x => x.id === varId);
+      const L = window.PDIVarLabels;
+      if (L) return L.name(varId, this.lang, v ? v.name : null);
       return v ? v.name : varId;
+    },
+
+    // Source and unit line under a variable in the picker: plain words, never a unit code.
+    varMeta(v) {
+      const L = window.PDIVarLabels;
+      const src = L ? L.source(v.source_name, this.lang) : (v.source_name || '');
+      const unit = L ? L.unit(v.unit, this.lang) : '';
+      return [src, unit || this.$store.i18n.t('composites.index_unit')].filter(Boolean).join(' · ');
     },
 
     // ── Weight helpers ──────────────────────────────────────────
@@ -1670,54 +1731,71 @@ function compositeBuilder() {
       return colors[idx % colors.length];
     },
 
-    // ── Stability label ─────────────────────────────────────────
-    // Split in two: stabilityClass() keeps the ORIGINAL English words for the
-    // :class binding in the markup (styles.css selectors like
-    // .sens-stability.robust key off these), stabilityLabel() is the
-    // translated string for display (x-text). Before this split, one
-    // function fed both — translating its return value would have silently
-    // changed which CSS class name got applied along with the visible text.
-    stabilityClass(val) {
-      if (val == null) return '';
-      if (val >= 0.90) return 'Highly robust';
-      if (val >= 0.70) return 'Stable';
-      if (val >= 0.50) return 'Moderately stable';
-      return 'Low stability';
+    // ── Stability ───────────────────────────────────────────────
+    // stability is keyed by county (geoid), not by variable. Its value is the share of
+    // the reweighting checks in which that county's place moved by one place or less.
+    stabilityLine(geoid) {
+      const st = this.sensitivity && this.sensitivity.stability;
+      if (!st || st[geoid] == null) return '';
+      const y = ((this.sensitivity.scenarios) || []).length;
+      if (!y) return '';
+      const k = Math.round(st[geoid] * y);
+      return this.lang === 'es'
+        ? 'En ' + k + ' de ' + y + ' comprobaciones de ponderación, el puesto de este condado cambió en uno o menos.'
+        : 'In ' + k + ' of ' + y + ' reweighting checks, this county\'s place changed by one or less.';
     },
 
-    stabilityLabel(val) {
-      if (val == null) return '';
-      if (this.lang === 'es') {
-        if (val >= 0.90) return 'Muy robusto';
-        if (val >= 0.70) return 'Estable';
-        if (val >= 0.50) return 'Moderadamente estable';
-        return 'Baja estabilidad';
-      }
-      if (val >= 0.90) return 'Highly robust';
-      if (val >= 0.70) return 'Stable';
-      if (val >= 0.50) return 'Moderately stable';
-      return 'Low stability';
+    // One summary for the whole panel: how many counties never moved more than one place.
+    get stabilitySummary() {
+      const st = this.sensitivity && this.sensitivity.stability;
+      if (!st) return '';
+      const ids = this.results.map(r => r.geoid).filter(g => st[g] != null);
+      if (ids.length === 0) return '';
+      const steady = ids.filter(g => st[g] >= 0.999).length;
+      const pct = this.perturbationPct.replace('±', '');
+      return this.lang === 'es'
+        ? steady + ' de ' + ids.length + ' condados se movieron un puesto o menos en todas las comprobaciones (la ponderación de cada medida subió y bajó ' + pct + ').'
+        : steady + ' of ' + ids.length + ' counties moved one place or less in every check (each measure\'s weight moved up and down ' + pct + ').';
     },
 
     // ── Preset loader ───────────────────────────────────────────
     async loadNariPreset() {
       this.presetLoading = true;
       this.presetError = '';
+      this.presetNote = '';
       try {
         const resp = await fetch('/static/composites/nari_v2.json');
         if (!resp.ok) throw new Error(`Failed to load: ${resp.status}`);
         const preset = await resp.json();
 
-        // Apply variables
+        // Keep only measures this page can use: in the catalog, with county data, and not a count.
+        const ok = new Set(this.pickableVariables.map(v => v.id));
+        const all = preset.variables || [];
+        const kept = all.filter(v => ok.has(v.variable_id));
+        const skipped = all.filter(v => !ok.has(v.variable_id));
+        if (kept.length < 2) {
+          this.presetNote = '';
+          this.presetError = this.$store.i18n.t('composites.preset_too_few');
+          return;
+        }
         this.variables = [];
         this.rawWeights = {};
-        for (const v of (preset.variables || [])) {
+        for (const v of kept) {
           this.variables.push(v.variable_id);
           this.rawWeights[v.variable_id] = v.weight;
         }
+        // Weights add up to 1 again over the measures that were kept.
+        const wsum = this.variables.reduce((t, id) => t + (this.rawWeights[id] || 0), 0);
+        if (wsum > 0) { for (const id of this.variables) this.rawWeights[id] = this.rawWeights[id] / wsum; }
+        else { this.resetEqualWeights(); }
+        let note = this.$store.i18n.t('composites.preset_applied').replace('{n}', kept.length).replace('{m}', all.length);
+        if (skipped.length > 0) {
+          note += this.$store.i18n.t('composites.preset_skipped') + skipped.map(v => this.varName(v.variable_id)).join(', ') + '.';
+        }
+        this.presetNote = note;
 
-        // Apply method
-        if (preset.method) this.method = preset.method;
+        // One method only (the server computes the same score for either name).
+        this.method = 'geometric_mean';
 
         // Apply perturbation
         if (preset.sensitivity && preset.sensitivity.perturbation) {
@@ -1728,7 +1806,7 @@ function compositeBuilder() {
         this.results = [];
         this.sensitivity = null;
       } catch (e) {
-        this.presetError = `${this.lang === 'es' ? 'Error al cargar el preajuste NARI v2' : 'Failed to load NARI v2 preset'}: ${e.message}`;
+        this.presetError = this.lang === 'es' ? 'No se pudo cargar el preajuste.' : 'The preset could not be loaded.';
       } finally {
         this.presetLoading = false;
       }
@@ -1746,10 +1824,10 @@ function compositeBuilder() {
       try {
         const weights = this.getNormalizedWeights();
         const body = {
-          geoids: this.geoids,
+          geoids: Array.from(new Set(this.geoids)),
           variable_ids: this.variables,
           weights: weights,
-          method: this.method,
+          method: 'geometric_mean',
           perturbation: this.perturbation,
         };
 
@@ -1761,14 +1839,17 @@ function compositeBuilder() {
 
         if (!resp.ok) {
           const errData = await resp.json().catch(() => ({}));
-          throw new Error(errData.error || `${this.lang === 'es' ? 'Error de API' : 'API error'}: ${resp.status}`);
+          const known = errData && errData.code && this.$store.i18n.t('composites.err_' + errData.code);
+          const keyed = known && known !== 'composites.err_' + errData.code ? known : '';
+          // Spanish never shows the server's English message: a known code gets its own text, anything else the generic one.
+          throw new Error(keyed || (this.lang === 'es' ? this.$store.i18n.t('composites.err_generic') : (errData.error || this.$store.i18n.t('composites.err_generic'))));
         }
 
         const data = await resp.json();
         this.results = data.scores || [];
         this.sensitivity = data.sensitivity || null;
       } catch (e) {
-        this.computeError = `${this.lang === 'es' ? 'Error en el cálculo' : 'Computation failed'}: ${e.message}`;
+        this.computeError = e.message;
       } finally {
         this.computing = false;
         // .result-card.reveal nodes are cloned fresh by the x-for template
@@ -1801,11 +1882,12 @@ function compositeBuilder() {
       });
     },
 
-    relevantPerturbed(resultIdx, perturbedVar) {
+    relevantPerturbed(resultIdx, perturbedVar, direction) {
       if (!this.sensitivity || !this.sensitivity.scenarios) return [];
       const geoid = this.results[resultIdx].geoid;
+      // Both the variable AND the direction ('up' | 'down') pick the scenario.
       const scenario = this.sensitivity.scenarios.find(
-        sc => sc.perturbed_variable === perturbedVar
+        sc => sc.perturbed_variable === perturbedVar && sc.direction === direction
       );
       if (!scenario) return [];
       return scenario.scores.filter(s => s.geoid === geoid && s.score != null);
@@ -1826,10 +1908,10 @@ function compositeBuilder() {
     sensChartData(resultIdx, sc) {
       const r = this.results[resultIdx];
       const base = r && r.score != null ? r.score : 0;
-      const dirSign = sc.direction === 'increase' ? '+' : '−';
+      const dirSign = sc.direction === 'up' ? '+' : '−';
       // 'Base' is identical in Spanish and English (true cognate) — no ternary needed.
       const data = [{ label: 'Base', value: base }];
-      this.relevantPerturbed(resultIdx, sc.perturbed_variable).forEach((ps) => {
+      this.relevantPerturbed(resultIdx, sc.perturbed_variable, sc.direction).forEach((ps) => {
         data.push({ label: dirSign + this.perturbationPct.replace('±', ''), value: ps.score != null ? ps.score : 0 });
       });
       return data;
@@ -1840,8 +1922,8 @@ function compositeBuilder() {
       const data = this.sensChartData(resultIdx, sc);
       const ariaId = 'sens-' + resultIdx + '-' + sc.perturbed_variable + '-' + sc.direction;
       const title = this.lang === 'es'
-        ? 'Sensibilidad del puntaje compuesto: base frente a perturbado ' + sc.perturbed_variable
-        : 'Composite score sensitivity: base vs perturbed ' + sc.perturbed_variable;
+        ? 'Sensibilidad del puntaje compuesto: base frente a ' + (sc.direction === 'up' ? 'ponderación subida' : 'ponderación bajada') + ' en ' + this.varName(sc.perturbed_variable)
+        : 'Composite score sensitivity: base vs weight moved ' + sc.direction + ' for ' + this.varName(sc.perturbed_variable);
       return window.CasaDatosCharts.buildBarChart(data, {
         width: 220,
         height: 150,

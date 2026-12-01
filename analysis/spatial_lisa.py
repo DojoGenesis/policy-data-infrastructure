@@ -49,7 +49,15 @@ DEFAULT_VARIABLES = [
     "pct_poc",
 ]
 
-CLUSTER_LABELS = {1: "HH", 2: "LL", 3: "HL", 4: "LH"}
+# esda's Moran_Local.q codes the quadrant of each observation:
+#   1 = HH (high value, high-value neighbours)   2 = LH (low value, high neighbours)
+#   3 = LL (low value, low neighbours)           4 = HL (high value, low neighbours)
+# From the esda documentation for Moran_Local, attribute q: "values indicate
+# quandrant location 1 HH,  2 LH,  3 LL,  4 HL" (esda/moran.py, esda 2.9.0).
+# This table used to read {2: LL, 3: HL, 4: LH}, which labelled low-low clusters
+# as HL and low-high outliers as LL. The raw code is still written to the
+# `quadrant` detail field below, so labels can be recomputed from it.
+CLUSTER_LABELS = {1: "HH", 2: "LH", 3: "LL", 4: "HL"}
 
 
 def get_conn():

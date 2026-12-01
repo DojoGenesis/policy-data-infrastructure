@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{{.Title}}</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,400;0,700;1,300;1,400&family=Source+Sans+3:wght@300;400;600;700&display=swap');
 
   :root {
     --navy: #1a2744;
@@ -469,19 +468,24 @@
 <!-- ══════════════════════════════════════════════════════════ -->
 <section class="intro">
   <p class="lead">
-    This document profiles {{len .Chapters}} neighborhoods in {{.ScopeName}},
-    selected by structural risk tier using the Index of Concentration at the Extremes (ICE).
-    Each chapter represents a distinct archetype of structural conditions that shape
-    daily life for families in that community.
+    This document profiles {{len .Chapters}} neighborhoods in {{.ScopeName}}{{if .Bands}},
+    one from each band of the {{.MetricName}}{{end}}.
+    Each chapter describes the conditions that shape daily life for families in that community.
   </p>
+  {{if .Bands}}
   <p>
-    The <strong>Index of Concentration at the Extremes (ICE)</strong> measures the
-    concentration of privilege versus deprivation in a community (Krieger et al., 2016).
-    Scores range from &minus;1 (entirely deprived) to +1 (entirely privileged), with
-    values near zero indicating mixed composition. Communities are ranked into percentile
-    tiers: those in the 80th&ndash;100th percentile for deprivation are classified
-    &ldquo;Critical&rdquo;; those below the 20th are &ldquo;On Track.&rdquo;
+    Each neighborhood&rsquo;s percentile is its rank on the {{.MetricName}} among the
+    {{.RankedSet}} in this analysis: a neighborhood at the 90th percentile scored higher
+    than about 90% of them. Neighborhoods are grouped into five bands by that percentile:
+    {{range $i, $b := .Bands}}{{if $i}}; {{end}}&ldquo;{{$b.Label}}&rdquo; ({{$b.Range}}){{end}}.
+    A band says where a place ranks, not whether its conditions are better or worse.
   </p>
+  {{else}}
+  <p>
+    The analysis behind this document does not rank neighborhoods on a single score,
+    so no percentile is shown.
+  </p>
+  {{end}}
   {{if .ScopeStats}}
   <div class="scope-stats">
     {{range .ScopeStats}}
@@ -506,7 +510,7 @@
     <span class="toc-title">{{.Geography.Name}}</span>
     <span class="toc-tier" style="color:{{tierColor .Geography.NARITier}};">
       {{tierLabel .Geography.NARITier}}
-      {{if hasData .Geography.NARIPercentile}}&nbsp;&middot;&nbsp;{{formatOrdinal .Geography.NARIPercentile}} pct.{{end}}
+      {{if hasData .Geography.NARIPercentile}}&nbsp;&middot;&nbsp;{{formatOrdinal .Geography.NARIPercentile}} percentile{{end}}
     </span>
   </a>
   {{end}}
@@ -527,8 +531,8 @@
     </h2>
     <div class="chapter-location">
       {{.Geography.ScopeName}}
-      {{if hasData .Geography.NARIPercentile}}&nbsp;&middot;&nbsp;ICE {{formatOrdinal .Geography.NARIPercentile}} percentile{{end}}
-      {{if .Geography.NARITier}}&nbsp;&middot;&nbsp;{{tierLabel .Geography.NARITier}} tier{{end}}
+      {{if hasData .Geography.NARIPercentile}}&nbsp;&middot;&nbsp;{{formatOrdinal .Geography.NARIPercentile}} percentile{{if .Geography.MetricName}} on the {{.Geography.MetricName}}{{end}}{{if .Geography.PercentileOf}}, of {{.Geography.PercentileOf}}{{end}}{{end}}
+      {{if .Geography.NARITier}}&nbsp;&middot;&nbsp;{{tierLabel .Geography.NARITier}}{{end}}
     </div>
   </div>
 

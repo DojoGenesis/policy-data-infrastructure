@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{{.Title}}</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,400;0,700;1,300;1,400&family=Source+Sans+3:wght@300;400;600;700&display=swap');
 
   :root {
     --navy: #1a2744;
@@ -315,14 +314,19 @@
       {{else}}
       <div class="nari-score-num">—</div>
       {{end}}
-      <div class="nari-score-label">Equity Index Percentile</div>
+      <div class="nari-score-label">{{if .Geography.MetricName}}Percentile on the {{.Geography.MetricName}}{{else}}Percentile{{end}}</div>
     </div>
     <div class="nari-tier-block">
       <div class="nari-tier-name">{{tierLabel .Geography.NARITier}}</div>
       <div class="nari-tier-desc">
-        This community sits at the {{formatOrdinal .Geography.NARIPercentile}} percentile
-        on the Index of Concentration at the Extremes, placing it in the
-        &ldquo;{{tierLabel .Geography.NARITier}}&rdquo; tier for structural risk.
+        {{if hasData .Geography.NARIPercentile}}
+        This community ranks at the {{formatOrdinal .Geography.NARIPercentile}} percentile
+        {{if .Geography.MetricName}}on the {{.Geography.MetricName}}{{end}}{{if .Geography.PercentileOf}}
+        among {{.Geography.PercentileOf}}{{end}}, in the
+        &ldquo;{{tierLabel .Geography.NARITier}}&rdquo; band.
+        {{else}}
+        This analysis does not rank communities on a single score, so no percentile is shown.
+        {{end}}
       </div>
     </div>
   </div>

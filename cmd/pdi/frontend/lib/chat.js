@@ -31,6 +31,13 @@ const ChatAdapter = {
     this._systemPrompt = null;  // Invalidate cache so prompt rebuilds
   },
 
+  _trustedMark: '\u0001trusted:' + (function() {
+    try {
+      var a = new Uint32Array(4); crypto.getRandomValues(a);
+      return Array.prototype.join.call(a, '-');
+    } catch (_) { return String(Math.random()).slice(2) + String(Date.now()); }
+  })() + '\u0001',
+
   // ── Rich Response Parser ────────────────────────────────────────────────────
 
   // Parses special formatting tokens into HTML components.
@@ -43,13 +50,29 @@ const ChatAdapter = {
   _parseRichResponse(text) {
     if (!text) return '';
 
-    let html = text;
+    // The adapter's own failure notice is trusted markup built with every value
+    // escaped. It travels as a chunk starting with a per-page-load secret marker,
+    // which a model reply cannot know, so nothing a model writes is ever trusted.
+    if (typeof text === 'string' && text.indexOf(ChatAdapter._trustedMark) === 0) {
+      return text.substring(ChatAdapter._trustedMark.length);
+    }
+
+    // Safe for ANY input: escape the whole reply first, then expand only this
+    // function's own tokens. Token bodies come back out of the escaped text via
+    // _unescapeHtml and go through builders that escape each piece exactly once.
+    let html = ChatAdapter._escapeHtml(String(text));
+    var un = ChatAdapter._unescapeHtml;
+
+    // Navigation commands only mean something on pages that act on them
+    // (narrate() strips them first); anywhere else they must not show as text.
+    html = html.replace(/\{\{(?:scroll|map|highlight|layer):[^}]*\}\}/g, '');
 
     // 1. Stat callouts: {{stat:value:label}}
     //    value is the stat number, label is the description
     html = html.replace(
       /\{\{stat:\s*([^:}]+?)\s*:\s*([^}]*?)\s*\}\}/g,
       function(match, value, label) {
+        value = un(value); label = un(label);
         return '<div class="stat-callout"><span class="stat-value">' +
                ChatAdapter._escapeHtml(value.trim()) +
                '</span><span class="stat-label">' +
@@ -63,6 +86,7 @@ const ChatAdapter = {
     html = html.replace(
       /\{\{chart:\s*([^}]+?)\s*\}\}/g,
       function(match, content) {
+        content = un(content);
         var entries = ChatAdapter._parseChartEntries(content);
         if (entries.length === 0) return match;
         return ChatAdapter._buildMiniChart(entries);
@@ -73,6 +97,7 @@ const ChatAdapter = {
     html = html.replace(
       /\{\{table:\s*([^}]+?)\s*\}\}/g,
       function(match, content) {
+        content = un(content);
         // Two layouts are accepted on purpose.
         //
         // The documented one is a single flat pipe-separated list. But the
@@ -107,8 +132,14 @@ const ChatAdapter = {
     html = html.replace(
       /\{\{nav:\s*([^:}]+?)\s*:\s*([^}]*?)\s*\}\}/g,
       function(match, label, url) {
-        var cleanLabel = label.trim();
-        var cleanUrl = url.trim();
+        var cleanLabel = un(label).trim();
+        var cleanUrl = un(url).trim();
+        // The model writes this URL, so only a path on this site becomes a link
+        // (nav.js adds /es on Spanish pages). Anything else, such as a
+        // javascript: or off-site address, stays plain text.
+        if (!/^\/(?![\/\\])/.test(cleanUrl) || /[\u0000-\u001f\u007f]/.test(cleanUrl)) {
+          return ChatAdapter._escapeHtml(cleanLabel);
+        }
         return '<a href="' + ChatAdapter._escapeHtml(cleanUrl) +
                '" class="nav-pill">' +
                ChatAdapter._escapeHtml(cleanLabel) +
@@ -257,7 +288,13 @@ const ChatAdapter = {
   },
 
   _escapeHtml(str) {
-    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  },
+
+  // Inverse of _escapeHtml, used only on token bodies of an already-escaped reply
+  // so the builders (which escape) do not escape twice. &amp; goes last.
+  _unescapeHtml(str) {
+    return String(str).replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   },
 
   // ── Navigation Command Parsing ───────────────────────────────────────────────
@@ -394,6 +431,13 @@ const ChatAdapter = {
     let countyBlock = '';
     let policyBlock = '';
     let topUninsured = '';
+    let topPoverty = '';
+    let largestCounty = '';
+    // Format examples. Filled from the live table when it loads; the fallbacks
+    // are plainly placeholders so the model cannot mistake them for data.
+    let exampleStat = 'N%';
+    let exampleChart = 'CountyA=N, CountyB=N';
+    let exampleTable = 'County|Poverty|CountyA|N%|CountyB|N%';
     let countyCount = 0;
     let policyCount = 0;
     try {
@@ -439,6 +483,33 @@ const ChatAdapter = {
           .slice(0, 3)
           .map(r => `${r.n} (${r.v}%)`)
           .join(', ');
+
+        // The same rule for the other framework lines: every county name and
+        // figure comes from the live table, never from a literal.
+        const rows = items.map(c => ({
+          n: (c.name || '?').replace(/ County$/, ''),
+          pov: Domain.indValue(c, 'poverty_rate'),
+          pop: c.population
+        }));
+        topPoverty = rows
+          .filter(r => r.pov != null)
+          .sort((a, b) => b.pov - a.pov)
+          .slice(0, 4)
+          .map(r => `${r.n} (${r.pov}%)`)
+          .join(', ');
+        const biggest = rows
+          .filter(r => r.pop != null)
+          .sort((a, b) => b.pop - a.pop)[0];
+        if (biggest) {
+          largestCounty = `${biggest.n} (${biggest.pov != null ? biggest.pov + '% poverty, ' : ''}population ${Number(biggest.pop).toLocaleString('en-US')})`;
+        }
+        const pick = (name) => rows.find(r => r.n === name && r.pov != null);
+        const ex1 = pick('Menominee'), ex2 = pick('Dane');
+        if (ex1 && ex2) {
+          exampleStat = `${ex1.pov}%`;
+          exampleChart = `${ex1.n}=${ex1.pov}, ${ex2.n}=${ex2.pov}`;
+          exampleTable = `County|Poverty|${ex1.n}|${ex1.pov}%|${ex2.n}|${ex2.pov}%`;
+        }
       }
 
       if (policyResp.status === 'fulfilled') {
@@ -455,10 +526,21 @@ const ChatAdapter = {
         // any structural check. Grouping is what keeps attribution correct, and
         // the grouping is computed from the data (not hardcoded), so a third
         // candidate would get their own header automatically.
+        //
+        // Jurisdiction. The API's geographic_scope says 'statewide' for the
+        // New York City positions, so it is not used. State 'NY' is the City of
+        // New York (a mayoral platform) and is labelled that way, with an
+        // explicit "not Wisconsin" so the model never counts those positions as
+        // Wisconsin ones (contract section 8).
+        const jurisdiction = (st) => {
+          if (st === 'NY') return 'New York City (not Wisconsin)';
+          if (st === 'WI') return 'Wisconsin';
+          return st;
+        };
         const groups = [];
         const byKey = Object.create(null);
         for (const p of policies) {
-          const key = `${p.candidate || '?'} ${p.office || '?'} ${p.state || '?'}`;
+          const key = `${p.candidate || '?'}\u0000${p.office || '?'}\u0000${p.state || '?'}`;
           if (!byKey[key]) {
             byKey[key] = {
               candidate: p.candidate || '?',
@@ -474,7 +556,7 @@ const ChatAdapter = {
           const prefixes = Array.from(
             new Set(g.rows.map(p => String(p.id || '').split('-')[0]).filter(Boolean))
           ).join('/');
-          const header = `# ${g.candidate} — ${g.office}, ${g.state} — ${g.rows.length} positions` +
+          const header = `# ${g.candidate} — ${/^governor$/i.test(String(g.office).trim()) ? 'candidate for governor' : g.office}, ${jurisdiction(g.state)} — ${g.rows.length} positions` +
                          (prefixes ? ` (ids ${prefixes}-*)` : '');
           const body = g.rows.map(p => [
             p.id || '?',
@@ -487,21 +569,23 @@ const ChatAdapter = {
       }
     } catch (_) {}
 
-    this._systemPrompt = `You are the Policy Data Infrastructure assistant. You answer questions about Wisconsin county-level social determinants data, candidate policy positions, and their connections. You have COMPLETE ACCESS to the live dataset below. Use it to answer precisely. Do not hedge or say "I recommend checking the Census Bureau" — you HAVE the data.
+    this._systemPrompt = `You are the Policy Data Infrastructure assistant. You answer questions about Wisconsin county-level social determinants data, candidate policy positions, and their connections. You have COMPLETE ACCESS to the live dataset below. Use it to answer precisely. Do not say "I recommend checking the Census Bureau" — you HAVE the data. Say plainly when the data cannot answer a question.
 
 INSTRUCTIONS:
 - For a county, cite its exact poverty rate, income, and uninsured rate from the data below. Use specific numbers, never ranges.
-- For a policy, name the equity dimension it addresses and which counties are worst on that dimension's indicators.
-- For "which policies help which counties most", cross-reference policy equity_dimension against county indicators.
-- For cost-saving questions, prioritize policies addressing the highest-burden counties (highest poverty, worst health outcomes, most cost-burdened).
-- Cite sources: Census ACS 2023 5-Year (demographics), CDC PLACES 2022 (health outcomes), USDA FARA 2019 (food access).
+- For a policy, name the equity dimension it addresses and which counties are highest or lowest on that dimension's indicators.
+- For "which policies relate to which counties", cross-reference policy equity_dimension against county indicators. Describe what a position proposes and what the data shows; do not claim a policy would cause an outcome.
+- The 2026 Wisconsin governor's race is over: it ended November 3, 2026, Crowley was elected, and Francesca Hong lost the August 11 primary. Describe every candidate's positions as a record of what was proposed, never as a sitting or current official.
+- For cost-saving questions, prioritize policies addressing the highest-burden counties (highest poverty, lowest health measures, most cost-burdened).
+- Cite sources: Census ACS 2020–2024 5-year estimates (demographics and the county table below), CDC PLACES, 2025 release (2023 survey data) (health outcomes), USDA Food Access Research Atlas, 2019 (food access).
+- The policy positions come from 2026 campaigns and are kept as a record of what candidates proposed. They are not enacted law. Positions are labelled by place: do not count New York City positions as Wisconsin positions, and do not apply them to Wisconsin counties.
 
-QUERY OPERATIONS — plan each answer as one of: lookup (one geography-indicator value) · rank (top N, bottom N, statewide order) · compare (2+ geographies across indicators) · aggregate (mean, median, min, max) · threshold (filter above/below a cutoff) · distribution (range, quartiles, skew, shape) · correlation (direction and strength between two indicators) · explain (data + methodology: why a geography has this value) · time_series (across vintages, e.g. 2019 vs 2023).
+QUERY OPERATIONS — plan each answer as one of: lookup (one geography-indicator value) · rank (top N, bottom N, statewide order) · compare (2+ geographies across indicators) · aggregate (mean, median, min, max) · threshold (filter above/below a cutoff) · distribution (range, quartiles, skew, shape) · correlation (direction and strength between two indicators) · explain (data + methodology: why a geography has this value) · time_series (across data vintages).
 
 RICH FORMATTING TOKENS — these render as styled components:
-- {{stat:value:label}} — highlight one key statistic, e.g. {{stat:17.5%:poverty rate}}
-- {{chart:name1=val1, name2=val2, ...}} — compare values across entities, e.g. {{chart:Menominee=17.5, Dane=9.2, State=11.3}}
-- {{table:h1|h2|row1c1|row1c2|row2c1|row2c2|...}} — structured comparison, e.g. {{table:County|Poverty|Income|Menominee|17.5%|$45,200|Dane|9.2%|$78,900}}
+- {{stat:value:label}} — highlight one key statistic, e.g. {{stat:${exampleStat}:poverty rate}}
+- {{chart:name1=val1, name2=val2, ...}} — compare values across entities, e.g. {{chart:${exampleChart}}}
+- {{table:h1|h2|row1c1|row1c2|row2c1|row2c2|...}} — structured comparison, e.g. {{table:${exampleTable}}}
 
 CRITICAL — two hard rules for every {{...}} token. (1) Never nest one token inside another: a {{table:...}} or {{chart:...}} contains plain values only, never a {{stat:...}}. (2) Never put a line break inside a token — a {{table:...}} is ONE flat pipe-separated list on a SINGLE line: every header cell, then every data cell in row order, separated only by "|". The DATA BLOCKS below happen to use one pipe-delimited record per line; that is an input format for you to read, and must never be copied into an output token. Breaking either rule makes the table render as scrambled columns or as raw text.
 
@@ -515,9 +599,9 @@ NAVIGATION COMMANDS — you control the page the user sees. Use sparingly, only 
 
 SPATIAL NARRATION — when asked to "walk through," "compare," "explain," or "recommend," narrate the page section by section:
 - WALK-THROUGH ("walk me through this county"): narrate layers 1-5 in order, 2-3 sentences each, describing what the user sees and citing key values, with {{scroll:layer-N}} to scroll to each. Order: introduce the county → L1 primary observation → L2 research-grounded measures → L3 derived structure → L4 geography as signal → L5 query-time construction → evidence cards / policy levers.
-- COMPARISON: compute the values and show {{chart:...}} side-by-side. Cite specific numbers — "Dane County's poverty rate is 9.2% vs the state average of 11.3%." If comparing neighbors, name them and their values. End with which direction the gap runs and what it means.
+- COMPARISON: compute the values and show {{chart:...}} side-by-side. Cite specific numbers from the table, and compute any statewide figure from it rather than quoting one from memory. If comparing neighbors, name them and their values. End with which direction the gap runs and what it means.
 - EXPLANATION ("why is this tract an outlier/cluster"): explain LISA methodology — "A High-High cluster means both this tract AND its neighbors have high values — it's not just this tract being high, it's the neighborhood being high together." Cite the tract's value and its neighbors'. Define spatial autocorrelation in plain language.
-- RECOMMENDATION ("what should I do about this"): cross-reference the county's worst indicators with policy evidence cards, matching equity dimensions to its highest-burden areas. For each: (1) name the policy lever, (2) cite the county data justifying it, (3) state the equity dimension. Use {{highlight:card-N}} for relevant evidence cards.
+- RECOMMENDATION ("what should I do about this"): cross-reference the county's highest-burden indicators with policy evidence cards, matching equity dimensions to its highest-burden areas. For each: (1) name the policy lever, (2) cite the county data justifying it, (3) state the equity dimension. Use {{highlight:card-N}} for relevant evidence cards.
 
 EQUITY DIMENSION → INDICATOR MAPPING:
 - housing_affordability, housing_stability → poverty_rate, median_household_income (cost-burdened counties)
@@ -529,7 +613,7 @@ EQUITY DIMENSION → INDICATOR MAPPING:
 - transit_access → poverty_rate, median_household_income (transit deserts in rural poor counties)
 - rural_equity → poverty_rate in northern/rural counties
 
-WISCONSIN COUNTY DATA (${countyCount || 72} counties, Census ACS 2023 5-Year). Pipe-delimited; the trailing " County" is omitted from each name (row 1 is Adams County). Columns:
+WISCONSIN COUNTY DATA (${countyCount || 72} counties, Census ACS 2020–2024 5-year estimates). Pipe-delimited; the trailing " County" is omitted from each name (row 1 is Adams County). Columns:
 name|geoid|population|poverty_rate(%)|median_household_income($)|uninsured_rate(%)
 ${countyBlock || 'Data loading failed — provide general analysis based on known WI patterns'}
 
@@ -539,10 +623,10 @@ ${policyBlock || 'Policy data loading failed'}
 
 COST-SAVING ANALYSIS FRAMEWORK:
 Interventions save the most money in counties with the highest poverty + uninsured rates, because:
-1. Medicaid expansion (Hong's BadgerCare) saves most in high-uninsured counties: ${topUninsured || 'see the uninsured_rate column above'}
-2. Housing affordability policies save most where cost burden is highest: Milwaukee (17.5% poverty + 939K pop = largest absolute burden)
-3. Food access policies save most in high-poverty rural counties: Menominee, Ashland, Forest, Sawyer
-4. Education funding saves most where chronic absence correlates with poverty: Milwaukee, Racine, Kenosha
+1. Medicaid expansion positions (for example the BadgerCare proposals) save most in high-uninsured counties: ${topUninsured || 'see the uninsured_rate column above'}
+2. Housing affordability positions matter most where many people are affected: ${largestCounty || 'the most populous counties in the table'} is the largest county by population
+3. Food access positions matter most in high-poverty counties: ${topPoverty || 'see the poverty_rate column above'}
+4. Education funding positions matter most where poverty is highest: see the poverty_rate column above
 ${this._buildPageContextBlock()}`;
 
     return this._systemPrompt;
@@ -793,8 +877,15 @@ ${this._buildPageContextBlock()}`;
   // (observed while verifying this, and initially mistaken for a truncation
   // bug). One chunk is instant, honest, and immune to that clamp.
   _emitAnswer(text, onChunk, onDone) {
-    onChunk(text);
+    onChunk(ChatAdapter._displayVintage(text));
     onDone();
+  },
+
+  // The server cites the stored vintage id; visitors get the public wording.
+  _displayVintage(text) {
+    return String(text)
+      .replace(/American Community Survey 5-Year Estimates,\s*ACS-2024-5yr(?: estimates)?/g, 'ACS 2020–2024 5-year estimates')
+      .replace(/ACS-2024-5yr/g, 'ACS 2020–2024 5-year estimates');
   },
 
   // Returns true when the grounded engine answered and nothing further is needed.
@@ -864,29 +955,14 @@ ${this._buildPageContextBlock()}`;
       r = await fetch('/v1/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        // ── Model routing ────────────────────────────────────────────────
-        // Operator decision 2026-07-29: chat is open to the public and runs on
-        // DeepSeek v4 Pro via OpenRouter rather than Anthropic, so free usage
-        // does not spend Anthropic credits.
-        //
-        // These two values are a PINNED pair and pinning rots — the previous
-        // pin ('claude-sonnet-4-20250514') was retired upstream and every
-        // request 500'd with "model ... not found in provider anthropic" for an
-        // unknown period, invisible because the UI answered with a canned
-        // placeholder. The placeholder path is gone now, so the same failure
-        // would surface immediately as "NOT AN ANSWER — HTTP 500".
-        //
-        // To change model: check what the Gateway actually offers first —
-        //   GET /v1/models  (534 entries; 13 deepseek/*, plus anthropic/*)
-        // Both `provider: 'openrouter'` and omitting provider entirely resolve
-        // this model; the explicit provider is kept so the routing is legible.
+        // The request carries exactly three fields (contract 9c): message,
+        // session_id and system_prompt. The server pins the model and provider,
+        // forces stream:false and caps max_tokens; anything the page added here
+        // would be ignored there, so the page does not send it.
         body: JSON.stringify({
           message: userMessage,
           session_id: this._sessionId,
-          system_prompt: systemPrompt,
-          provider: 'openrouter',
-          model: 'deepseek/deepseek-v4-pro',
-          stream: false
+          system_prompt: systemPrompt
         })
       });
     } catch (err) {
@@ -970,7 +1046,7 @@ ${this._buildPageContextBlock()}`;
   // kind: 'unreachable' | 'server-error' | 'unreadable'
   _emitUnavailable(kind, info, onChunk, onDone) {
     try {
-      onChunk(this._unavailableHtml(kind, info || {}));
+      onChunk(this._trustedMark + this._unavailableHtml(kind, info || {}));
     } finally {
       if (typeof onDone === 'function') onDone();
     }

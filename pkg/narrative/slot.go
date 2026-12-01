@@ -29,10 +29,19 @@ type GeographyProfile struct {
 	ICE               *float64           // Index of Concentration at the Extremes
 	Reliability       string             // "high", "moderate", "low"
 
-	// Deprecated: NARI fields kept for backward compatibility during migration
+	// Deprecated: NARI fields kept for backward compatibility during migration.
+	// NARIPercentile is the geography's percentile rank (0-100) on the
+	// analysis's score among PercentileOf; nil when the analysis is not a
+	// ranked score (then no percentile is printed).
 	NARIScore      *float64
 	NARIPercentile *float64
 	NARITier       string
+	// PercentileOf names the set NARIPercentile ranks against, e.g.
+	// "1,542 tracts in Wisconsin". Empty when there is no percentile.
+	PercentileOf string
+	// MetricName says what the score is, e.g. "composite index". Empty when
+	// the analysis type is unknown.
+	MetricName string
 	Population     int
 	MedianIncome   *float64
 	PovertyRate    *float64

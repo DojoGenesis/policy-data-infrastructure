@@ -6,7 +6,7 @@
 // 'undefined'` as the existence probe), but NEVER present as `window.PDI` on
 // its own. This file ALSO assigns a window property below, for any consumer
 // that specifically needs one — deliberately named `window.PDIApi`, NOT
-// `window.PDI`, because `window.PDI` is already claimed by explorer-app.js's
+// `window.PDI`, because `window.PDI` is already claimed by the retired explorer page's
 // unrelated /explorer test-surface object (selectCounty/filterCounties/
 // state/api). Both forms resolve to the SAME object; this is additive, not a
 // replacement. Same idiom in lib/domain.js (`Domain` / `window.Domain`) and

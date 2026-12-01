@@ -3,6 +3,11 @@
 Fetch CDC PLACES health indicators for Wisconsin via the Socrata SODA API.
 
 Source: https://data.cdc.gov/resource/cwsq-ngmh.json
+        "PLACES: Local Data for Better Health, Census Tract Data, 2025 release"
+        (survey data mostly from 2023). CDC reuses this dataset id for each new
+        release and moves the previous release to a new id, so the id alone does
+        not fix the release. See EXPECTED_RELEASE below: the script checks the
+        dataset's published name before it fetches anything.
 
 Usage:
   python fetch_cdc_places.py --dry-run           # preview only
@@ -61,11 +66,26 @@ TARGET_MEASURES = [
     "PHLTH",
 ]
 
-# Vintage label for stored rows. data.cdc.gov/resource/cwsq-ngmh is the
-# PLACES 2023 release; the Go adapter labels the same release
-# "CDC-PLACES-2023". This script used to write the bare int 2022, which is
-# how prod ended up with a different vintage string than local for the same
-# data (the reconciliation migration 020 retires those rows).
+# Release pin. CDC keeps the CURRENT release at cwsq-ngmh and updates that
+# resource in place when the next release arrives; the previous release is
+# copied to a release-specific id (checked 2026-11-30 against the data.cdc.gov
+# catalog: ai6z-tcin = 2024 release, em5e-5hvn = 2023 release, nw2y-v4gm = 2022,
+# 373s-ayzu = 2021, 4ai3-zynv = 2020). No release-specific id exists yet for the
+# 2025 release, so this script cannot pin by id. It pins by name instead:
+# check_release() reads the dataset's metadata and stops if the name no longer
+# says EXPECTED_RELEASE, so a future in-place update to the 2026 release cannot
+# be loaded under the old label by accident.
+EXPECTED_RELEASE = "2025 release"
+METADATA_URL = "https://data.cdc.gov/api/views/cwsq-ngmh.json"
+
+# Vintage label for stored rows. This is a STORAGE KEY, not display text: rows
+# in the database, the Go adapter and the stored analyses all use the string
+# "CDC-PLACES-2023", so it stays as it is. The label people see is
+# "CDC PLACES, 2025 release (2023 survey data)". cwsq-ngmh used to be the
+# PLACES 2023 release; it now holds the 2025 release, whose survey data is
+# mostly BRFSS 2023. This script used to write the bare int 2022, which is how
+# prod ended up with a different vintage string than local for the same data
+# (the reconciliation migration 020 retires those rows).
 VINTAGE = "CDC-PLACES-2023"
 
 # indicator_meta for every measure this script loads — names identical to
@@ -105,9 +125,11 @@ def _rate_delay() -> float:
 def print_plan(args: argparse.Namespace) -> None:
     print("[dry-run] CDC PLACES health indicators fetch plan")
     print(f"  Endpoint  : {SOCRATA_BASE}")
+    print(f"  Release   : must be named '...{EXPECTED_RELEASE}' (checked before fetching)")
+    print(f"  Stored as : vintage key {VINTAGE} (display: CDC PLACES, 2025 release, 2023 survey data)")
     print(f"  State     : {WI_STATE_ABBR} (Wisconsin)")
     print(f"  Measures  : {', '.join(TARGET_MEASURES)}")
-    print(f"  Filter    : stateabbr=WI, data_value_type=CrudePrev")
+    print(f"  Filter    : stateabbr=WI, datavaluetypeid=CrdPrv (crude prevalence)")
     print(f"  Page size : {PAGE_SIZE}")
     print(f"  App token : {'SET (higher limits)' if SOCRATA_APP_TOKEN else 'NOT SET (1 req/sec)'}")
     print(f"  Output    : {OUTPUT_FILE}")
@@ -115,6 +137,27 @@ def print_plan(args: argparse.Namespace) -> None:
     print()
     print("  To set a Socrata app token (free, raises rate limits):")
     print("    export SOCRATA_APP_TOKEN=your_token_here")
+
+
+def check_release() -> str:
+    """Stop unless the dataset still publishes under EXPECTED_RELEASE.
+
+    Returns the dataset's published name. Raises RuntimeError on a mismatch or
+    when the metadata cannot be read: loading data of an unknown release under a
+    fixed vintage key is worse than not loading.
+    """
+    req = urllib.request.Request(METADATA_URL, headers={"User-Agent": "policy-data-infrastructure/1.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            name = str(json.loads(resp.read().decode("utf-8")).get("name", ""))
+    except (urllib.error.URLError, ValueError) as exc:
+        raise RuntimeError(f"could not read CDC PLACES dataset metadata at {METADATA_URL}: {exc}") from exc
+    if EXPECTED_RELEASE not in name:
+        raise RuntimeError(
+            f"CDC PLACES dataset is now named {name!r}, not the {EXPECTED_RELEASE!r} this script is pinned to. "
+            "Check the release and survey year, then update EXPECTED_RELEASE and the display label together."
+        )
+    return name
 
 
 def _build_url(measure: str, offset: int) -> str:
@@ -311,6 +354,7 @@ def main() -> None:
         print_plan(args)
         return
 
+    print(f"Dataset: {check_release()}")
     print("Fetching CDC PLACES health indicators for Wisconsin...")
     records = fetch_data(args)
     write_csv(records)

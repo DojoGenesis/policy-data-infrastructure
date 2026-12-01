@@ -6,14 +6,14 @@ import (
 	"errors"
 	"fmt"
 	"html"
-	"io"
 	"log"
+	"math"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"github.com/jackc/pgx/v5"
 
 	"github.com/DojoGenesis/policy-data-infrastructure/pkg/geo"
 	"github.com/DojoGenesis/policy-data-infrastructure/pkg/htmlcraft"
@@ -44,7 +44,7 @@ func (p *PolicyPlugin) handleListGeographies(c *gin.Context) {
 	if lvl := c.Query("level"); lvl != "" {
 		l, err := geo.LevelFromString(lvl)
 		if err != nil {
-			c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid level", Detail: err.Error()})
+			badRequest(c, "level must be one of state, county, tract, block_group.")
 			return
 		}
 		q.Level = l
@@ -55,29 +55,15 @@ func (p *PolicyPlugin) handleListGeographies(c *gin.Context) {
 	q.IncludeRetired = queryBool(c, "include_retired")
 	q.RetiredOnly = queryBool(c, "retired_only")
 
-	if lim := c.Query("limit"); lim != "" {
-		n, err := strconv.Atoi(lim)
-		if err != nil || n < 1 {
-			c.JSON(http.StatusBadRequest, ErrorResponse{Error: "limit must be a positive integer"})
-			return
-		}
-		if n > 1000 {
-			n = 1000
-		}
-		q.Limit = n
+	limit, offset, ok := queryPaging(c, 50)
+	if !ok {
+		return
 	}
-	if off := c.Query("offset"); off != "" {
-		n, err := strconv.Atoi(off)
-		if err != nil || n < 0 {
-			c.JSON(http.StatusBadRequest, ErrorResponse{Error: "offset must be a non-negative integer"})
-			return
-		}
-		q.Offset = n
-	}
+	q.Limit, q.Offset = limit, offset
 
 	geos, err := p.store.QueryGeographies(c.Request.Context(), q)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "query failed", Detail: err.Error()})
+		internalError(c, err)
 		return
 	}
 
@@ -86,7 +72,7 @@ func (p *PolicyPlugin) handleListGeographies(c *gin.Context) {
 	// clients that loop while offset < total stop early.
 	total, err := p.store.CountGeographies(c.Request.Context(), q)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "count failed", Detail: err.Error()})
+		internalError(c, err)
 		return
 	}
 
@@ -112,14 +98,16 @@ func (p *PolicyPlugin) handleListGeographies(c *gin.Context) {
 // Query params: vintage, analysis_id (for scores).
 func (p *PolicyPlugin) handleGetGeography(c *gin.Context) {
 	geoid := c.Param("geoid")
+	// A malformed analysis_id is a 400 before any query, not a 500 from the
+	// database's uuid cast.
+	if analysisID := c.Query("analysis_id"); analysisID != "" && !isUUID(analysisID) {
+		abortError(c, http.StatusBadRequest, CodeInvalidID, msgInvalidUUID, nil)
+		return
+	}
 
 	g, err := p.store.GetGeography(c.Request.Context(), geoid)
 	if err != nil {
-		status := http.StatusInternalServerError
-		if isNotFound(err) {
-			status = http.StatusNotFound
-		}
-		c.JSON(status, ErrorResponse{Error: "geography not found", Detail: err.Error()})
+		storeError(c, err, "No geography has that GEOID.")
 		return
 	}
 
@@ -136,7 +124,7 @@ func (p *PolicyPlugin) handleGetGeography(c *gin.Context) {
 	}
 	inds, err = p.store.QueryIndicators(c.Request.Context(), indQ)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "indicator query failed", Detail: err.Error()})
+		internalError(c, err)
 		return
 	}
 
@@ -145,7 +133,7 @@ func (p *PolicyPlugin) handleGetGeography(c *gin.Context) {
 	if analysisID := c.Query("analysis_id"); analysisID != "" {
 		scores, err = p.store.QueryAnalysisScores(c.Request.Context(), analysisID, "")
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "score query failed", Detail: err.Error()})
+			internalError(c, err)
 			return
 		}
 		// Filter to this GEOID only.
@@ -172,34 +160,21 @@ func (p *PolicyPlugin) handleGetChildren(c *gin.Context) {
 
 	parent, err := p.store.GetGeography(c.Request.Context(), geoid)
 	if err != nil {
-		status := http.StatusInternalServerError
-		if isNotFound(err) {
-			status = http.StatusNotFound
-		}
-		c.JSON(status, ErrorResponse{Error: "geography not found", Detail: err.Error()})
+		storeError(c, err, "No geography has that GEOID.")
+		return
+	}
+
+	// Paging is validated like every other list (contract 9f); it used to
+	// accept any value silently here.
+	limit, offset, ok := queryPaging(c, 200)
+	if !ok {
 		return
 	}
 
 	childLevel, ok := geo.ChildLevel(parent.Level)
 	if !ok {
-		c.JSON(http.StatusOK, GeographyListResponse{Items: []GeographyResponse{}, Total: 0, Count: 0, Limit: 200, Offset: 0})
+		c.JSON(http.StatusOK, GeographyListResponse{Items: []GeographyResponse{}, Total: 0, Count: 0, Limit: limit, Offset: offset})
 		return
-	}
-
-	limit := 200
-	offset := 0
-	if lim := c.Query("limit"); lim != "" {
-		if n, err := strconv.Atoi(lim); err == nil && n > 0 {
-			if n > 2000 {
-				n = 2000
-			}
-			limit = n
-		}
-	}
-	if off := c.Query("offset"); off != "" {
-		if n, err := strconv.Atoi(off); err == nil && n >= 0 {
-			offset = n
-		}
 	}
 
 	childQ := store.GeoQuery{
@@ -213,7 +188,7 @@ func (p *PolicyPlugin) handleGetChildren(c *gin.Context) {
 
 	geos, err := p.store.QueryGeographies(c.Request.Context(), childQ)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "query failed", Detail: err.Error()})
+		internalError(c, err)
 		return
 	}
 
@@ -221,7 +196,7 @@ func (p *PolicyPlugin) handleGetChildren(c *gin.Context) {
 	// child, not just this page.
 	total, err := p.store.CountGeographies(c.Request.Context(), childQ)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "count failed", Detail: err.Error()})
+		internalError(c, err)
 		return
 	}
 
@@ -263,7 +238,7 @@ func (p *PolicyPlugin) handleGetIndicators(c *gin.Context) {
 
 	inds, err := p.store.QueryIndicators(c.Request.Context(), q)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "indicator query failed", Detail: err.Error()})
+		internalError(c, err)
 		return
 	}
 
@@ -283,7 +258,7 @@ func (p *PolicyPlugin) handleGetRanks(c *gin.Context) {
 	geoid := c.Param("geoid")
 	ranks, err := p.store.QueryStateRanks(c.Request.Context(), geoid)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "rank query failed", Detail: err.Error()})
+		internalError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"geoid": geoid, "ranks": ranks, "total": len(ranks)})
@@ -297,10 +272,7 @@ func (p *PolicyPlugin) handleGetFactors(c *gin.Context) {
 
 	scores, err := p.store.QueryFactorScores(c.Request.Context(), geoid)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{
-			Error:  "factor score query failed",
-			Detail: err.Error(),
-		})
+		internalError(c, err)
 		return
 	}
 
@@ -325,27 +297,30 @@ func (p *PolicyPlugin) handleGetFactors(c *gin.Context) {
 // embedding.
 func (p *PolicyPlugin) handleQuery(c *gin.Context) {
 	var req QueryRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid request body", Detail: err.Error()})
+	if !bindJSON(c, &req) {
 		return
 	}
 
+	// Same paging rule as the GET lists (contract 9f). A negative offset
+	// used to reach Postgres and come back as a 500 with its error text.
+	limit, offset, ok := checkPaging(req.Limit, req.Offset, 50)
+	if !ok {
+		abortError(c, http.StatusBadRequest, CodeInvalidPaging, pagingMessage, nil)
+		return
+	}
 	q := store.GeoQuery{
 		ParentGEOID:    req.ParentGEOID,
 		StateFIPS:      req.StateFIPS,
 		NameSearch:     req.NameSearch,
 		IncludeRetired: req.IncludeRetired,
 		RetiredOnly:    req.RetiredOnly,
-		Limit:          req.Limit,
-		Offset:         req.Offset,
-	}
-	if q.Limit == 0 {
-		q.Limit = 50
+		Limit:          limit,
+		Offset:         offset,
 	}
 	if req.Level != "" {
 		l, err := geo.LevelFromString(req.Level)
 		if err != nil {
-			c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid level", Detail: err.Error()})
+			badRequest(c, "level must be one of state, county, tract, block_group.")
 			return
 		}
 		q.Level = l
@@ -353,13 +328,13 @@ func (p *PolicyPlugin) handleQuery(c *gin.Context) {
 
 	geos, err := p.store.QueryGeographies(c.Request.Context(), q)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "query failed", Detail: err.Error()})
+		internalError(c, err)
 		return
 	}
 
 	total, err := p.store.CountGeographies(c.Request.Context(), q)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "count failed", Detail: err.Error()})
+		internalError(c, err)
 		return
 	}
 
@@ -380,7 +355,7 @@ func (p *PolicyPlugin) handleQuery(c *gin.Context) {
 		}
 		allInds, err := p.store.QueryIndicators(c.Request.Context(), indQ)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "indicator query failed", Detail: err.Error()})
+			internalError(c, err)
 			return
 		}
 		// Index by GEOID.
@@ -412,21 +387,32 @@ func (p *PolicyPlugin) handleQuery(c *gin.Context) {
 // per-indicator difference calculations.
 func (p *PolicyPlugin) handleCompare(c *gin.Context) {
 	var req CompareRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid request body", Detail: err.Error()})
+	if !bindJSON(c, &req) {
 		return
 	}
 
 	ctx := c.Request.Context()
 
+	if !reGEOID.MatchString(req.GEOID1) || !reGEOID.MatchString(req.GEOID2) {
+		badRequest(c, "geoid1 and geoid2 must be GEOIDs of 2, 5, 11 or 12 digits.")
+		return
+	}
 	g1, err := p.store.GetGeography(ctx, req.GEOID1)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "geography 1 not found", Detail: err.Error()})
+		if isNotFound(err) {
+			badRequest(c, "geoid1 does not name a known geography.")
+			return
+		}
+		internalError(c, err)
 		return
 	}
 	g2, err := p.store.GetGeography(ctx, req.GEOID2)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "geography 2 not found", Detail: err.Error()})
+		if isNotFound(err) {
+			badRequest(c, "geoid2 does not name a known geography.")
+			return
+		}
+		internalError(c, err)
 		return
 	}
 
@@ -439,7 +425,7 @@ func (p *PolicyPlugin) handleCompare(c *gin.Context) {
 	}
 	allInds, err := p.store.QueryIndicators(ctx, indQ)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "indicator query failed", Detail: err.Error()})
+		internalError(c, err)
 		return
 	}
 
@@ -552,13 +538,20 @@ func resolveScopeName(ctx context.Context, s store.Store, geoid, analysisID stri
 // engine with analysis scores for tier-based profile selection.
 func (p *PolicyPlugin) handleGenerateNarrative(c *gin.Context) {
 	var req NarrativeRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid request body", Detail: err.Error()})
+	if !bindJSON(c, &req) {
 		return
 	}
 
 	if req.AnalysisID == "" {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "analysis_id is required"})
+		badRequest(c, "analysis_id is required.")
+		return
+	}
+	if !isUUID(req.AnalysisID) {
+		abortError(c, http.StatusBadRequest, CodeInvalidID, msgInvalidUUID, nil)
+		return
+	}
+	if req.GEOID != "" && !reGEOID.MatchString(req.GEOID) {
+		badRequest(c, "geoid must be a GEOID of 2, 5, 11 or 12 digits.")
 		return
 	}
 
@@ -567,9 +560,17 @@ func (p *PolicyPlugin) handleGenerateNarrative(c *gin.Context) {
 	if tmplName == "" {
 		tmplName = "five_mornings"
 	}
+	if !narrativeTemplates[tmplName] {
+		abortError(c, http.StatusNotFound, CodeNotFound, msgUnknownTemplate, nil)
+		return
+	}
 	count := req.Count
 	if count <= 0 {
 		count = 5
+	}
+	// Bounded: a 100-byte request with count 1,000,000 returned 5 MB.
+	if count > maxNarrativeProfiles {
+		count = maxNarrativeProfiles
 	}
 
 	eng := narrative.NewEngine(p.store)
@@ -585,13 +586,13 @@ func (p *PolicyPlugin) handleGenerateNarrative(c *gin.Context) {
 		ChapterCount: count,
 	})
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "narrative generation failed", Detail: err.Error()})
+		storeError(c, err, "No brief can be written for that analysis.")
 		return
 	}
 
 	html, err := eng.RenderHTML(doc)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "narrative render failed", Detail: err.Error()})
+		internalError(c, err)
 		return
 	}
 
@@ -613,10 +614,21 @@ func (p *PolicyPlugin) handleGenerateNarrative(c *gin.Context) {
 // handleServeNarrative serves a Five Mornings narrative as a standalone HTML
 // page. Any browser can view it at /v1/policy/generate/narrative/:analysis_id.
 func (p *PolicyPlugin) handleServeNarrative(c *gin.Context) {
-	analysisID := c.Param("analysis_id")
+	analysisID, ok := requireUUIDParam(c, "analysis_id")
+	if !ok {
+		return
+	}
 
 	scope := c.DefaultQuery("scope", "")
+	if scope != "" && !reGEOID.MatchString(scope) {
+		badRequest(c, "scope must be a GEOID of 2, 5, 11 or 12 digits.")
+		return
+	}
 	tmpl := c.DefaultQuery("template", "five_mornings")
+	if !narrativeTemplates[tmpl] {
+		abortError(c, http.StatusNotFound, CodeNotFound, msgUnknownTemplate, nil)
+		return
+	}
 	count := 5
 
 	ctx := c.Request.Context()
@@ -633,13 +645,13 @@ func (p *PolicyPlugin) handleServeNarrative(c *gin.Context) {
 		ChapterCount: count,
 	})
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "narrative generation failed", Detail: err.Error()})
+		storeError(c, err, "No brief can be written for that analysis.")
 		return
 	}
 
 	html, err := eng.RenderHTML(doc)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "narrative render failed", Detail: err.Error()})
+		internalError(c, err)
 		return
 	}
 
@@ -652,8 +664,7 @@ func (p *PolicyPlugin) handleServeNarrative(c *gin.Context) {
 // and returns it as text/html so callers can save directly to disk.
 func (p *PolicyPlugin) handleGenerateDeliverable(c *gin.Context) {
 	var req DeliverableRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid request body", Detail: err.Error()})
+	if !bindJSON(c, &req) {
 		return
 	}
 
@@ -661,11 +672,7 @@ func (p *PolicyPlugin) handleGenerateDeliverable(c *gin.Context) {
 
 	g, err := p.store.GetGeography(ctx, req.GEOID)
 	if err != nil {
-		status := http.StatusInternalServerError
-		if isNotFound(err) {
-			status = http.StatusNotFound
-		}
-		c.JSON(status, ErrorResponse{Error: "geography not found", Detail: err.Error()})
+		storeError(c, err, "No geography has that GEOID.")
 		return
 	}
 
@@ -676,7 +683,7 @@ func (p *PolicyPlugin) handleGenerateDeliverable(c *gin.Context) {
 	}
 	inds, err := p.store.QueryIndicators(ctx, indQ)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "indicator query failed", Detail: err.Error()})
+		internalError(c, err)
 		return
 	}
 
@@ -706,7 +713,7 @@ func (p *PolicyPlugin) handleGenerateDeliverable(c *gin.Context) {
 		Components:    components,
 	})
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "deliverable generation failed", Detail: err.Error()})
+		internalError(c, err)
 		return
 	}
 
@@ -721,15 +728,11 @@ func (p *PolicyPlugin) handleGenerateDeliverable(c *gin.Context) {
 // returns 501 so the gap is visible, not silent.
 func (p *PolicyPlugin) handlePipelineRun(c *gin.Context) {
 	var req PipelineRunRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid request body", Detail: err.Error()})
+	if !bindJSON(c, &req) {
 		return
 	}
 	// 501 makes the gap visible — replace with real pipeline dispatch when ready.
-	c.JSON(http.StatusNotImplemented, ErrorResponse{
-		Error:  "pipeline execution not implemented",
-		Detail: "implement handlePipelineRun by wiring pkg/pipeline once it is available",
-	})
+	abortError(c, http.StatusNotImplemented, CodeNotImplemented, "Running the pipeline over the API is not implemented.", nil)
 }
 
 // ── GET /pipeline/events ────────────────────────────────────────────────────
@@ -740,7 +743,7 @@ func (p *PolicyPlugin) handlePipelineRun(c *gin.Context) {
 func (p *PolicyPlugin) handlePipelineEvents(c *gin.Context) {
 	runID := c.Query("run_id")
 	if runID == "" {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "run_id query parameter required"})
+		badRequest(c, "run_id is required.")
 		return
 	}
 
@@ -763,35 +766,6 @@ func (p *PolicyPlugin) handlePipelineEvents(c *gin.Context) {
 	c.Writer.Flush()
 }
 
-// ── GET /variables ───────────────────────────────────────────────────────────
-
-// handleListVariables returns the full indicator_meta catalog with source info.
-func (p *PolicyPlugin) handleListVariables(c *gin.Context) {
-	vars, err := p.store.QueryVariables(c.Request.Context())
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "variable query failed", Detail: err.Error()})
-		return
-	}
-
-	items := make([]VariableResponse, 0, len(vars))
-	for _, v := range vars {
-		items = append(items, VariableResponse{
-			ID:          v.VariableID,
-			Name:        v.Name,
-			Description: v.Description,
-			Unit:        v.Unit,
-			Direction:   normalizeDirection(v.Direction),
-			SourceID:    v.SourceID,
-			SourceName:  v.SourceName,
-		})
-	}
-
-	c.JSON(http.StatusOK, VariableListResponse{
-		Variables: items,
-		Total:     len(items),
-	})
-}
-
 // ── GET /analyses ─────────────────────────────────────────────────────────────
 
 // handleListAnalyses returns a summary of all analysis runs stored in the
@@ -800,7 +774,7 @@ func (p *PolicyPlugin) handleListVariables(c *gin.Context) {
 func (p *PolicyPlugin) handleListAnalyses(c *gin.Context) {
 	summaries, err := p.store.ListAnalyses(c.Request.Context())
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "analyses query failed", Detail: err.Error()})
+		internalError(c, err)
 		return
 	}
 
@@ -819,147 +793,8 @@ func (p *PolicyPlugin) handleListAnalyses(c *gin.Context) {
 
 	c.JSON(http.StatusOK, AnalysisListResponse{
 		Analyses: items,
-		Total:    len(items),
-	})
-}
-
-// ── GET /sources ─────────────────────────────────────────────────────────────
-
-// handleListSources returns the registered data sources supported by this
-// deployment.
-//
-// "sources" and "total" describe the static catalog of source ADAPTERS this
-// binary ships — code that exists to fetch from census/tiger/hud/epa/hmda/
-// bls/fema/cdc/usda. That catalog does not depend on the database and is
-// non-zero even against a freshly migrated, empty DB; treat it as "adapters
-// supported", not "data available".
-//
-// "sources_loaded" is the DB-derived complement: the number of distinct,
-// non-empty source_id values among rows returned by a fresh
-// store.QueryVariables call this request (QueryVariables joins
-// indicator_meta to indicator_sources — see pkg/store/postgres.go — so this
-// counts distinct sources with at least one registered variable, which is
-// bounded by, and may be smaller than, the row count of indicator_sources
-// itself). It is always present and always a plain JSON number — 0 when
-// indicator_meta is legitimately empty, never null, never omitted — so a
-// caller can hydrate an honest "sources loaded" figure instead of the
-// static catalog size.
-//
-// "sources_loaded_ok" disambiguates that 0 from a failed lookup: true when
-// the QueryVariables call succeeded this request (0 may be a real,
-// confirmed answer), false when it errored (0 is only a fallback and the
-// real count is unknown). A failed loaded-count lookup deliberately does
-// NOT fail this endpoint — "sources"/"total" have no DB dependency and
-// must keep serving the three existing consumers of this payload
-// (explorer.html, about.html, index.html) that were reading it before
-// this field existed and do not read it.
-func (p *PolicyPlugin) handleListSources(c *gin.Context) {
-	sources := []SourceResponse{
-		{
-			ID:          "census",
-			Name:        "US Census Bureau ACS",
-			Type:        "api",
-			Levels:      []string{"state", "county", "tract", "block_group"},
-			Description: "American Community Survey 5-year estimates via Census API",
-		},
-		{
-			ID:          "tiger",
-			Name:        "TIGER/Line Shapefiles",
-			Type:        "file",
-			Levels:      []string{"state", "county", "tract", "block_group", "ward"},
-			Description: "Census TIGER/Line boundary files — provides PostGIS geometries",
-		},
-		{
-			ID:          "hud",
-			Name:        "HUD CHAS",
-			Type:        "api",
-			Levels:      []string{"state", "county", "tract"},
-			Description: "HUD Comprehensive Housing Affordability Strategy data",
-		},
-		{
-			ID:          "epa",
-			Name:        "EPA EJScreen",
-			Type:        "api",
-			Levels:      []string{"tract", "block_group"},
-			Description: "EPA Environmental Justice screening tool data",
-		},
-		{
-			ID:          "hmda",
-			Name:        "HMDA Loan Data",
-			Type:        "file",
-			Levels:      []string{"county", "tract"},
-			Description: "Home Mortgage Disclosure Act loan-level data",
-		},
-		{
-			ID:          "bls",
-			Name:        "Bureau of Labor Statistics",
-			Type:        "api",
-			Levels:      []string{"state", "county"},
-			Description: "BLS Local Area Unemployment Statistics",
-		},
-		{
-			ID:          "fema",
-			Name:        "FEMA NFHL",
-			Type:        "file",
-			Levels:      []string{"county"},
-			Description: "FEMA National Flood Hazard Layer",
-		},
-		{
-			ID:          "cdc",
-			Name:        "CDC Places",
-			Type:        "api",
-			Levels:      []string{"county", "tract"},
-			Description: "CDC PLACES local health measures",
-		},
-		{
-			ID:          "usda",
-			Name:        "USDA Food Access",
-			Type:        "api",
-			Levels:      []string{"tract"},
-			Description: "USDA Food Access Research Atlas",
-		},
-	}
-
-	// sources_loaded / sources_loaded_ok: a fresh per-request lookup, not
-	// p.varMeta — that map is populated once at boot (see NewPlugin) and
-	// stays empty forever if the DB was empty at startup, which would
-	// silently freeze this figure at 0 regardless of later loads.
-	sourcesLoaded := 0
-	sourcesLoadedOK := true
-	if vars, err := p.store.QueryVariables(c.Request.Context()); err != nil {
-		sourcesLoadedOK = false
-	} else {
-		distinct := make(map[string]struct{}, len(vars))
-		for _, v := range vars {
-			if v.SourceID == "" {
-				continue
-			}
-			distinct[v.SourceID] = struct{}{}
-		}
-		sourcesLoaded = len(distinct)
-	}
-
-	// sources_with_data: the only one of these three counts that answers "how
-	// many sources is this platform actually serving?" A source can be shipped
-	// as an adapter (counted in "total"), have every variable it produces
-	// described in indicator_meta (counted in "sources_loaded"), and still hold
-	// zero rows — fbi-nibrs and fcc-broadband are both in exactly that state.
-	// Anything rendering a user-facing "data sources" figure wants this one.
-	sourcesWithData := 0
-	sourcesWithDataOK := true
-	if n, err := p.store.CountSourcesWithData(c.Request.Context()); err != nil {
-		sourcesWithDataOK = false
-	} else {
-		sourcesWithData = n
-	}
-
-	c.JSON(http.StatusOK, gin.H{
-		"sources":              sources,
-		"total":                len(sources),
-		"sources_loaded":       sourcesLoaded,
-		"sources_loaded_ok":    sourcesLoadedOK,
-		"sources_with_data":    sourcesWithData,
-		"sources_with_data_ok": sourcesWithDataOK,
+		Total:    len(items), // the list is not paged
+		Count:    len(items),
 	})
 }
 
@@ -996,14 +831,13 @@ func generateNarrativeHTML(g *geo.Geography, inds []store.Indicator, vintage str
 
 // handleGetAnalysis returns the full analysis result including computed Results map.
 func (p *PolicyPlugin) handleGetAnalysis(c *gin.Context) {
-	id := c.Param("id")
+	id, ok := requireUUIDParam(c, "id")
+	if !ok {
+		return
+	}
 	result, err := p.store.GetAnalysis(c.Request.Context(), id)
 	if err != nil {
-		status := http.StatusInternalServerError
-		if strings.Contains(err.Error(), "not found") {
-			status = http.StatusNotFound
-		}
-		c.JSON(status, ErrorResponse{Error: "analysis not found", Detail: err.Error()})
+		storeError(c, err, "No analysis has that id.")
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{
@@ -1021,11 +855,14 @@ func (p *PolicyPlugin) handleGetAnalysis(c *gin.Context) {
 
 // handleGetAnalysisScores returns per-geography scores for an analysis.
 func (p *PolicyPlugin) handleGetAnalysisScores(c *gin.Context) {
-	id := c.Param("id")
+	id, ok := requireUUIDParam(c, "id")
+	if !ok {
+		return
+	}
 	tier := c.Query("tier")
 	scores, err := p.store.QueryAnalysisScores(c.Request.Context(), id, tier)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "query failed", Detail: err.Error()})
+		internalError(c, err)
 		return
 	}
 	items := make([]ScoreResponse, 0, len(scores))
@@ -1040,7 +877,7 @@ func (p *PolicyPlugin) handleGetAnalysisScores(c *gin.Context) {
 			Details:    s.Details,
 		})
 	}
-	c.JSON(http.StatusOK, gin.H{"scores": items, "total": len(items)})
+	c.JSON(http.StatusOK, gin.H{"scores": items, "total": len(items), "count": len(items)})
 }
 
 // ── POST /aggregate ───────────────────────────────────────────────────────
@@ -1053,13 +890,22 @@ func (p *PolicyPlugin) handleAggregate(c *gin.Context) {
 		StateFIPS  string `json:"state_fips"`
 		Function   string `json:"function" binding:"required"`
 	}
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid request", Detail: err.Error()})
+	if !bindJSON(c, &req) {
 		return
 	}
 	level, err := geo.LevelFromString(req.Level)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid level", Detail: err.Error()})
+		badRequest(c, "level must be one of state, county, tract, block_group.")
+		return
+	}
+	switch strings.ToLower(req.Function) {
+	case "avg", "sum", "min", "max", "stddev", "count":
+	default:
+		badRequest(c, "function must be one of avg, sum, min, max, stddev, count.")
+		return
+	}
+	if !p.knownVariableID(req.VariableID) {
+		abortError(c, http.StatusNotFound, CodeNotFound, "No variable has that id (see GET /v1/policy/variables).", nil)
 		return
 	}
 	result, err := p.store.Aggregate(c.Request.Context(), store.AggregateQuery{
@@ -1069,35 +915,161 @@ func (p *PolicyPlugin) handleAggregate(c *gin.Context) {
 		Function:   req.Function,
 	})
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "aggregate failed", Detail: err.Error()})
+		internalError(c, err)
 		return
+	}
+	// An average (or sum, min, max, stddev) of no rows is not zero: value is
+	// null when count is 0. A count of no rows is a real 0.
+	var value any = result.Value
+	if result.Count == 0 && strings.ToLower(req.Function) != "count" {
+		value = nil
 	}
 	c.JSON(http.StatusOK, gin.H{
 		"variable_id": req.VariableID,
 		"function":    req.Function,
-		"value":       result.Value,
+		"value":       value,
 		"count":       result.Count,
 	})
 }
 
 // ── POST /composite ───────────────────────────────────────────────────────
 
-// handleComposite computes a query-time composite score across one or more
-// geographies with sensitivity analysis. Composites are never stored — they
-// are computed fresh on every request from raw indicator values.
+// Composite refusal codes (contract 9f).
+const (
+	CodeTooFewGeographies     = "too_few_geographies"
+	CodeTooManyGeographies    = "too_many_geographies"
+	CodeTooFewVariables       = "too_few_variables"
+	CodeTooManyVariables      = "too_many_variables"
+	CodeUnknownWeightVariable = "unknown_weight_variable"
+)
+
+// dedupeStrings drops empty and repeated entries, keeping first-seen order.
+func dedupeStrings(in []string) []string {
+	seen := make(map[string]bool, len(in))
+	out := make([]string, 0, len(in))
+	for _, v := range in {
+		if v == "" || seen[v] {
+			continue
+		}
+		seen[v] = true
+		out = append(out, v)
+	}
+	return out
+}
+
+// narrativeTemplates names the brief templates embedded in pkg/narrative
+// (templates/*.tmpl). An unknown name is a 404 before any query; it used to
+// run the selection queries and fail at render time as a 500.
+// TestNarrativeTemplatesMatchEmbedded keeps this list equal to the files.
+var narrativeTemplates = map[string]bool{
+	"comparison_brief": true,
+	"equity_profile":   true,
+	"five_mornings":    true,
+}
+
+const msgUnknownTemplate = "No brief template has that name."
+
+// maxNarrativeProfiles caps POST /generate/narrative's count (the briefs
+// page reads 5).
+const maxNarrativeProfiles = 20
+
+// maxVariableIDBytes bounds a variable_id a caller may send. The longest id
+// in the catalogue is 27 bytes (indicator_meta, 2026-11-30).
+const maxVariableIDBytes = 64
+
+// reVariableID is the shape of every catalogued variable id.
+var reVariableID = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,64}$`)
+
+// knownVariableID reports whether id is a short, well-formed id that the
+// variable catalogue loaded at startup (varMeta) holds. If that catalogue
+// could not be loaded (empty map), only the shape and length are checked,
+// so a database hiccup at boot does not refuse every composite; the length
+// cap alone still bounds what an id can add to a reply.
+func (p *PolicyPlugin) knownVariableID(id string) bool {
+	if len(id) > maxVariableIDBytes || !reVariableID.MatchString(id) {
+		return false
+	}
+	if len(p.varMeta) == 0 {
+		return true
+	}
+	_, ok := p.varMeta[id]
+	return ok
+}
+
+// handleComposite computes a query-time composite score across geographies
+// with sensitivity analysis. Composites are never stored — they are computed
+// fresh on every request from raw indicator values.
+//
+// Bounds (contract 9f): 2 to 100 distinct geographies (duplicates dropped
+// before counting) and 2 to 25 distinct variables; every weights key must be
+// one of variable_ids. Each refusal is a 400 with its own code. The body is
+// capped at MaxJSONBodyBytes by the BodyLimit middleware. Without these, a
+// 4.7 KB request could make the server build a 110 MB answer.
 func (p *PolicyPlugin) handleComposite(c *gin.Context) {
 	var req CompositeRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid request body", Detail: err.Error()})
+	if !bindJSON(c, &req) {
 		return
 	}
 
-	if len(req.GEOIDs) < 1 {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "at least one geoid is required"})
+	geoids := dedupeStrings(req.GEOIDs)
+	for _, g := range geoids {
+		if !reGEOID.MatchString(g) {
+			badRequest(c, "Every geoid must be a GEOID of 2, 5, 11 or 12 digits.")
+			return
+		}
+	}
+	if len(geoids) < 2 {
+		abortError(c, http.StatusBadRequest, CodeTooFewGeographies,
+			"A composite compares places: send two or more different geoids.", nil)
 		return
 	}
-	if len(req.VariableIDs) < 2 {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "at least two variable_ids are required for a composite"})
+	if len(geoids) > stats.MaxCompositeGeographies {
+		abortError(c, http.StatusBadRequest, CodeTooManyGeographies,
+			fmt.Sprintf("A composite can compare at most %d geographies.", stats.MaxCompositeGeographies), nil)
+		return
+	}
+
+	varIDs := dedupeStrings(req.VariableIDs)
+	if len(varIDs) < 2 {
+		abortError(c, http.StatusBadRequest, CodeTooFewVariables,
+			"A composite needs two or more different variable_ids.", nil)
+		return
+	}
+	if len(varIDs) > stats.MaxCompositeVariables {
+		abortError(c, http.StatusBadRequest, CodeTooManyVariables,
+			fmt.Sprintf("A composite can combine at most %d variables.", stats.MaxCompositeVariables), nil)
+		return
+	}
+	// Every variable_id must be a short id the server knows, checked before
+	// any query. Unknown ids used to come back in missing_variables for every
+	// geography in every score set, so 25 made-up 2,000-character ids in a
+	// 51 KB request built a 256 MB reply. The reply never echoes the id.
+	for _, v := range varIDs {
+		if !p.knownVariableID(v) {
+			badRequest(c, "Every variable_id must be a known variable id (see GET /v1/policy/variables).")
+			return
+		}
+	}
+	requested := make(map[string]bool, len(varIDs))
+	for _, v := range varIDs {
+		requested[v] = true
+	}
+	weightSum := 0.0
+	for k, w := range req.Weights {
+		weightSum += w
+		if !requested[k] {
+			abortError(c, http.StatusBadRequest, CodeUnknownWeightVariable,
+				"Every key in weights must be one of the variable_ids.", nil)
+			return
+		}
+		if math.IsNaN(w) || math.IsInf(w, 0) || w < 0 {
+			badRequest(c, "Weights must be zero or positive numbers.")
+			return
+		}
+	}
+
+	if len(req.Weights) > 0 && weightSum <= 0 {
+		badRequest(c, "At least one weight must be greater than zero.")
 		return
 	}
 
@@ -1106,10 +1078,7 @@ func (p *PolicyPlugin) handleComposite(c *gin.Context) {
 		method = "geometric_mean"
 	}
 	if method != "geometric_mean" && method != "weighted_zscore" {
-		c.JSON(http.StatusBadRequest, ErrorResponse{
-			Error:  "unknown method",
-			Detail: "method must be 'geometric_mean' or 'weighted_zscore'",
-		})
+		badRequest(c, "method must be geometric_mean or weighted_zscore.")
 		return
 	}
 
@@ -1117,24 +1086,27 @@ func (p *PolicyPlugin) handleComposite(c *gin.Context) {
 	if perturbation == 0 {
 		perturbation = 0.20
 	}
+	if math.IsNaN(perturbation) || perturbation <= 0 || perturbation >= 1 {
+		badRequest(c, "perturbation must be greater than 0 and less than 1.")
+		return
+	}
 
 	ctx := c.Request.Context()
 
 	// 1. Fetch indicators for all requested geoids × variables.
-	indQ := store.IndicatorQuery{
-		GEOIDs:      req.GEOIDs,
-		VariableIDs: req.VariableIDs,
+	allInds, err := p.store.QueryIndicators(ctx, store.IndicatorQuery{
+		GEOIDs:      geoids,
+		VariableIDs: varIDs,
 		LatestOnly:  true,
-	}
-	allInds, err := p.store.QueryIndicators(ctx, indQ)
+	})
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "indicator query failed", Detail: err.Error()})
+		internalError(c, err)
 		return
 	}
 
 	// 2. Index indicators by geoid → variable_id → value.
-	geoValues := make(map[string]map[string]*float64)
-	for _, g := range req.GEOIDs {
+	geoValues := make(map[string]map[string]*float64, len(geoids))
+	for _, g := range geoids {
 		geoValues[g] = make(map[string]*float64)
 	}
 	for _, ind := range allInds {
@@ -1144,23 +1116,21 @@ func (p *PolicyPlugin) handleComposite(c *gin.Context) {
 	}
 
 	// 3. Z-score each variable across all geographies.
-	// Build per-variable slices aligned with geoid order.
-	zScores := make(map[string]map[string]*float64) // variable_id → geoid → z-score
-	for _, varID := range req.VariableIDs {
-		values := make([]*float64, len(req.GEOIDs))
-		for i, geoid := range req.GEOIDs {
+	zScores := make(map[string]map[string]*float64, len(varIDs)) // variable_id → geoid → z
+	for _, varID := range varIDs {
+		values := make([]*float64, len(geoids))
+		for i, geoid := range geoids {
 			values[i] = geoValues[geoid][varID]
 		}
 		zs := stats.ZScore(values)
-		zMap := make(map[string]*float64, len(req.GEOIDs))
-		for i, geoid := range req.GEOIDs {
+		zMap := make(map[string]*float64, len(geoids))
+		for i, geoid := range geoids {
 			zMap[geoid] = zs[i]
 		}
 		zScores[varID] = zMap
 	}
 
-	// 4. Shift z-scores to be positive for geometric mean.
-	// Find the global minimum z-score across all variables and geographies.
+	// 4. Shift z-scores to be positive for the geometric mean.
 	minZ := 0.0
 	for _, zMap := range zScores {
 		for _, z := range zMap {
@@ -1171,87 +1141,116 @@ func (p *PolicyPlugin) handleComposite(c *gin.Context) {
 	}
 	shift := -minZ + 1.0 // ensures all values are ≥ 1
 
-	// 5. Build weights map. Default to equal weights if not provided.
-	weights := make(map[string]float64, len(req.VariableIDs))
+	// 5. Weights. Default to equal weights if none are provided.
+	weights := make(map[string]float64, len(varIDs))
 	if len(req.Weights) > 0 {
 		for k, v := range req.Weights {
 			weights[k] = v
 		}
 	} else {
-		for _, varID := range req.VariableIDs {
-			weights[varID] = 1.0 / float64(len(req.VariableIDs))
+		for _, varID := range varIDs {
+			weights[varID] = 1.0 / float64(len(varIDs))
 		}
 	}
 
-	// 6. Compute composite scores (geometric mean of shifted z-scores).
-	geoidInputs := make([]stats.CompositeInput, len(req.GEOIDs))
-	for i, geoid := range req.GEOIDs {
-		shiftedVals := make(map[string]*float64, len(req.VariableIDs))
-		for _, varID := range req.VariableIDs {
+	// 6. Per-geography inputs (shifted z-scores).
+	geoidInputs := make([]stats.CompositeInput, len(geoids))
+	for i, geoid := range geoids {
+		shiftedVals := make(map[string]*float64, len(varIDs))
+		for _, varID := range varIDs {
 			if z, ok := zScores[varID][geoid]; ok && z != nil {
 				s := *z + shift
 				shiftedVals[varID] = &s
 			}
 		}
-		geoidInputs[i] = stats.CompositeInput{
-			GEOID:  geoid,
-			Values: shiftedVals,
-		}
+		geoidInputs[i] = stats.CompositeInput{GEOID: geoid, Values: shiftedVals}
 	}
 
-	// 7. Run sensitivity analysis.
-	sensResult, err := stats.CompositeSensitivity(geoidInputs, weights, perturbation)
+	// 7. Sensitivity analysis, through the bounded, context-aware entry point.
+	sensResult, err := stats.CompositeSensitivityOpts(ctx, geoidInputs, weights, perturbation,
+		stats.CompositeOptions{Variables: varIDs})
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "sensitivity analysis failed", Detail: err.Error()})
+		switch {
+		case errors.Is(err, stats.ErrTooFewGeographies):
+			abortError(c, http.StatusBadRequest, CodeTooFewGeographies,
+				"A composite compares places: send two or more different geoids.", nil)
+		case errors.Is(err, stats.ErrTooManyGeographies):
+			abortError(c, http.StatusBadRequest, CodeTooManyGeographies,
+				fmt.Sprintf("A composite can compare at most %d geographies.", stats.MaxCompositeGeographies), nil)
+		case errors.Is(err, stats.ErrTooManyVariables):
+			abortError(c, http.StatusBadRequest, CodeTooManyVariables,
+				fmt.Sprintf("A composite can combine at most %d variables.", stats.MaxCompositeVariables), nil)
+		case errors.Is(err, stats.ErrUnknownWeightVariable):
+			abortError(c, http.StatusBadRequest, CodeUnknownWeightVariable,
+				"Every key in weights must be one of the variable_ids.", nil)
+		case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
+			// The caller went away; nobody reads this reply.
+			abortError(c, http.StatusServiceUnavailable, CodeUnavailable, "The request was cancelled.", nil)
+		default:
+			internalError(c, err)
+		}
 		return
 	}
 
-	// 8. Build response.
-	scores := make([]CompositeScoreEntry, len(sensResult.BaseScores))
-	for i, cs := range sensResult.BaseScores {
-		scores[i] = CompositeScoreEntry{
-			GEOID:       cs.GEOID,
-			Score:       cs.Score,
-			ContribVars: cs.ContribVars,
-			MissingVars: cs.MissingVars,
+	// 8. Build response (field names unchanged, contract 9f).
+	// withMissing is false for the sensitivity scenarios: which variables a
+	// geography lacks does not change with the weights, and the base scores
+	// already say it once, so repeating it 2×variables more times only grew
+	// the reply. Pages read geoid and score from scenario entries.
+	toEntries := func(in []stats.CompositeScore, withMissing bool) []CompositeScoreEntry {
+		out := make([]CompositeScoreEntry, len(in))
+		for i, cs := range in {
+			out[i] = CompositeScoreEntry{
+				GEOID:       cs.GEOID,
+				Score:       cs.Score,
+				ContribVars: cs.ContribVars,
+			}
+			if withMissing {
+				out[i].MissingVars = cs.MissingVars
+			}
 		}
+		return out
 	}
 
 	var sensInfo *SensitivityInfo
 	if len(sensResult.Scenarios) > 0 {
 		scenarioEntries := make([]PerturbedScenarioEntry, len(sensResult.Scenarios))
 		for i, sc := range sensResult.Scenarios {
-			scoresForScenario := make([]CompositeScoreEntry, len(sc.Scores))
-			for j, cs := range sc.Scores {
-				scoresForScenario[j] = CompositeScoreEntry{
-					GEOID:       cs.GEOID,
-					Score:       cs.Score,
-					ContribVars: cs.ContribVars,
-					MissingVars: cs.MissingVars,
-				}
-			}
 			scenarioEntries[i] = PerturbedScenarioEntry{
 				PerturbedVar: sc.PerturbedVar,
 				Direction:    sc.Direction,
 				Perturbation: sc.Perturbation,
-				Scores:       scoresForScenario,
+				Scores:       toEntries(sc.Scores, false),
+			}
+		}
+		// A geography with no base score has no rank to keep: it sits last
+		// in every scenario, so the raw stability is 1 ("fully stable").
+		// Leave it out rather than report stability for a missing score.
+		stability := make(map[string]float64, len(sensResult.Stability))
+		scored := make(map[string]bool, len(sensResult.BaseScores))
+		for _, bs := range sensResult.BaseScores {
+			if bs.Score != nil {
+				scored[bs.GEOID] = true
+			}
+		}
+		for g, v := range sensResult.Stability {
+			if scored[g] {
+				stability[g] = v
 			}
 		}
 		sensInfo = &SensitivityInfo{
 			Perturbation: sensResult.Perturbation,
-			Stability:    sensResult.Stability,
+			Stability:    stability,
 			Scenarios:    scenarioEntries,
 		}
 	}
 
-	resp := CompositeResponse{
-		Scores:      scores,
+	c.JSON(http.StatusOK, CompositeResponse{
+		Scores:      toEntries(sensResult.BaseScores, true),
 		Sensitivity: sensInfo,
 		Method:      method,
-		VariableIDs: req.VariableIDs,
-	}
-
-	c.JSON(http.StatusOK, resp)
+		VariableIDs: varIDs,
+	})
 }
 
 // ── Internal helpers ────────────────────────────────────────────────────────
@@ -1333,15 +1332,6 @@ func (p *PolicyPlugin) geoFromStore(g geo.Geography, inds []store.Indicator, sco
 	return resp
 }
 
-// isNotFound returns true when the error indicates a missing row.
-func isNotFound(err error) bool {
-	if err == nil {
-		return false
-	}
-	// pgx/v5 returns pgx.ErrNoRows for single-row scans.
-	return errors.Is(err, pgx.ErrNoRows) || errors.Is(err, io.EOF) || strings.Contains(err.Error(), "not found")
-}
-
 // sanitiseFilename replaces characters that are unsafe in filenames with
 // underscores so that the Content-Disposition header is valid.
 func sanitiseFilename(s string) string {
@@ -1365,33 +1355,16 @@ func (p *PolicyPlugin) handleListPolicies(c *gin.Context) {
 		Candidate: c.Query("candidate"),
 		Category:  c.Query("category"),
 		State:     c.Query("state"),
-		Limit:     100,
-		Offset:    0,
 	}
-
-	if lim := c.Query("limit"); lim != "" {
-		n, err := strconv.Atoi(lim)
-		if err != nil || n < 1 {
-			c.JSON(http.StatusBadRequest, ErrorResponse{Error: "limit must be a positive integer"})
-			return
-		}
-		if n > 1000 {
-			n = 1000
-		}
-		q.Limit = n
+	limit, offset, ok := queryPaging(c, 100)
+	if !ok {
+		return
 	}
-	if off := c.Query("offset"); off != "" {
-		n, err := strconv.Atoi(off)
-		if err != nil || n < 0 {
-			c.JSON(http.StatusBadRequest, ErrorResponse{Error: "offset must be a non-negative integer"})
-			return
-		}
-		q.Offset = n
-	}
+	q.Limit, q.Offset = limit, offset
 
 	policies, err := p.store.QueryPolicies(c.Request.Context(), q)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "policy query failed", Detail: err.Error()})
+		storeError(c, err, "")
 		return
 	}
 
@@ -1400,9 +1373,23 @@ func (p *PolicyPlugin) handleListPolicies(c *gin.Context) {
 		items = append(items, policyToResponse(pol))
 	}
 
+	// total is every matching row, not the page size (contract 5). A store
+	// without the counter (test doubles) falls back to an exact count only
+	// when this page is provably the whole result.
+	total := len(items)
+	if lc, ok := p.store.(store.ListCounter); ok {
+		n, err := lc.CountPolicies(c.Request.Context(), q)
+		if err != nil {
+			storeError(c, err, "")
+			return
+		}
+		total = n
+	}
+
 	c.JSON(http.StatusOK, PolicyListResponse{
 		Policies: items,
-		Total:    len(items),
+		Total:    total,
+		Count:    len(items),
 	})
 }
 
@@ -1411,18 +1398,18 @@ func (p *PolicyPlugin) handleListPolicies(c *gin.Context) {
 // handleGetPolicy returns a single policy record by its id.
 func (p *PolicyPlugin) handleGetPolicy(c *gin.Context) {
 	id := c.Param("id")
-	if id == "" {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "id path parameter required"})
+	if id == "" || len(id) > 128 {
+		abortError(c, http.StatusBadRequest, CodeInvalidID, "That policy id is not valid.", nil)
 		return
 	}
 
 	pol, err := p.store.GetPolicy(c.Request.Context(), id)
 	if err != nil {
-		if isNotFound(err) {
-			c.JSON(http.StatusNotFound, ErrorResponse{Error: "policy not found", Detail: id})
-			return
-		}
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "policy lookup failed", Detail: err.Error()})
+		storeError(c, err, "No policy has that id.")
+		return
+	}
+	if pol == nil {
+		abortError(c, http.StatusNotFound, CodeNotFound, "No policy has that id.", nil)
 		return
 	}
 
@@ -1453,33 +1440,16 @@ func (p *PolicyPlugin) handleListEvidenceCards(c *gin.Context) {
 		Category:        c.Query("category"),
 		EquityDimension: c.Query("equity_dimension"),
 		PolicyID:        c.Query("policy_id"),
-		Limit:           50,
-		Offset:          0,
 	}
-
-	if lim := c.Query("limit"); lim != "" {
-		n, err := strconv.Atoi(lim)
-		if err != nil || n < 1 {
-			c.JSON(http.StatusBadRequest, ErrorResponse{Error: "limit must be a positive integer"})
-			return
-		}
-		if n > 1000 {
-			n = 1000
-		}
-		f.Limit = n
+	limit, offset, ok := queryPaging(c, 50)
+	if !ok {
+		return
 	}
-	if off := c.Query("offset"); off != "" {
-		n, err := strconv.Atoi(off)
-		if err != nil || n < 0 {
-			c.JSON(http.StatusBadRequest, ErrorResponse{Error: "offset must be a non-negative integer"})
-			return
-		}
-		f.Offset = n
-	}
+	f.Limit, f.Offset = limit, offset
 
 	cards, err := p.store.QueryEvidenceCards(c.Request.Context(), f)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "evidence card query failed", Detail: err.Error()})
+		storeError(c, err, "")
 		return
 	}
 
@@ -1488,9 +1458,20 @@ func (p *PolicyPlugin) handleListEvidenceCards(c *gin.Context) {
 		items = append(items, evidenceCardToResponse(card))
 	}
 
+	total := len(items)
+	if lc, ok := p.store.(store.ListCounter); ok {
+		n, err := lc.CountEvidenceCards(c.Request.Context(), f)
+		if err != nil {
+			storeError(c, err, "")
+			return
+		}
+		total = n
+	}
+
 	c.JSON(http.StatusOK, EvidenceCardListResponse{
 		Cards:  items,
-		Total:  len(items),
+		Total:  total,
+		Count:  len(items),
 		Limit:  f.Limit,
 		Offset: f.Offset,
 	})
@@ -1563,362 +1544,6 @@ func formatInt(n int) string {
 	return strings.Join(parts, ",")
 }
 
-// ── GET /videos/:name ────────────────────────────────────────────────────────
-
-// handleGetVideoCaptions returns personalized overlay captions for a pre-rendered
-// explainer video. When ?geoid=X is provided, county-specific stats are injected
-// into the caption text. Otherwise generic fallback captions are returned.
-func (p *PolicyPlugin) handleGetVideoCaptions(c *gin.Context) {
-	videoName := c.Param("name")
-	if videoName == "" {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "video name is required"})
-		return
-	}
-
-	geoid := c.Query("geoid")
-
-	// ── Fallback: no geoid → generic captions ─────────────────────────
-	if geoid == "" {
-		c.JSON(http.StatusOK, buildGenericCaptions(videoName))
-		return
-	}
-
-	// ── Personalized: fetch county data ───────────────────────────────
-	ctx := c.Request.Context()
-
-	g, err := p.store.GetGeography(ctx, geoid)
-	if err != nil {
-		// If geography not found, fall back to generic
-		c.JSON(http.StatusOK, buildGenericCaptions(videoName))
-		return
-	}
-
-	// Fetch indicators for this county
-	inds, err := p.store.QueryIndicators(ctx, store.IndicatorQuery{
-		GEOIDs:     []string{geoid},
-		LatestOnly: true,
-	})
-	if err != nil {
-		inds = nil
-	}
-
-	// Fetch LISA profile
-	lisaProfile, _ := p.store.QueryLISACountyProfile(ctx, geoid)
-
-	resp := buildPersonalizedCaptions(videoName, geoid, g.Name, inds, lisaProfile)
-	c.JSON(http.StatusOK, resp)
-}
-
-// buildGenericCaptions returns a fallback VideoCaptionResponse with no
-// county-specific data — generic explainer captions only.
-func buildGenericCaptions(videoName string) VideoCaptionResponse {
-	return VideoCaptionResponse{
-		VideoName:    videoName,
-		Fallback:     true,
-		OverlayStats: []VideoOverlayStat{},
-		Captions:     genericCaptionsForVideo(videoName),
-	}
-}
-
-// buildPersonalizedCaptions constructs county-specific overlay stats and
-// captions for a given video, injecting local data into the caption text.
-func buildPersonalizedCaptions(
-	videoName, geoid, countyName string,
-	indicators []store.Indicator,
-	lisaProfile *store.LISACountyProfile,
-) VideoCaptionResponse {
-	resp := VideoCaptionResponse{
-		VideoName:  videoName,
-		GEOID:      geoid,
-		CountyName: countyName,
-		Fallback:   false,
-	}
-
-	// Build a fast lookup map for indicator values
-	indMap := make(map[string]*float64)
-	for _, ind := range indicators {
-		indMap[ind.VariableID] = ind.Value
-	}
-	getVal := func(id string) *float64 { return indMap[id] }
-
-	switch videoName {
-	case "zscore":
-		resp.OverlayStats = buildZScoreOverlay(countyName, getVal)
-		resp.Captions = buildZScoreCaptions(countyName, getVal)
-	case "ice":
-		resp.OverlayStats = buildICEOverlay(countyName, getVal)
-		resp.Captions = buildICECaptions(countyName, getVal)
-	case "lisa_cluster_map":
-		resp.OverlayStats = buildLISAOverlay(countyName, lisaProfile)
-		resp.Captions = buildLISACaptions(countyName, lisaProfile)
-	default:
-		// Unrecognized video — use generic captions
-		resp.OverlayStats = []VideoOverlayStat{}
-		resp.Captions = genericCaptionsForVideo(videoName)
-	}
-
-	return resp
-}
-
-// ── Overlay stat builders per video type ─────────────────────────────────────
-
-func buildZScoreOverlay(countyName string, getVal func(string) *float64) []VideoOverlayStat {
-	pov := getVal("poverty_rate")
-	inc := getVal("median_household_income")
-	unins := getVal("uninsured_rate")
-
-	var stats []VideoOverlayStat
-	if pov != nil {
-		stats = append(stats, VideoOverlayStat{
-			Label:      "Poverty Rate",
-			Value:      fmt.Sprintf("%.1f%%", *pov),
-			Comparison: "WI avg: 11.2%",
-			Accent:     *pov > 11.2,
-		})
-	}
-	if inc != nil {
-		stats = append(stats, VideoOverlayStat{
-			Label:      "Median Income",
-			Value:      fmt.Sprintf("$%.0f", *inc),
-			Comparison: "WI median: $72,458",
-			Accent:     *inc < 72458,
-		})
-	}
-	if unins != nil {
-		stats = append(stats, VideoOverlayStat{
-			Label:      "Uninsured",
-			Value:      fmt.Sprintf("%.1f%%", *unins),
-			Comparison: "WI avg: 5.7%",
-			Accent:     *unins > 5.7,
-		})
-	}
-	return stats
-}
-
-func buildICEOverlay(countyName string, getVal func(string) *float64) []VideoOverlayStat {
-	// Compute ICE from population data
-	popTotal := getVal("total_population")
-	poverty := getVal("poverty_rate")
-	popWhite := getVal("pop_white_non_hispanic")
-	if popWhite == nil {
-		popWhite = getVal("pop_non_hispanic_white")
-	}
-
-	var stats []VideoOverlayStat
-
-	if popTotal != nil && popWhite != nil && poverty != nil && *popTotal > 0 {
-		pocPct := ((*popTotal - *popWhite) / *popTotal) * 100
-		povPct := *poverty
-		priv := (1 - pocPct/100) * (1 - povPct/100) * *popTotal
-		dep := (pocPct / 100) * (povPct / 100) * *popTotal
-		var ice float64
-		if priv+dep > 0 {
-			ice = (priv - dep) / (priv + dep)
-		}
-		stats = append(stats,
-			VideoOverlayStat{
-				Label:  "ICE Score",
-				Value:  fmt.Sprintf("%.3f", ice),
-				Accent: true,
-			},
-			VideoOverlayStat{
-				Label:      "% People of Color",
-				Value:      fmt.Sprintf("%.1f%%", pocPct),
-				Comparison: "WI avg: 18.8%",
-				Accent:     false,
-			},
-			VideoOverlayStat{
-				Label:      "Poverty Rate",
-				Value:      fmt.Sprintf("%.1f%%", *poverty),
-				Comparison: "WI avg: 11.2%",
-				Accent:     false,
-			},
-		)
-	}
-
-	return stats
-}
-
-func buildLISAOverlay(countyName string, lisaProfile *store.LISACountyProfile) []VideoOverlayStat {
-	var stats []VideoOverlayStat
-
-	if lisaProfile != nil {
-		stats = append(stats, VideoOverlayStat{
-			Label:  "Total Tracts",
-			Value:  fmt.Sprintf("%d", lisaProfile.TotalTracts),
-			Accent: false,
-		})
-		for _, entry := range lisaProfile.Clusters {
-			stats = append(stats, VideoOverlayStat{
-				Label:  fmt.Sprintf("Cluster %s", entry.Cluster),
-				Value:  fmt.Sprintf("%d tracts", entry.Count),
-				Accent: entry.Cluster == "HH" || entry.Cluster == "LL",
-			})
-		}
-	}
-
-	return stats
-}
-
-// ── Caption builders per video type ──────────────────────────────────────────
-
-func buildZScoreCaptions(countyName string, getVal func(string) *float64) []VideoCaption {
-	pov := getVal("poverty_rate")
-	inc := getVal("median_household_income")
-
-	captions := []VideoCaption{
-		{Text: "The z-score tells us how far a county is from the state average.", StartSec: 0, EndSec: 4},
-		{Text: "Measured in standard deviations — a score of 0 means exactly average.", StartSec: 4, EndSec: 8},
-	}
-
-	if countyName != "" && pov != nil {
-		povZ := (*pov - 11.2) / 4.5 // rough z approximation
-		where := "above"
-		if povZ < 0 {
-			where = "below"
-		}
-		captions = append(captions, VideoCaption{
-			Text:       fmt.Sprintf("%s sits at z=%.1f — %s the state average for poverty.", countyName, povZ, where),
-			StartSec:   8,
-			EndSec:     13,
-			AccentText: countyName,
-		})
-	} else {
-		captions = append(captions, VideoCaption{
-			Text: "Your county's position on the distribution shows where it stands.", StartSec: 8, EndSec: 13,
-		})
-	}
-
-	if inc != nil {
-		incZ := (*inc - 72458) / 15000
-		where := "above"
-		if incZ < 0 {
-			where = "below"
-		}
-		captions = append(captions, VideoCaption{
-			Text:       fmt.Sprintf("%s's median income is $%.0f — %s the WI median.", countyName, *inc, where),
-			StartSec:   13,
-			EndSec:     19,
-			AccentText: countyName,
-		})
-	}
-
-	return captions
-}
-
-func buildICECaptions(countyName string, getVal func(string) *float64) []VideoCaption {
-	popTotal := getVal("total_population")
-	poverty := getVal("poverty_rate")
-	popWhite := getVal("pop_white_non_hispanic")
-	if popWhite == nil {
-		popWhite = getVal("pop_non_hispanic_white")
-	}
-
-	captions := []VideoCaption{
-		{Text: "ICE — Index of Concentration at the Extremes — measures polarization.", StartSec: 0, EndSec: 5},
-	}
-
-	if countyName != "" && popTotal != nil && popWhite != nil && poverty != nil && *popTotal > 0 {
-		pocPct := ((*popTotal - *popWhite) / *popTotal) * 100
-		povPct := *poverty
-		priv := (1 - pocPct/100) * (1 - povPct/100) * *popTotal
-		dep := (pocPct / 100) * (povPct / 100) * *popTotal
-		var ice float64
-		if priv+dep > 0 {
-			ice = (priv - dep) / (priv + dep)
-		}
-		desc := "moderately balanced"
-		if ice > 0.3 {
-			desc = "concentrated privilege"
-		} else if ice < -0.3 {
-			desc = "concentrated deprivation"
-		} else if ice > 0 {
-			desc = "slightly privileged"
-		} else if ice < 0 {
-			desc = "slightly deprived"
-		}
-		captions = append(captions,
-			VideoCaption{
-				Text:       fmt.Sprintf("%s's ICE score is %.3f — indicating %s.", countyName, ice, desc),
-				StartSec:   5,
-				EndSec:     11,
-				AccentText: countyName,
-			},
-			VideoCaption{
-				Text:       fmt.Sprintf("%.1f%% people of color, %.1f%% poverty rate — the extremes that shape the score.", pocPct, povPct),
-				StartSec:   11,
-				EndSec:     17,
-				AccentText: fmt.Sprintf("%.1f%% people of color", pocPct),
-			},
-		)
-	} else {
-		captions = append(captions, VideoCaption{
-			Text: "The score ranges from -1 (all deprived) to +1 (all privileged).", StartSec: 5, EndSec: 11,
-		})
-	}
-
-	return captions
-}
-
-func buildLISACaptions(countyName string, lisaProfile *store.LISACountyProfile) []VideoCaption {
-	captions := []VideoCaption{
-		{Text: "LISA — Local Indicators of Spatial Association — reveals geographic clusters.", StartSec: 0, EndSec: 5},
-	}
-
-	if countyName != "" && lisaProfile != nil {
-		totalTracts := lisaProfile.TotalTracts
-		clusterSummary := ""
-		for i, entry := range lisaProfile.Clusters {
-			if i > 0 {
-				clusterSummary += ", "
-			}
-			clusterSummary += fmt.Sprintf("%s (%d)", entry.Cluster, entry.Count)
-		}
-		if clusterSummary == "" {
-			clusterSummary = "no significant clusters"
-		}
-		captions = append(captions,
-			VideoCaption{
-				Text:       fmt.Sprintf("%s has %d tracts with LISA clusters: %s.", countyName, totalTracts, clusterSummary),
-				StartSec:   5,
-				EndSec:     12,
-				AccentText: countyName,
-			},
-		)
-
-		// Highlight the dominant cluster
-		dominant := ""
-		maxCount := 0
-		for _, entry := range lisaProfile.Clusters {
-			if entry.Count > maxCount {
-				maxCount = entry.Count
-				dominant = entry.Cluster
-			}
-		}
-		if dominant != "" {
-			meaning := map[string]string{
-				"HH": "High-High: concentrated advantage",
-				"LL": "Low-Low: concentrated disadvantage",
-				"HL": "High-Low: an island of advantage",
-				"LH": "Low-High: an island of disadvantage",
-			}
-			captions = append(captions, VideoCaption{
-				Text:       fmt.Sprintf("Dominant pattern: %s — %s.", dominant, meaning[dominant]),
-				StartSec:   12,
-				EndSec:     18,
-				AccentText: dominant,
-			})
-		}
-	} else {
-		captions = append(captions,
-			VideoCaption{Text: "Each tract is classified by how it relates to its neighbors.", StartSec: 5, EndSec: 11},
-			VideoCaption{Text: "High-High: hot spots. Low-Low: cold spots. HL/LH: spatial outliers.", StartSec: 11, EndSec: 17},
-		)
-	}
-
-	return captions
-}
-
 // parseCSV splits a comma-separated query param into a slice, trimming whitespace.
 // Used for multi-vintage queries: ?vintage=2019,2021,2023
 // queryBool reads an optional boolean query parameter. An absent, empty, or
@@ -1950,71 +1575,101 @@ func parseCSV(s string) []string {
 	}
 	return out
 }
-func genericCaptionsForVideo(videoName string) []VideoCaption {
-	switch videoName {
-	case "zscore":
-		return []VideoCaption{
-			{Text: "The z-score tells us how far a county is from the state average.", StartSec: 0, EndSec: 4},
-			{Text: "Measured in standard deviations — a score of 0 means exactly average.", StartSec: 4, EndSec: 8},
-			{Text: "Select a county to see where it falls on this distribution.", StartSec: 8, EndSec: 13},
-			{Text: "A z-score of +1.5 means the county is well above the state average.", StartSec: 13, EndSec: 18},
-		}
-	case "ice":
-		return []VideoCaption{
-			{Text: "ICE — Index of Concentration at the Extremes — measures polarization.", StartSec: 0, EndSec: 5},
-			{Text: "The score ranges from -1 (all deprived) to +1 (all privileged).", StartSec: 5, EndSec: 11},
-			{Text: "It combines race and income into one measure of structural inequality.", StartSec: 11, EndSec: 17},
-		}
-	case "lisa_cluster_map":
-		return []VideoCaption{
-			{Text: "LISA — Local Indicators of Spatial Association — reveals geographic clusters.", StartSec: 0, EndSec: 5},
-			{Text: "Each tract is classified by how it relates to its neighbors.", StartSec: 5, EndSec: 11},
-			{Text: "High-High: hot spots. Low-Low: cold spots. HL/LH: spatial outliers.", StartSec: 11, EndSec: 17},
-		}
-	default:
-		return []VideoCaption{
-			{Text: "Select a county to see personalized data for this video.", StartSec: 0, EndSec: 5},
-		}
-	}
-}
 
 // ── GET /geographies/:geoid/lisa-profile ────────────────────────────────────
 
-// handleGetLISACountyProfile returns a county-level summary of LISA spatial
-// autocorrelation clusters aggregated from tract-level analysis_scores.
-// The GEOID must be a 5-character county FIPS code.
+// handleGetLISACountyProfile describes ONE LISA analysis for a county
+// (contract 5): {geoid, analysis_id, analysis_name, variable_id,
+// variable_name, total_tracts, clusters, analyses_available}. ?analysis_id=
+// picks the analysis; the default is the most recent. total_tracts counts
+// distinct tracts, never tract-by-analysis rows.
 func (p *PolicyPlugin) handleGetLISACountyProfile(c *gin.Context) {
 	geoid := c.Param("geoid")
 
 	// LISA profile only makes sense for county-level GEOIDs (tracts within county).
 	if len(geoid) != 5 {
-		c.JSON(http.StatusBadRequest, ErrorResponse{
-			Error:  "invalid GEOID for LISA profile",
-			Detail: "LISA county profile requires a 5-character county GEOID",
-		})
+		badRequest(c, "The cluster profile needs a 5-digit county GEOID.")
+		return
+	}
+	analysisID := c.Query("analysis_id")
+	if analysisID != "" && !isUUID(analysisID) {
+		abortError(c, http.StatusBadRequest, CodeInvalidID, msgInvalidUUID, nil)
 		return
 	}
 
-	profile, err := p.store.QueryLISACountyProfile(c.Request.Context(), geoid)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{
-			Error:  "LISA profile query failed",
-			Detail: err.Error(),
-		})
+	var (
+		profile *store.LISACountyProfile
+		err     error
+	)
+	if lp, ok := p.store.(store.LISAProfiler); ok {
+		profile, err = lp.QueryLISACountyProfileForAnalysis(c.Request.Context(), geoid, analysisID)
+	} else if analysisID != "" {
+		// A store without the per-analysis method cannot honour the choice;
+		// say so rather than silently describing a different analysis.
+		abortError(c, http.StatusNotFound, CodeNotFound, "No cluster analysis has that id for this county.", nil)
 		return
+	} else {
+		profile, err = p.store.QueryLISACountyProfile(c.Request.Context(), geoid)
+	}
+	if err != nil {
+		storeError(c, err, "No cluster analysis has that id for this county.")
+		return
+	}
+	if profile == nil {
+		profile = &store.LISACountyProfile{GEOID: geoid}
+	}
+
+	// An analysis stored without a variable ("unknown variable") cannot be
+	// named or read on a page: it is never the default, and it is left out
+	// of analyses_available. Asked for by id, it is still described.
+	if analysisID == "" && profile.AnalysisID != "" && profile.VariableID == "" {
+		if lp, ok := p.store.(store.LISAProfiler); ok {
+			for _, a := range profile.AnalysesAvailable {
+				if a.VariableID == "" {
+					continue
+				}
+				better, berr := lp.QueryLISACountyProfileForAnalysis(c.Request.Context(), geoid, a.ID)
+				if berr != nil {
+					storeError(c, berr, "No cluster analysis has that id for this county.")
+					return
+				}
+				if better != nil {
+					profile = better
+				}
+				break
+			}
+		}
+		if profile.VariableID == "" {
+			// No analysis with a variable: describe none rather than one
+			// nobody can name.
+			profile = &store.LISACountyProfile{GEOID: geoid}
+		}
 	}
 
 	clusters := make([]LISAClusterEntryResponse, 0, len(profile.Clusters))
 	for _, entry := range profile.Clusters {
-		clusters = append(clusters, LISAClusterEntryResponse{
-			Cluster: entry.Cluster,
-			Count:   entry.Count,
-		})
+		clusters = append(clusters, LISAClusterEntryResponse{Cluster: entry.Cluster, Count: entry.Count})
+	}
+	available := make([]LISAAnalysisRefResponse, 0, len(profile.AnalysesAvailable))
+	for _, a := range profile.AnalysesAvailable {
+		if a.VariableID == "" {
+			continue
+		}
+		available = append(available, LISAAnalysisRefResponse{ID: a.ID, Name: a.Name, VariableID: a.VariableID})
+	}
+	respGEOID := profile.GEOID
+	if respGEOID == "" {
+		respGEOID = geoid
 	}
 
 	c.JSON(http.StatusOK, LISACountyProfileResponse{
-		GEOID:       profile.GEOID,
-		Clusters:    clusters,
-		TotalTracts: profile.TotalTracts,
+		GEOID:             respGEOID,
+		AnalysisID:        profile.AnalysisID,
+		AnalysisName:      profile.AnalysisName,
+		VariableID:        profile.VariableID,
+		VariableName:      profile.VariableName,
+		TotalTracts:       profile.TotalTracts,
+		Clusters:          clusters,
+		AnalysesAvailable: available,
 	})
 }

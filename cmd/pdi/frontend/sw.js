@@ -1,22 +1,42 @@
-// sw.js — PDI Service Worker
-// NetworkFirst strategy: try network, fall back to cache.
-// Caches static assets (CSS, JS, HTML) and API responses for 24h.
-// Provides offline support for previously visited pages.
+// sw.js — PDI service worker
 //
-// ADR-012 I7: PWA offline support.
+// Network first: try the network, fall back to what was cached on an earlier
+// visit. That gives previously visited pages and data an offline copy without
+// ever showing stale content while the network is fine.
+//
+// ADR-012 I7: PWA offline support. Reworked 2026-11-30:
+//   - Cache names are built from VERSION. Bump VERSION whenever the shared
+//     files change (styles, scripts, the page chrome) so returning visitors get
+//     the new chrome: activate deletes every cache that is not in the current
+//     set, and the changed file makes the browser install this worker again.
+//   - The precache adds files one at a time and tolerates a missing one.
+//     cache.addAll() rejects the whole batch if one request fails, which used to
+//     mean one stale path precached nothing at all.
+//   - Only answers that are 200 OK are stored. The server now answers an unknown
+//     address with its 404 page and status 404, and an error page must never be
+//     the copy that comes back offline.
+//   - Partial responses (status 206, Range requests) and video are never stored
+//     or intercepted: a 206 cached as if it were the whole file breaks playback.
+//   - API answers carry the time they were stored (sw-cached-date) and an answer
+//     older than API_MAX_AGE is not served offline.
+//   - A slow network falls back to the cache after NETWORK_TIMEOUT_MS when there
+//     is a cached copy, instead of leaving the page waiting.
+//
+// Do NOT precache og-card.png or apple-touch-icon.png: other tracks add them,
+// and nothing here needs them offline. Precache only files that exist.
 
-const CACHE_NAME = 'pdi-v1';
-const STATIC_CACHE = 'pdi-static-v1';
-const API_CACHE = 'pdi-api-v1';
-const MAX_API_AGE = 24 * 60 * 60 * 1000; // 24 hours
+const VERSION = 2;
+const STATIC_CACHE = 'pdi-static-v' + VERSION;
+const PAGES_CACHE = 'pdi-pages-v' + VERSION;
+const API_CACHE = 'pdi-api-v' + VERSION;
+const CURRENT_CACHES = [STATIC_CACHE, PAGES_CACHE, API_CACHE];
 
-// Resources to pre-cache on install.
-// Every entry MUST resolve — cache.addAll() rejects the whole batch if any
-// single request 404s, so one stale path silently precaches nothing at all.
-// chat-drawer.js/.css were removed 2026-07-28 and deleted from disk; leaving
-// them here would have failed the entire precache.
+const API_MAX_AGE = 24 * 60 * 60 * 1000;   // 24 hours
+const NETWORK_TIMEOUT_MS = 6000;           // pages, scripts and API alike
+
+// First-load files that exist today. The home page needs lib/acs.js for its
+// county spread cards, so it is here with the rest of lib/.
 const PRECACHE_URLS = [
-  '/',
   '/static/tokens.css',
   '/static/motion.css',
   '/static/styles.css',
@@ -25,145 +45,182 @@ const PRECACHE_URLS = [
   '/static/charts.js',
   '/static/lang-toggle.js',
   '/static/theme-toggle.js',
+  '/static/nav.js',
+  '/static/lib/acs.js',
   '/static/lib/api.js',
   '/static/lib/domain.js',
   '/static/lib/chat.js',
   '/static/lib/deeplink.js',
+  '/static/lib/var-labels.js',
   '/static/pdi-icon.svg',
 ];
 
-// ── Install: pre-cache static assets ──────────────────────────
+// ── Install: pre-cache what exists ────────────────────────────
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(STATIC_CACHE).then((cache) => {
-      return cache.addAll(PRECACHE_URLS).catch((err) => {
-        console.warn('[PDI SW] Pre-cache partial failure:', err.message);
-      });
-    }).then(() => self.skipWaiting())
+    // The home page is a navigation, so it goes in the pages cache, the one a
+    // later visit refreshes. In the static cache the install-time copy would
+    // win every offline lookup and stay frozen until VERSION changes.
+    caches.open(PAGES_CACHE).then((cache) =>
+      cache.add(new Request('/', { cache: 'reload' })).catch(() => {})
+    ).then(() => caches.open(STATIC_CACHE)).then((cache) =>
+      Promise.allSettled(
+        PRECACHE_URLS.map((url) =>
+          // 'reload' skips the HTTP cache, so the copy stored is the server's.
+          cache.add(new Request(url, { cache: 'reload' }))
+        )
+      ).then((results) => {
+        const failed = results.filter((r) => r.status === 'rejected').length;
+        if (failed) console.warn('[PDI SW] Pre-cache: ' + failed + ' file(s) skipped');
+      })
+    ).then(() => self.skipWaiting())
   );
 });
 
-// ── Activate: clean old caches ────────────────────────────────
+// ── Activate: drop every cache that is not in the current set ─
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys
-          .filter((k) => k !== STATIC_CACHE && k !== API_CACHE)
-          .map((k) => caches.delete(k))
-      );
-    }).then(() => self.clients.claim())
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => !CURRENT_CACHES.includes(k)).map((k) => caches.delete(k)))
+    ).then(() => self.clients.claim())
   );
 });
 
 // ── Helpers ───────────────────────────────────────────────────
 
-function isStaticAsset(url) {
-  const path = new URL(url).pathname;
+function isAPIRequest(url) {
+  return new URL(url).pathname.startsWith('/v1/');
+}
+
+function isMedia(request) {
+  const path = new URL(request.url).pathname;
   return (
-    path.startsWith('/static/') ||
-    path.endsWith('.css') ||
-    path.endsWith('.js') ||
-    path.endsWith('.svg') ||
-    path.endsWith('.ico') ||
-    path.endsWith('.png') ||
-    path.endsWith('.woff2')
+    request.destination === 'video' ||
+    request.destination === 'audio' ||
+    path.startsWith('/static/videos/') ||
+    /\.(mp4|webm|mov|m4v|mp3|ogg)$/i.test(path)
   );
 }
 
-function isAPIRequest(url) {
-  const path = new URL(url).pathname;
-  return path.startsWith('/v1/');
+function isNavigation(request) {
+  if (request.mode === 'navigate') return true;
+  const accept = request.headers.get('Accept') || '';
+  return accept.includes('text/html');
 }
 
-function isHTMLPage(url) {
-  const path = new URL(url).pathname;
-  // Clean URLs served by PDI: /, /county, /compare, etc.
-  if (path === '/' || path === '') return true;
-  const pages = ['/county', '/compare', '/evidence', '/candidates',
-                 '/map', '/narrative', '/about', '/composite', '/chat'];
-  // Also match /es/<page>
-  const cleanPath = path.replace(/\/$/, '');
-  if (pages.includes(cleanPath)) return true;
-  if (cleanPath.startsWith('/es/')) return true;
-  return false;
+function cacheFor(request) {
+  if (isAPIRequest(request.url)) return API_CACHE;
+  return isNavigation(request) ? PAGES_CACHE : STATIC_CACHE;
 }
 
-// ── NetworkFirst strategy ─────────────────────────────────────
-// Try network; if it fails (offline/timeout), serve from cache.
-// On success, update cache.
+// Only a complete, successful, same-origin answer is worth keeping.
+function isStorable(request, response) {
+  if (request.method !== 'GET') return false;
+  if (request.headers.has('range')) return false;
+  if (!response || response.type === 'opaque') return false;
+  if (response.status !== 200 || !response.ok) return false;   // not 206, not 404
+  const ct = response.headers.get('Content-Type') || '';
+  if (/^(video|audio)\//i.test(ct)) return false;
+  return true;
+}
 
-async function networkFirst(request) {
-  const cacheName = isAPIRequest(request.url) ? API_CACHE : STATIC_CACHE;
+// Store a copy. API answers are rebuilt with the time they were stored, so
+// their age can be checked later.
+async function store(request, response) {
+  const cache = await caches.open(cacheFor(request));
+  if (!isAPIRequest(request.url)) {
+    await cache.put(request, response);
+    return;
+  }
+  const body = await response.blob();
+  const headers = new Headers(response.headers);
+  headers.set('sw-cached-date', String(Date.now()));
+  await cache.put(request, new Response(body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  }));
+}
+
+// A cached API answer older than API_MAX_AGE is refused.
+function tooOld(request, cached) {
+  if (!isAPIRequest(request.url)) return false;
+  const stamp = parseInt(cached.headers.get('sw-cached-date') || '', 10);
+  if (!stamp) return true;   // stored without a date: do not trust it
+  return Date.now() - stamp > API_MAX_AGE;
+}
+
+async function fromCache(request) {
+  const cached = await caches.match(request, { ignoreVary: false });
+  if (!cached) return null;
+  if (tooOld(request, cached)) return null;
+  return cached;
+}
+
+function offlinePage(request) {
+  const path = new URL(request.url).pathname;
+  const es = path === '/es' || path.indexOf('/es/') === 0;
+  const t = es
+    ? { lang: 'es', title: 'Sin conexión', h: 'No tienes conexión',
+        p1: 'No pudimos cargar esta página y todavía no tenemos una copia guardada.',
+        p2: 'Vuelve a conectarte y recarga la página.' }
+    : { lang: 'en', title: 'Offline', h: 'You are offline',
+        p1: 'We could not load this page and there is no saved copy of it yet.',
+        p2: 'Reconnect to the internet and reload the page.' };
+  return new Response(
+    '<!DOCTYPE html><html lang="' + t.lang + '"><head><meta charset="UTF-8">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1.0">' +
+    '<title>PDI — ' + t.title + '</title>' +
+    '<style>body{display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;' +
+    'text-align:center;font-family:system-ui,sans-serif;background:#0a0a0f;color:#f0f0f5}' +
+    '.c{max-width:420px;padding:32px}h1{font-size:1.5rem;margin:0 0 8px}' +
+    'p{color:#c4c4d0;font-size:.95rem;line-height:1.5}</style></head><body><main class="c">' +
+    '<h1>' + t.h + '</h1><p>' + t.p1 + '</p><p>' + t.p2 + '</p></main></body></html>',
+    { status: 503, statusText: 'Offline', headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+  );
+}
+
+// ── Network first, with a timeout ─────────────────────────────
+// Start the request. If it has not answered after NETWORK_TIMEOUT_MS and a
+// cached copy exists, answer with the copy; the request keeps going and refreshes
+// the cache when it lands. With no copy, wait for the network.
+async function networkFirst(event) {
+  const request = event.request;
+
+  const network = fetch(request).then((response) => {
+    if (isStorable(request, response)) {
+      const copy = response.clone();
+      event.waitUntil(store(request, copy).catch(() => {}));
+    }
+    return response;
+  });
+  // A rejected promise nobody awaits would log an unhandled rejection.
+  network.catch(() => {});
+
+  let timer;
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(() => resolve(null), NETWORK_TIMEOUT_MS);
+  });
 
   try {
-    const networkResponse = await fetch(request);
-
-    // Only cache successful GET responses
-    if (request.method === 'GET' && networkResponse.ok) {
-      const cache = await caches.open(cacheName);
-      // Clone the response — one goes to browser, one to cache
-      cache.put(request, networkResponse.clone());
-    }
-
-    return networkResponse;
-  } catch (error) {
-    // Network failed — try cache
-    const cachedResponse = await caches.match(request);
-    if (cachedResponse) {
-      // Check if API cache entry is too old
-      if (isAPIRequest(request.url)) {
-        const cachedDate = cachedResponse.headers.get('sw-cached-date');
-        if (cachedDate) {
-          const age = Date.now() - parseInt(cachedDate, 10);
-          if (age > MAX_API_AGE) {
-            console.debug('[PDI SW] Cached API response too old:', request.url);
-          }
-        }
-      }
-      return cachedResponse;
-    }
-
-    // No cache — return offline page for HTML requests
-    if (isHTMLPage(request.url) || request.headers.get('Accept')?.includes('text/html')) {
-      return new Response(
-        '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">' +
-        '<meta name="viewport" content="width=device-width, initial-scale=1.0">' +
-        '<title>PDI — Offline</title>' +
-        '<link rel="stylesheet" href="/static/tokens.css">' +
-        '<link rel="stylesheet" href="/static/styles.css">' +
-        '<style>body{display:flex;align-items:center;justify-content:center;min-height:100vh;' +
-        'text-align:center;font-family:var(--font-sans);background:var(--bg);color:var(--text);}' +
-        '.offline-card{max-width:420px;padding:32px;}' +
-        'h1{font-size:1.5rem;margin-bottom:8px;}p{color:var(--muted);font-size:0.9rem;line-height:1.5;}' +
-        '.offline-icon{font-size:3rem;margin-bottom:16px;}' +
-        '</style></head><body><div class="offline-card">' +
-        '<div class="offline-icon">📡</div>' +
-        '<h1>You\'re offline</h1>' +
-        '<p>PDI is showing cached data from your last visit. ' +
-        'Some features (search, chat, dynamic indicators) may not be available until you reconnect.</p>' +
-        '<p style="margin-top:12px;font-size:0.78rem;">Reconnect to the internet and refresh for fresh data.</p>' +
-        '</div></body></html>',
-        {
-          status: 503,
-          statusText: 'Offline',
-          headers: { 'Content-Type': 'text/html; charset=utf-8' }
-        }
-      );
-    }
-
-    // For non-HTML requests (API, etc.), return a JSON error
+    const first = await Promise.race([network, timeout]);
+    if (first) return first;                     // the network answered in time
+    const cached = await fromCache(request);
+    if (cached) return cached;                   // slow network: use the saved copy
+    return await network;                        // nothing saved: keep waiting
+  } catch (err) {
+    const cached = await fromCache(request);     // offline or refused
+    if (cached) return cached;
+    if (isNavigation(request)) return offlinePage(request);
     if (isAPIRequest(request.url)) {
       return new Response(
-        JSON.stringify({ error: 'offline', message: 'You are offline. Showing cached data where available.' }),
-        {
-          status: 503,
-          headers: { 'Content-Type': 'application/json' }
-        }
+        JSON.stringify({ error: 'You are offline and there is no saved copy of this.', code: 'offline' }),
+        { status: 503, headers: { 'Content-Type': 'application/json' } }
       );
     }
-
-    throw error;
+    throw err;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -172,15 +229,13 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Only handle GET requests for our own origin
-  if (request.method !== 'GET') return;
+  if (request.method !== 'GET') return;                  // never touch POST (chat, queries)
   if (url.origin !== self.location.origin) return;
+  if (url.pathname === '/sw.js') return;                 // the worker updates itself
+  if (request.headers.has('range')) return;              // partial content: the browser handles it
+  if (isMedia(request)) return;                          // video is never cached
 
-  // Skip service worker itself and chrome-extension requests
-  if (url.pathname === '/sw.js') return;
-
-  // Use NetworkFirst for everything
-  event.respondWith(networkFirst(request));
+  event.respondWith(networkFirst(event));
 });
 
 // ── Message channel for client ↔ SW communication ────────────
@@ -188,9 +243,7 @@ self.addEventListener('message', (event) => {
   if (event.data === 'SKIP_WAITING') {
     self.skipWaiting();
   }
-
   if (event.data === 'CHECK_ONLINE') {
-    // Client can ping SW to check connectivity
     event.ports[0]?.postMessage({ online: self.navigator?.onLine ?? true });
   }
 });

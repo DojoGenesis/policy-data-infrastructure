@@ -232,7 +232,25 @@ func (e *Engine) Generate(ctx context.Context, req GenerateRequest) (*Document, 
 		chapters = append(chapters, ch)
 	}
 
+	// What the chapters' numbers mean, for the introduction. Only a ranked
+	// score (composite_index) gets percentiles and the band scale.
+	var metricName, rankedSet string
+	var bands []PercentileBand
+	for _, p := range profiles {
+		if metricName == "" {
+			metricName = p.MetricName
+		}
+		if p.NARIPercentile != nil && p.PercentileOf != "" {
+			rankedSet = p.PercentileOf
+			bands = compositeBands
+			break
+		}
+	}
+
 	doc := &Document{
+		MetricName:  metricName,
+		RankedSet:   rankedSet,
+		Bands:       bands,
 		Title:       defaultTitle(req.ScopeName, req.Template),
 		Subtitle:    defaultSubtitle(req.Template),
 		Template:    req.Template,
@@ -313,10 +331,18 @@ func buildIndicators(p GeographyProfile) []IndicatorValue {
 func buildStatCallouts(p GeographyProfile) []StatCallout {
 	var callouts []StatCallout
 	if p.NARIPercentile != nil {
+		label := "Percentile"
+		if p.MetricName != "" {
+			label = "Percentile on the " + p.MetricName
+		}
+		ctxText := tierLabel(p.NARITier)
+		if p.PercentileOf != "" {
+			ctxText = "of " + p.PercentileOf + " · " + ctxText
+		}
 		callouts = append(callouts, StatCallout{
 			Value:    formatOrdinal(p.NARIPercentile),
-			Label:    "Equity Index Percentile",
-			Context:  tierLabel(p.NARITier),
+			Label:    label,
+			Context:  ctxText,
 			Severity: severityClass(p.NARITier),
 		})
 	}
@@ -408,19 +434,27 @@ func buildPolicyLevers(p GeographyProfile) []PolicyLever {
 	return levers
 }
 
-// buildNarrative produces a short prose intro for a chapter.
-// In production this would be templated or LLM-generated from actual data.
+// buildNarrative produces a short prose intro for a chapter. It says what
+// the number is (a percentile rank on the named metric, against a named set
+// of places) and never calls it anything else; with no real rank it prints
+// no percentile at all.
 func buildNarrative(i int, p GeographyProfile) string {
-	tier := tierLabel(p.NARITier)
-	pctStr := "—"
-	if p.NARIPercentile != nil {
-		pctStr = formatOrdinal(p.NARIPercentile)
+	if p.NARIPercentile != nil && p.PercentileOf != "" {
+		metric := p.MetricName
+		if metric == "" {
+			metric = "analysis score"
+		}
+		return fmt.Sprintf(
+			"%s ranks at the %s percentile on the %s among %s, in the %s band. "+
+				"The conditions behind that rank shape daily life for families here "+
+				"in ways a single number cannot fully capture.",
+			p.Name, formatOrdinal(p.NARIPercentile), metric, p.PercentileOf, tierLabel(p.NARITier),
+		)
 	}
 	return fmt.Sprintf(
-		"%s is a %s community in the %s, sitting at the %s percentile on the "+
-			"Index of Concentration at the Extremes. Its structural profile shapes daily life "+
-			"for families here in ways the aggregate numbers cannot fully capture.",
-		p.Name, strings.ToLower(tier), p.ScopeName, pctStr,
+		"%s is one of the neighborhoods selected from %s. The conditions measured here "+
+			"shape daily life for families in ways a single number cannot fully capture.",
+		p.Name, p.ScopeName,
 	)
 }
 

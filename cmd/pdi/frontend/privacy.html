@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>(function(d){var r=d.documentElement;r.classList.add('js');
+try{var t=localStorage.getItem('tp-theme');if(t==='light'||t==='dark'){r.setAttribute('data-theme',t);}}catch(e){}})(document);</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy — Policy Data Infrastructure</title>
+<meta name="description" content="What PDI collects when you use the site, what is sent to an outside AI model when you use Chat, and what your browser keeps.">
+<meta name="pdi:title-es" content="Privacidad — Policy Data Infrastructure">
+<meta name="pdi:description-es" content="Qué recoge PDI cuando usas el sitio, qué se envía a un modelo de IA externo cuando usas el chat y qué guarda tu navegador.">
+<link rel="canonical" href="https://policydatainfrastructure.com/privacy">
+<link rel="alternate" hreflang="en" href="https://policydatainfrastructure.com/privacy">
+<link rel="alternate" hreflang="es" href="https://policydatainfrastructure.com/es/privacy">
+<link rel="alternate" hreflang="x-default" href="https://policydatainfrastructure.com/privacy">
+<meta property="og:url" content="https://policydatainfrastructure.com/privacy">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Policy Data Infrastructure">
+<meta property="og:title" content="Privacy — Policy Data Infrastructure">
+<meta property="og:description" content="What PDI collects when you use the site, what is sent to an outside AI model when you use Chat, and what your browser keeps.">
+<meta property="og:image" content="https://policydatainfrastructure.com/static/og-card.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a14">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/static/pdi-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<link rel="stylesheet" href="/static/tokens.css">
+<link rel="stylesheet" href="/static/styles.css">
+<script src="/static/lang-toggle.js"></script>
+<style>
+.doc { padding-block: clamp(24px, 5vw, 56px); }
+.doc h1 { font-size: clamp(1.6rem, 4.6vw, 2.3rem); font-weight: 700; line-height: 1.15; margin: 0 0 0.35em; color: var(--text); }
+.doc .lede { color: var(--muted); font-size: 1.02rem; line-height: 1.6; margin: 0 0 1.6em; }
+.doc h2 { font-size: clamp(1.15rem, 3.2vw, 1.4rem); font-weight: 600; margin: 2em 0 0.5em; color: var(--text); }
+.doc p, .doc li { font-size: 0.95rem; line-height: 1.65; color: var(--text); }
+.doc p { margin: 0 0 1em; }
+.doc ul { padding-left: 1.3em; margin: 0.4em 0 1.1em; }
+.doc li { margin-bottom: 0.45em; }
+.doc a { text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.doc .note { border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--r-card); padding: 14px 18px; background: var(--plane-base, var(--surface)); margin: 1.2em 0; }
+.doc .note p:last-child { margin-bottom: 0; }
+.doc .stamp { font-size: 0.8rem; color: var(--quiet); margin-top: 2.4em; }
+.doc code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.88em; overflow-wrap: anywhere; }
+.doc .table-wrapper { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-card); margin: 0.8em 0 1.2em; }
+.doc table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.doc th { text-align: left; font-weight: 600; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.doc td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.5; }
+.doc tr:last-child td { border-bottom: none; }
+.doc td.nowrap { white-space: nowrap; }
+.doc #sources-table { min-width: 640px; }
+.doc .muted { color: var(--muted); }
+.doc .retired { color: var(--muted); }
+.doc .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 1.4em 0; }
+.doc .actions a { display: inline-block; padding: 10px 18px; border: 1px solid var(--accent); border-radius: var(--r-badge); font-weight: 600; text-decoration: none; min-height: 44px; line-height: 1.5; }
+.doc .actions a:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.doc .corrections { list-style: none; padding: 0; margin: 0.6em 0 0; }
+.doc .corrections li { padding: 0.8em 0; border-bottom: 1px solid var(--border); }
+.doc .corrections li:last-child { border-bottom: none; }
+.doc .cite { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85rem; line-height: 1.55; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--r-badge); background: var(--plane-base, var(--surface)); overflow-wrap: anywhere; margin: 0.6em 0 1em; }
+.doc .live-line { color: var(--muted); font-size: 0.9rem; }
+@media (max-width: 480px) { .doc th, .doc td { padding: 8px 9px; } }
+</style>
+</head>
+<body>
+
+<a class="skip-link" href="#main" data-en="Skip to content" data-es="Saltar al contenido">Skip to content</a>
+
+<header class="site-header">
+  <div class="site-header-inner">
+    <a href="/" class="site-logo"><span class="site-logo-accent">PDI</span> Policy Data Infrastructure</a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-en="Menu" data-es="Menú">Menu</button>
+    <nav class="site-nav" id="site-nav" aria-label="Main navigation" data-en-aria-label="Main navigation" data-es-aria-label="Navegación principal">
+      <a href="/" data-en="Explorer" data-es="Explorador">Explorer</a>
+      <a href="/evidence" data-en="Evidence" data-es="Evidencia">Evidence</a>
+      <a href="/candidates" data-en="Policies" data-es="Políticas">Policies</a>
+      <a href="/compare" data-en="Compare" data-es="Comparar">Compare</a>
+      <a href="/composite" data-en="Composites" data-es="Compuestos">Composites</a>
+      <a href="/map" data-en="Map" data-es="Mapa">Map</a>
+      <a href="/narrative" data-en="Briefs" data-es="Informes">Briefs</a>
+      <a href="/chat" data-en="Chat" data-es="Chat">Chat</a>
+      <a href="/about" data-en="About" data-es="Acerca de">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap-narrow doc">
+<h1 data-en="Privacy" data-es="Privacidad">Privacy</h1>
+<p class="lede" data-en="What Policy Data Infrastructure (PDI) collects when you use this site, what leaves your browser when you use Chat, and what your browser keeps on your device. Checked against the site&#x27;s code on November 30, 2026." data-es="Qué recoge Policy Data Infrastructure (PDI) cuando usas este sitio, qué sale de tu navegador cuando usas el chat y qué guarda tu navegador en tu dispositivo. Verificado con el código del sitio el 30 de noviembre de 2026.">What Policy Data Infrastructure (PDI) collects when you use this site, what leaves your browser when you use Chat, and what your browser keeps on your device. Checked against the site's code on November 30, 2026.</p>
+<h2 data-en="The short version" data-es="En resumen">The short version</h2>
+<ul><li data-en="PDI has no accounts, no sign-up and no forms that ask for your name or email address." data-es="PDI no tiene cuentas, ni registro, ni formularios que pidan tu nombre o tu correo electrónico.">PDI has no accounts, no sign-up and no forms that ask for your name or email address.</li><li data-en="The site&#x27;s own code sets no cookies." data-es="El código del propio sitio no crea cookies.">The site's own code sets no cookies.</li><li data-en="If you use Chat, the question you type is sent to an outside AI model so it can write an answer. Do not include personal information in your questions." data-es="Si usas el chat, la pregunta que escribes se envía a un modelo de inteligencia artificial externo para que redacte la respuesta. No incluyas información personal en tus preguntas.">If you use Chat, the question you type is sent to an outside AI model so it can write an answer. Do not include personal information in your questions.</li><li data-en="Cloudflare sits in front of the site and counts visits with its own analytics script." data-es="Cloudflare está delante del sitio y cuenta las visitas con su propio script de analítica.">Cloudflare sits in front of the site and counts visits with its own analytics script.</li></ul>
+<h2 data-en="When you visit a page" data-es="Cuando visitas una página">When you visit a page</h2>
+<p data-en="The site runs behind Cloudflare. For every request, Cloudflare and PDI&#x27;s own server handle your network address, the page or file you asked for (including any query in the address, such as a county code), your browser&#x27;s user-agent text and the time. PDI&#x27;s server writes a standard request log. We have not published a retention period for these logs, so this page does not state one." data-es="El sitio funciona detrás de Cloudflare. En cada solicitud, Cloudflare y el servidor de PDI manejan tu dirección de red, la página o el archivo que pediste (incluida cualquier consulta en la dirección, como el código de un condado), el texto de identificación de tu navegador y la hora. El servidor de PDI escribe un registro de solicitudes estándar. No hemos publicado un plazo de conservación de esos registros, así que esta página no menciona ninguno.">The site runs behind Cloudflare. For every request, Cloudflare and PDI's own server handle your network address, the page or file you asked for (including any query in the address, such as a county code), your browser's user-agent text and the time. PDI's server writes a standard request log. We have not published a retention period for these logs, so this page does not state one.</p>
+<h2 data-en="Analytics" data-es="Analítica">Analytics</h2>
+<p><span data-en="The pages load one script from Cloudflare, " data-es="Las páginas cargan un script de Cloudflare, ">The pages load one script from Cloudflare, </span><span data-en="Cloudflare Web Analytics" data-es="Cloudflare Web Analytics">Cloudflare Web Analytics</span><span data-en=" (served from static.cloudflareinsights.com), to count page views. We checked the live home page on November 30, 2026, and it is the only script from outside this site. PDI adds no other analytics, advertising or tracking script. Cloudflare&#x27;s documentation says it does not log query strings, and that it keeps unsampled data for 7 days and then aggregates it. Read " data-es=" (servido desde static.cloudflareinsights.com) para contar las visitas. Revisamos la página de inicio en vivo el 30 de noviembre de 2026 y es el único script externo al sitio. PDI no añade ninguna otra analítica, publicidad ni script de rastreo. La documentación de Cloudflare indica que no registra las cadenas de consulta y que conserva los datos sin muestreo durante 7 días y luego los agrega. Lee "> (served from static.cloudflareinsights.com), to count page views. We checked the live home page on November 30, 2026, and it is the only script from outside this site. PDI adds no other analytics, advertising or tracking script. Cloudflare's documentation says it does not log query strings, and that it keeps unsampled data for 7 days and then aggregates it. Read </span><a href="https://developers.cloudflare.com/web-analytics/" rel="noopener" data-en="Cloudflare&#x27;s own description" data-es="la descripción de Cloudflare">Cloudflare's own description</a><span data-en=" for what its script collects and whether it stores anything on your device." data-es=" para saber qué recoge su script y si guarda algo en tu dispositivo."> for what its script collects and whether it stores anything on your device.</span></p>
+<h2 id="chat" data-en="If you use Chat" data-es="Si usas el chat">If you use Chat</h2>
+<p data-en="Chat answers questions about the Wisconsin data on this site. When you send a question, your browser sends it to PDI&#x27;s server together with a conversation identifier and background instructions the page builds from the site&#x27;s data. PDI&#x27;s server forwards that to the Dojo Gateway, which passes it to an outside AI model that writes the answer. That model is run by another company, under its own terms. Whatever you type leaves PDI, so do not type your name, address, health details or anything else personal." data-es="El chat responde preguntas sobre los datos de Wisconsin de este sitio. Cuando envías una pregunta, tu navegador la manda al servidor de PDI junto con un identificador de conversación e instrucciones de contexto que la página arma con los datos del sitio. El servidor de PDI lo reenvía al Dojo Gateway, que lo pasa a un modelo de inteligencia artificial externo que redacta la respuesta. Ese modelo lo opera otra empresa, con sus propios términos. Todo lo que escribes sale de PDI, así que no escribas tu nombre, tu dirección, datos de salud ni nada personal.">Chat answers questions about the Wisconsin data on this site. When you send a question, your browser sends it to PDI's server together with a conversation identifier and background instructions the page builds from the site's data. PDI's server forwards that to the Dojo Gateway, which passes it to an outside AI model that writes the answer. That model is run by another company, under its own terms. Whatever you type leaves PDI, so do not type your name, address, health details or anything else personal.</p>
+<p data-en="To keep the cost of Chat in check, PDI&#x27;s server limits how much each visitor can use per day. It does this with a key derived from your network address. The key and the running tally are held in the server&#x27;s memory only. They are not written to a database, the tally starts over at 00:00 UTC each day, and a server restart clears it." data-es="Para mantener bajo control el costo del chat, el servidor de PDI limita cuánto puede usar cada visitante por día. Lo hace con una clave derivada de tu dirección de red. La clave y el conteo se guardan solo en la memoria del servidor. No se escriben en una base de datos, el conteo vuelve a cero a las 00:00 UTC de cada día y un reinicio del servidor lo borra.">To keep the cost of Chat in check, PDI's server limits how much each visitor can use per day. It does this with a key derived from your network address. The key and the running tally are held in the server's memory only. They are not written to a database, the tally starts over at 00:00 UTC each day, and a server restart clears it.</p>
+<p data-en="We have not published how long the Gateway or the model company keep questions, so this page makes no promise about that." data-es="No hemos publicado cuánto tiempo conservan las preguntas el Gateway o la empresa del modelo, así que esta página no promete nada al respecto.">We have not published how long the Gateway or the model company keep questions, so this page makes no promise about that.</p>
+<h2 data-en="What your browser keeps on your device" data-es="Lo que tu navegador guarda en tu dispositivo">What your browser keeps on your device</h2>
+<p data-en="These items stay on your device. PDI&#x27;s pages do not send them to us, and you can clear them in your browser&#x27;s site settings." data-es="Estos elementos se quedan en tu dispositivo. Las páginas de PDI no nos los envían, y puedes borrarlos en la configuración de sitios de tu navegador.">These items stay on your device. PDI's pages do not send them to us, and you can clear them in your browser's site settings.</p>
+<ul><li data-en="Your choice of light or dark theme." data-es="Tu elección de tema claro u oscuro.">Your choice of light or dark theme.</li><li data-en="Your choice of English or Spanish." data-es="Tu elección de inglés o español.">Your choice of English or Spanish.</li><li data-en="A short list of the counties you recently viewed (the last 20 visits, with the county name and the time), used to show you when you last viewed a county." data-es="Una lista corta de los condados que viste hace poco (las últimas 20 visitas, con el nombre del condado y la hora), que se usa para mostrarte cuándo viste un condado por última vez.">A short list of the counties you recently viewed (the last 20 visits, with the county name and the time), used to show you when you last viewed a county.</li><li data-en="Copies of site files and recent data responses that some pages keep so they load faster and work offline (a service worker and its cache)." data-es="Copias de archivos del sitio y de respuestas de datos recientes que algunas páginas guardan para cargar más rápido y funcionar sin conexión (un service worker y su caché).">Copies of site files and recent data responses that some pages keep so they load faster and work offline (a service worker and its cache).</li></ul>
+<h2 data-en="Contact" data-es="Contacto">Contact</h2>
+<p><span data-en="PDI is a project of TresPies LLC. For questions about this page, reach us through " data-es="PDI es un proyecto de TresPies LLC. Si tienes preguntas sobre esta página, escríbenos a través de ">PDI is a project of TresPies LLC. For questions about this page, reach us through </span><a href="https://trespiesdesign.com" rel="noopener" data-en="trespiesdesign.com" data-es="trespiesdesign.com">trespiesdesign.com</a><span data-en="." data-es=".">.</span></p>
+<p class="stamp" data-en="Last checked: November 30, 2026." data-es="Última verificación: 30 de noviembre de 2026.">Last checked: November 30, 2026.</p>
+</main>
+
+<footer class="site-footer">
+  <p><span data-en="Policy Data Infrastructure · a TresPies LLC project · Apache-2.0" data-es="Policy Data Infrastructure · un proyecto de TresPies LLC · Apache-2.0">Policy Data Infrastructure · a TresPies LLC project · Apache-2.0</span></p>
+  <nav class="footer-links" aria-label="Footer" data-en-aria-label="Footer" data-es-aria-label="Pie de página">
+    <a href="https://github.com/DojoGenesis/policy-data-infrastructure" rel="noopener" data-en="Source" data-es="Código fuente">Source</a>
+    <a href="/data" data-en="Data &amp; citation" data-es="Datos y cómo citar">Data &amp; citation</a>
+    <a href="/privacy" data-en="Privacy" data-es="Privacidad">Privacy</a>
+    <a href="/accessibility" data-en="Accessibility" data-es="Accesibilidad">Accessibility</a>
+    <a href="https://trespiesdesign.com" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
+  </nav>
+  <p class="footer-sister"><a href="https://madisonequitydata.org" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
+</footer>
+
+<script src="/static/theme-toggle.js"></script>
+<script defer src="/static/nav.js"></script>
+</body>
+</html>

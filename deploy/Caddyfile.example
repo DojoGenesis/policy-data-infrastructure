@@ -1,0 +1,88 @@
+# deploy/Caddyfile.example - edge config for PDI behind Cloudflare.
+#
+# Copy to /etc/caddy/Caddyfile on the production host and edit the site names
+# if they differ. This file holds no secrets.
+#
+# Written for Caddy 2.6.2, the version on the production host. It sets no
+# trusted_proxies and no client_ip_headers (the second needs Caddy 2.7 or
+# later, and `caddy validate` on 2.6.2 would reject it). That matches the live
+# config and is what the app expects: with no trusted proxies, Caddy replaces
+# X-Forwarded-For with the address that connected to it, which for real
+# traffic is the Cloudflare edge. The app then reads CF-Connecting-IP only
+# when that address is inside Cloudflare's ranges (pkg/gateway/clientip.go).
+#
+# What it does
+#   1. Serves the PDI hostnames only. Any other Host header gets no site.
+#      The www host answers with a permanent redirect to the apex, as it does
+#      today in the live Caddy config. If the live Caddyfile differs,
+#      keep the live www behaviour.
+#   2. Answers 403 to any connection that does NOT come from a Cloudflare
+#      address. Without this, the origin answers directly on its own address
+#      and skips Cloudflare (and anything configured there). It also makes the
+#      CF-Connecting-IP header trustworthy: only Cloudflare can send it, and
+#      the app's per-visitor chat limit reads it.
+#   3. Proxies to the local app with the retry settings from the 2026-08-08
+#      restart fix (dial retries bridge the gap while the service restarts).
+#
+# Cloudflare address ranges: https://www.cloudflare.com/ips-v4 and
+# https://www.cloudflare.com/ips-v6, fetched 2026-11-30. They change rarely.
+# Re-check them every quarter (command in deploy/OPERATIONS.md) and edit the
+# list below (the remote_ip line in the cloudflare_only snippet).
+#
+# Certificates. If you also close port 443 to everyone but Cloudflare in the
+# firewall, Let's Encrypt's own checks cannot reach the origin: use a
+# Cloudflare Origin CA certificate or the DNS challenge instead. With only this
+# Caddy rule (no firewall rule) normal automatic certificates keep working,
+# because Caddy answers those checks before it applies the rule below.
+#
+# Check it before you load it:   caddy validate --config /etc/caddy/Caddyfile
+# Reload without dropping connections:   systemctl reload caddy
+# This example was written without Caddy installed on the machine that wrote
+# it, so it has NOT been run through `caddy validate` yet. Do that first.
+
+(cloudflare_only) {
+	@not_cloudflare not remote_ip 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+	handle @not_cloudflare {
+		respond "Forbidden" 403
+	}
+}
+
+(pdi_proxy) {
+	reverse_proxy 127.0.0.1:8340 {
+		# Bridge the service restart gap: retry dialing for up to 10 seconds.
+		lb_try_duration 10s
+		lb_try_interval 500ms
+		health_uri /health
+		health_interval 15s
+	}
+}
+
+policydatainfrastructure.com, api.policydatainfrastructure.com {
+	import cloudflare_only
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+	log {
+		output file /var/log/caddy/pdi-access.log {
+			roll_size 50MiB
+			roll_keep 10
+			roll_keep_for 720h
+		}
+	}
+	handle {
+		import pdi_proxy
+	}
+}
+
+# www answers with a permanent redirect to the apex. Cloudflare-only applies
+# here too: the first handle answers 403 to anyone else, the second redirects.
+www.policydatainfrastructure.com {
+	import cloudflare_only
+	handle {
+		redir https://policydatainfrastructure.com{uri} permanent
+	}
+}

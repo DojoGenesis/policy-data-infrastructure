@@ -17,7 +17,7 @@
 
 **Core Repository:**
 - `DojoGenesis/policy-data-infrastructure` — HEAD: `b110cb5` (main, clean, pushed)
-- Local path: `/Users/alfonsomorales/ZenflowProjects/policy-data-infra`
+- Local path: the repository root
 
 **Key Files:**
 - `analysis/evidence_cards.py` — Multi-source evidence card generator (ACS + CDC PLACES + USDA)
@@ -33,13 +33,13 @@
 - `analysis/output/` — 5 CSV outputs + evidence_cards.json + evidence_summary.md
 
 **VPS Context:**
-- VPS: `gateway.trespies.dev` (Hetzner CPX21, 5.161.84.125)
+- VPS: the production host (the Dojo Gateway also ran there)
 - PostGIS: PostgreSQL 16 + PostGIS 3.4.2 on VPS
 - Currently loaded: 72 WI county geographies + 1,368 ACS indicator records
-- SSH: `ssh root@5.161.84.125` (key: dojo_deploy_ed25519)
+- SSH: to the production host with the deploy key (host and key name are not recorded in this public repository)
 
 **Memory Files:**
-- `/Users/alfonsomorales/.claude/projects/-Users-alfonsomorales-ZenflowProjects/memory/MEMORY.md`
+- `the operator's local assistant memory file`
 
 ---
 
@@ -49,7 +49,7 @@
 
 **A1. BLS LAUS Re-fetch (blocked by daily API limit Apr 13)**
 - Register for BLS API key at https://data.bls.gov/registrationEngine/ OR retry without key (limit resets daily)
-- Run: `cd /Users/alfonsomorales/ZenflowProjects/policy-data-infra && python3 ingest/fetch_bls_laus.py --year 2023`
+- Run: `cd <repository root> && python3 ingest/fetch_bls_laus.py --year 2023`
 - Expected: 72 counties with unemployment_rate, employed, unemployed, labor_force
 - The script now computes annual averages from M01-M12 monthly data (no annualaverage API param needed)
 - Verify null audit shows <5% null for unemployment_rate
@@ -82,7 +82,7 @@
 
 **B2. Load CDC PLACES to PostGIS**
 - After B1 completes, seed indicator_meta for CDC measures, then:
-  `PDI_DATABASE_URL="postgres://pdi:pdi@localhost:5432/pdi" python3 ingest/fetch_cdc_places.py --load`
+  `PDI_DATABASE_URL="postgres://USER:PASSWORD@localhost:5432/pdi" python3 ingest/fetch_cdc_places.py --load`
 - First register CDC source in indicator_sources: `INSERT INTO indicator_sources (source_id, name, category, url) VALUES ('cdc_places', 'CDC PLACES', 'health', 'https://data.cdc.gov')`
 - Then register 8 indicator_meta entries for each CDC measure
 
@@ -105,7 +105,7 @@
 
 ### Track D: Gateway Integration (Opus-level decision)
 
-**D1. Fix gateway.trespies.dev 404**
+**D1. Fix the Gateway host 404**
 - The Gateway on the VPS shows 404 on the root URL
 - SSH to VPS, check: `systemctl status dojo-gateway`, `journalctl -u dojo-gateway --since today`
 - The chat SPA at `/chat` may work even if root returns 404 (SPA handler strips /chat prefix)
@@ -127,7 +127,7 @@
 - [ ] CDC PLACES loaded to PostGIS indicators table (≥8,000 records)
 - [ ] USDA Food Access loaded to PostGIS indicators table (≥5,000 records)
 - [ ] Evidence cards expanded to ≥50 cards (up from 41)
-- [ ] gateway.trespies.dev returns 200 on at least `/chat` or `/v1/models`
+- [ ] the Gateway host returns 200 on at least `/chat` or `/v1/models`
 - [ ] All changes committed to DojoGenesis/policy-data-infrastructure with conventional commit messages
 - [ ] `go build ./...` and `go test ./...` pass in the PDI repo
 
@@ -161,7 +161,7 @@
 
 **Verification gate:** After all agents complete, run:
 ```bash
-cd /Users/alfonsomorales/ZenflowProjects/policy-data-infra
+cd <repository root>
 go build ./...
 go test ./...
 python3 analysis/evidence_cards.py
@@ -174,5 +174,5 @@ git status
 
 - Run `/compress` to distill session insights
 - Update MEMORY.md with new data source state
-- MCF LOI draft review with Justice (due Jun 3 2026, 50 days)
+- Foundation LOI draft review (due Jun 3 2026, 50 days)
 - HTMLCraft integration for interactive policy map output

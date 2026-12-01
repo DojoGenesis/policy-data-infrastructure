@@ -8,8 +8,24 @@ if(d.hidden){r.classList.add('motion-failed');}
 window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed');},2000);})(document);</script>
 <style>html.motion-failed .reveal,html.motion-failed .reveal.in{opacity:1!important;transform:none!important;transition:none!important}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Narrative Reader — PDI</title>
-<meta name="description" content="Policy narrative reader — tract profiles, indicator dashboards, and policy lever recommendations.">
+<title>Briefs — PDI</title>
+<meta name="description" content="Plain-language briefs that read one stored analysis of Wisconsin data: what it measured, what it found, and where it applies.">
+<meta name="pdi:title-es" content="Informes — PDI">
+<meta name="pdi:description-es" content="Informes en lenguaje sencillo que leen un análisis guardado de datos de Wisconsin: qué midió, qué encontró y dónde aplica.">
+<link rel="canonical" href="https://policydatainfrastructure.com/narrative">
+<link rel="alternate" hreflang="en" href="https://policydatainfrastructure.com/narrative">
+<link rel="alternate" hreflang="es" href="https://policydatainfrastructure.com/es/narrative">
+<link rel="alternate" hreflang="x-default" href="https://policydatainfrastructure.com/narrative">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Policy Data Infrastructure">
+<meta property="og:url" content="https://policydatainfrastructure.com/narrative">
+<meta property="og:title" content="Briefs — PDI">
+<meta property="og:description" content="Plain-language briefs that read one stored analysis of Wisconsin data: what it measured, what it found, and where it applies.">
+<meta property="og:image" content="https://policydatainfrastructure.com/static/og-card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/static/pdi-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 
 <!-- Design tokens — Night Shift + Rainbow, all colors via var() -->
 <link rel="stylesheet" href="/static/tokens.css">
@@ -37,6 +53,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
      inline scripts, and the $store.i18n store is registered before deferred
      alpine.min.js can boot. -->
 <script src="/static/lang-toggle.js"></script>
+<script defer src="/static/nav.js"></script>
 <script defer src="/static/alpine.min.js"></script>
 
 <style>
@@ -507,7 +524,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     background: color-mix(in srgb, var(--accent) 12%, transparent);
     margin-bottom: 0.6em;
   }
-  .how-step h3 {
+  .how-step h2 {
     font-size: 0.9rem;
     font-weight: 700;
     color: var(--text);
@@ -531,6 +548,24 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     border-radius: var(--r-badge);
     padding: 0.85em 1em;
     margin-bottom: clamp(20px, 3vw, 28px);
+  }
+
+  /* Spanish notice above an opened brief (briefs are generated in English only) */
+  .brief-lang-note {
+    max-width: calc(var(--wrap-narrow, 880px) + 220px + 48px);
+    margin: 0 auto clamp(16px, 2vw, 20px);
+    padding-inline: clamp(16px, 3vw, 24px);
+  }
+  .brief-lang-note p {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: var(--text);
+    background: color-mix(in srgb, var(--info) 8%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--info) 22%, transparent);
+    border-left: 3px solid var(--info);
+    border-radius: var(--r-badge);
+    padding: 0.85em 1em;
   }
 
   /* Catalog */
@@ -579,6 +614,12 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     color: var(--quiet);
     font-family: var(--font-mono);
   }
+  .pick-action {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .cold-open-note a { color: var(--accent); text-decoration: underline; margin-left: 0.4em; }
   .cold-open-foot {
     font-size: 0.82rem;
     color: var(--quiet);
@@ -684,21 +725,20 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 </head>
 <body>
 
-<a class="skip-link visually-hidden" href="#main" data-en="Skip to content" data-es="Saltar al contenido">Skip to content</a>
+<a class="skip-link" href="#main" data-en="Skip to content" data-es="Saltar al contenido">Skip to content</a>
 
 <header class="site-header">
   <div class="site-header-inner">
-    <a href="/" class="site-logo">
-      <span class="site-logo-accent">PDI</span> Policy Data Infrastructure
-    </a>
-    <nav class="site-nav" aria-label="Main navigation" data-en-aria-label="Main navigation" data-es-aria-label="Navegación principal">
+    <a href="/" class="site-logo"><span class="site-logo-accent">PDI</span> Policy Data Infrastructure</a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-en="Menu" data-es="Menú">Menu</button>
+    <nav class="site-nav" id="site-nav" aria-label="Main navigation" data-en-aria-label="Main navigation" data-es-aria-label="Navegación principal">
       <a href="/" data-en="Explorer" data-es="Explorador">Explorer</a>
       <a href="/evidence" data-en="Evidence" data-es="Evidencia">Evidence</a>
-      <a href="/candidates" data-en="Candidates" data-es="Candidatos">Candidates</a>
+      <a href="/candidates" data-en="Policies" data-es="Políticas">Policies</a>
       <a href="/compare" data-en="Compare" data-es="Comparar">Compare</a>
       <a href="/composite" data-en="Composites" data-es="Compuestos">Composites</a>
       <a href="/map" data-en="Map" data-es="Mapa">Map</a>
-      <a href="/narrative" aria-current="page" data-en="Narrative" data-es="Narrativa">Narrative</a>
+      <a href="/narrative" aria-current="page" data-en="Briefs" data-es="Informes">Briefs</a>
       <a href="/chat" data-en="Chat" data-es="Chat">Chat</a>
       <a href="/about" data-en="About" data-es="Acerca de">About</a>
     </nav>
@@ -751,9 +791,10 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   </div>
 
   <!-- ── Error · generation failed ───────────────────────────────── -->
-  <div x-show="error && !loading" x-cloak class="state-error">
+  <div x-show="error && !loading" x-cloak class="state-error" role="alert">
     <span x-text="error"></span>
-    <button @click="loadNarrative()" class="btn btn-ghost" style="font-size:0.8rem;" data-en="Retry" data-es="Reintentar">Retry</button>
+    <button x-show="canRetry" @click="loadNarrative()" class="btn btn-ghost" style="font-size:0.8rem;" data-en="Retry" data-es="Reintentar">Retry</button>
+    <a href="/narrative" class="btn btn-ghost" style="font-size:0.8rem;" data-en="See all briefs" data-es="Ver todos los informes">See all briefs</a>
   </div>
 
   <!-- ── Cold open · no analysis pinned ──────────────────────────────
@@ -762,35 +803,39 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
        lists the analyses that are actually ready to read. -->
   <div x-show="!loading && !error && !analysisId" x-cloak class="cold-open wrap-narrow">
 
-    <h1 class="cold-open-title" data-en="Narrative Reader" data-es="Lector de Narrativas">Narrative Reader</h1>
+    <!-- One h1 per view: this title exists only while no brief is open, so an opened brief's own h1 is the page's only top-level heading. -->
+    <template x-if="!analysisId"><h1 class="cold-open-title" x-text="t('Briefs', 'Informes')">Briefs</h1></template>
     <p class="cold-open-lead" data-en="A narrative turns one county's statistical analysis into something you can actually read: five human-centered mornings, each grounded in census indicators, each ending in the policy levers the evidence supports." data-es="Una narrativa convierte el análisis estadístico de un condado en algo que de verdad se puede leer: cinco mañanas centradas en las personas, cada una basada en indicadores del censo y cerrada con las palancas de política que la evidencia respalda.">A narrative turns one county's statistical analysis into something you can actually read: five human-centered mornings, each grounded in census indicators, each ending in the policy levers the evidence supports.</p>
 
     <!-- What a narrative is — renders even when the API is unreachable -->
     <div class="how-row">
       <div class="how-step">
         <span class="how-num">1</span>
-        <h3 data-en="An analysis" data-es="Un análisis">An analysis</h3>
-        <p data-en="Every narrative is built on a stored analysis run — a composite index, a spatial cluster map, or a correlation matrix over census indicators." data-es="Cada narrativa se construye sobre un análisis almacenado: un índice compuesto, un mapa de agrupaciones espaciales o una matriz de correlación sobre indicadores del censo.">Every narrative is built on a stored analysis run — a composite index, a spatial cluster map, or a correlation matrix over census indicators.</p>
+        <h2 data-en="An analysis" data-es="Un análisis">An analysis</h2>
+        <p data-en="Every narrative is built on a stored analysis run — a composite index, a spatial cluster map, or a correlation matrix over census indicators." data-es="Cada narrativa se construye sobre un análisis almacenado: un índice compuesto, un mapa de agrupamientos espaciales o una matriz de correlación sobre indicadores del censo.">Every narrative is built on a stored analysis run — a composite index, a spatial cluster map, or a correlation matrix over census indicators.</p>
       </div>
       <div class="how-step">
         <span class="how-num">2</span>
-        <h3 data-en="Five mornings" data-es="Cinco mañanas">Five mornings</h3>
+        <h2 data-en="Five mornings" data-es="Cinco mañanas">Five mornings</h2>
         <p data-en="The engine turns those numbers into five chapters, one per structural pattern it found — poverty, housing cost, health access, and whatever else the data surfaces." data-es="El motor convierte esas cifras en cinco capítulos, uno por cada patrón estructural encontrado: pobreza, costo de vivienda, acceso a salud y lo demás que revelen los datos.">The engine turns those numbers into five chapters, one per structural pattern it found — poverty, housing cost, health access, and whatever else the data surfaces.</p>
       </div>
       <div class="how-step">
         <span class="how-num">3</span>
-        <h3 data-en="Policy levers" data-es="Palancas de política">Policy levers</h3>
+        <h2 data-en="Policy levers" data-es="Palancas de política">Policy levers</h2>
         <p data-en="Each chapter closes with the policy positions the indicators support, so the brief ends in something a reader can act on." data-es="Cada capítulo cierra con las posiciones de política que los indicadores respaldan, para que el informe termine en algo accionable.">Each chapter closes with the policy positions the indicators support, so the brief ends in something a reader can act on.</p>
       </div>
     </div>
 
     <!-- Arrived from a County Profile whose county has no analysis yet -->
-    <p class="cold-open-note" x-show="noAnalysisNote()" x-cloak x-text="noAnalysisNote()"></p>
+    <div class="cold-open-note" role="status" x-show="noAnalysisNote()" x-cloak>
+      <span x-text="noAnalysisNote()"></span>
+      <a href="/narrative" data-en="See the counties that have a brief." data-es="Ve los condados que tienen un informe.">See the counties that have a brief.</a>
+    </div>
 
     <!-- ── The catalog · what is ready to read right now ───────────── -->
     <div class="cold-open-pick">
-      <span class="section-tag" data-en="Open a narrative" data-es="Abrir una narrativa">Open a narrative</span>
-      <p class="pick-help" data-en="These analyses are published and ready. Pick one to read its full brief." data-es="Estos análisis están publicados y listos. Elige uno para leer su informe completo.">These analyses are published and ready. Pick one to read its full brief.</p>
+      <span class="section-tag" data-en="Read a brief" data-es="Leer un informe">Read a brief</span>
+      <p class="pick-help" data-en="Each row is one stored analysis of one measure. An analysis that was computed more than once is shown once, with its newest version." data-es="Cada fila es un análisis guardado de una medida. Un análisis calculado más de una vez aparece una sola vez, con su versión más reciente.">Each row is one stored analysis. Rows that were computed more than once are shown once, with the newest version.</p>
 
       <div x-show="catalogState === 'loading'" x-cloak class="pick-status" data-en="Loading available analyses…" data-es="Cargando análisis disponibles…">Loading available analyses…</div>
 
@@ -804,6 +849,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
           <a class="pick-item" :href="'/narrative?analysis_id=' + encodeURIComponent(a.id)">
             <span class="pick-name" x-text="placeLabel(a)"></span>
             <span class="pick-meta" x-text="metaLabel(a)"></span>
+            <span class="pick-action" x-text="t('Read the brief', 'Leer el informe') + ' →'"></span>
           </a>
         </template>
       </div>
@@ -819,6 +865,11 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   </div>
 
   <hr class="thread" aria-hidden="true" x-show="!loading && !error && narrativeHTML" x-cloak>
+
+  <!-- Spanish URLs only: the brief itself is English (the generator has no Spanish yet). -->
+  <div class="brief-lang-note" x-show="lang === 'es' && !loading && !error && narrativeHTML" x-cloak>
+    <p role="note">Este informe se genera solo en inglés por ahora.</p>
+  </div>
 
   <!-- ── Narrative + Sidebar ──────────────────────────────────────── -->
   <div class="narrative-layout reveal" x-show="!loading && !error && narrativeHTML" x-cloak>
@@ -840,7 +891,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     </aside>
 
     <!-- Prose content -->
-    <div class="prose" x-ref="proseContainer" x-html="narrativeHTML"></div>
+    <div class="prose" lang="en" x-ref="proseContainer" x-html="narrativeHTML"></div>
 
   </div>
 
@@ -848,9 +899,15 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
 <!-- ═══════════════════════════ FOOTER ═══════════════════════════ -->
 <footer class="site-footer">
-  Policy Data Infrastructure ·
-  <a href="https://github.com/DojoGenesis/policy-data-infrastructure" target="_blank" rel="noopener">DojoGenesis</a>
-  · Apache-2.0
+  <p><span data-en="Policy Data Infrastructure · a TresPies LLC project · Apache-2.0" data-es="Policy Data Infrastructure · un proyecto de TresPies LLC · Apache-2.0">Policy Data Infrastructure · a TresPies LLC project · Apache-2.0</span></p>
+  <nav class="footer-links" aria-label="Footer" data-en-aria-label="Footer" data-es-aria-label="Pie de página">
+    <a href="https://github.com/DojoGenesis/policy-data-infrastructure" rel="noopener" data-en="Source" data-es="Código fuente">Source</a>
+    <a href="/data" data-en="Data &amp; citation" data-es="Datos y cómo citar">Data &amp; citation</a>
+    <a href="/privacy" data-en="Privacy" data-es="Privacidad">Privacy</a>
+    <a href="/accessibility" data-en="Accessibility" data-es="Accesibilidad">Accessibility</a>
+    <a href="https://trespiesdesign.com" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
+  </nav>
+  <p class="footer-sister"><a href="https://madisonequitydata.org" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
 </footer>
 
 <!-- ═══════════════════════════ ALPINE ═══════════════════════════ -->
@@ -866,6 +923,7 @@ function narrativeReader() {
     activeChapter: '',
     copied: false,
     observer: null,
+    canRetry: false,
 
     /* ── Cold-open state ─────────────────────────────────────── */
     geoid: '',                 // from ?geoid= (County Profile links here)
@@ -931,6 +989,7 @@ function narrativeReader() {
 
         // Newest-first, as returned by the server.
         this.rawAnalyses = (aData.analyses || []).filter((a) => a && a.id);
+        await this.attachSubjects(this.rawAnalyses);
         this.catalog = this.curate(this.rawAnalyses);
         this.catalogState = 'ready';
 
@@ -940,38 +999,73 @@ function narrativeReader() {
       }
     },
 
+    /* The list endpoint does not say which measure an analysis covers, and
+       runs over different measures share a type, scope and vintage. Read each
+       analysis's parameters so only true repeats are merged. A failure just
+       leaves that row without a measure name. */
+    async attachSubjects(list) {
+      let names = {};
+      try {
+        const r = await fetch(window.location.origin + '/v1/policy/variables?limit=1000');
+        if (r.ok) ((await r.json()).variables || []).forEach((v) => { names[v.id] = v.name; });
+      } catch (_) { /* ids are shown instead */ }
+      await Promise.all(list.map(async (a) => {
+        a.subject = '';
+        try {
+          const r = await fetch(window.location.origin + '/v1/policy/analyses/' + encodeURIComponent(a.id));
+          if (!r.ok) return;
+          const d = await r.json();
+          const p = d.parameters || {};
+          let ids = [];
+          if (p.variable_id) ids = [p.variable_id];
+          else if (Array.isArray(p.variables)) ids = p.variables;
+          else if (p.group_pair) ids = [String(p.group_pair)];
+          a.subject = ids.map((id) => names[id] || String(id).replace(/_/g, ' ')).join(', ');
+        } catch (_) { /* no measure name */ }
+      }));
+    },
+
     /* ── Curate the catalog for a reader ──────────────────────────
-       The raw feed can hold several near-identical runs of the same
-       analysis computed seconds apart, which reads as noise on a
-       landing page. Keep the newest run per scope+type (the server
-       returns most-recent first), then lead with named counties. */
+       The raw feed holds several runs of the same analysis computed
+       seconds apart. Rows with the same type, scope and data vintage
+       become one row that links to the newest run and says how many
+       versions exist. */
+    computedKey(a) { return String(a.computed_at || ''); },
+
     curate(raw) {
-      const seen = new Set();
-      const list = [];
+      const groups = new Map();
       raw.forEach((a) => {
         if (!a || !a.id) return;
-        const key = `${a.type}|${a.scope_level}|${a.scope_geoid}`;
-        if (seen.has(key)) return;
-        seen.add(key);
-        list.push(a);
+        const key = `${a.type}|${a.scope_level}|${a.scope_geoid}|${a.vintage || ''}|${a.subject || ''}`;
+        const g = groups.get(key);
+        if (!g) { groups.set(key, { newest: a, versions: 1 }); return; }
+        g.versions += 1;
+        if (this.computedKey(a) > this.computedKey(g.newest)) g.newest = a;
       });
+      const list = [];
+      groups.forEach((g) => { list.push(Object.assign({}, g.newest, { versions: g.versions })); });
 
       const rank = (a) => (a.scope_level === 'county' ? 0 : 1);
       return list.sort((x, y) => {
         if (rank(x) !== rank(y)) return rank(x) - rank(y);
-        return this.placeLabel(x).localeCompare(this.placeLabel(y));
+        const p = this.placeLabel(x).localeCompare(this.placeLabel(y));
+        if (p) return p;
+        const t = this.typeLabel(x.type).localeCompare(this.typeLabel(y.type));
+        if (t) return t;
+        return (x.subject || '').localeCompare(y.subject || '');
       });
     },
 
-    /* ── Resolve ?geoid= to that county's newest analysis ─────── */
+    /* ── Resolve ?geoid=G: the newest analysis with scope_level county
+       and scope_geoid G (contract 9b). Nothing else counts as a brief. ── */
+    countyMatches() {
+      return this.rawAnalyses
+        .filter((a) => a.scope_level === 'county' && a.scope_geoid === this.geoid)
+        .sort((x, y) => this.computedKey(y).localeCompare(this.computedKey(x)));
+    },
     openGeoid() {
-      const match = this.rawAnalyses.filter(
-        (a) => a.scope_geoid === this.geoid && a.scope_level === 'county'
-      );
-      if (match.length === 0) return;  // stay on cold open; the note explains
-      // Richest analysis wins; the feed is already newest-first, so a
-      // stable sort keeps the most recent among equals.
-      match.sort((x, y) => (y.score_count || 0) - (x.score_count || 0));
+      const match = this.countyMatches();
+      if (match.length === 0) return;  // stay on the list; the note explains
       this.analysisId = match[0].id;
       this.loadNarrative();
     },
@@ -984,39 +1078,63 @@ function narrativeReader() {
       }
       if (a.scope_level === 'state') {
         return gid === '55'
-          ? this.t('Wisconsin — statewide', 'Wisconsin — estatal')
-          : this.t('Statewide ', 'Estatal ') + gid;
+          ? this.t('Wisconsin, all counties and tracts', 'Wisconsin, todos los condados y secciones censales')
+          : this.t('State ', 'Estado ') + gid;
       }
       return gid || this.t('Unspecified scope', 'Alcance no especificado');
     },
 
+    /* Plain names for every analysis type the API can store. */
     typeLabel(type) {
-      if (type === 'composite_index') return this.t('Composite index', 'Índice compuesto');
-      if (type === 'lisa') return this.t('Spatial clusters', 'Agrupaciones espaciales');
-      if (type === 'correlation_matrix') return this.t('Correlation matrix', 'Matriz de correlación');
-      return type || '';
+      const names = {
+        tract_rollup: ['Census-tract summary', 'Resumen por sección censal'],
+        factor_rollup: ['Factor summary', 'Resumen por factores'],
+        spearman: ['Rank correlation (Spearman)', 'Correlación por puestos (Spearman)'],
+        dissimilarity: ['Segregation index (dissimilarity)', 'Índice de segregación (disimilitud)'],
+        composite_index: ['Composite index', 'Índice compuesto'],
+        correlation_matrix: ['Correlation matrix', 'Matriz de correlación'],
+        lisa: ['Spatial cluster map', 'Mapa de agrupamientos espaciales'],
+        ols_regression: ['Regression', 'Regresión'],
+      };
+      const n = names[type];
+      if (n) return this.t(n[0], n[1]);
+      return this.t('Other analysis', 'Otro análisis');
+    },
+
+    vintageLabel(v) {
+      if (!v) return '';
+      if (v === 'ACS-2024-5yr') return this.t('ACS 2020–2024 5-year estimates', 'ACS 2020–2024, estimaciones de 5 años');
+      if (v === 'CDC-PLACES-2023') return this.t('CDC PLACES, 2025 release (2023 survey data)', 'CDC PLACES, edición 2025 (datos de encuesta de 2023)');
+      return v;
+    },
+
+    computedLabel(a) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(a.computed_at || '');
+      if (!m) return '';
+      const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+      return this.t('Computed ', 'Calculado el ') +
+        d.toLocaleDateString(this.lang === 'es' ? 'es-US' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
     },
 
     metaLabel(a) {
-      const bits = [this.typeLabel(a.type)];
-      if (a.vintage) bits.push(a.vintage);
-      if (a.score_count > 0) {
-        bits.push(a.score_count + ' ' + this.t('indicators', 'indicadores'));
+      const bits = [this.typeLabel(a.type) + (a.subject ? ': ' + a.subject : ''), this.vintageLabel(a.vintage)];
+      const n = a.score_count || 0;
+      if (n > 0) {
+        bits.push(n + ' ' + (n === 1 ? this.t('place scored', 'lugar evaluado') : this.t('places scored', 'lugares evaluados')));
       }
+      bits.push(this.computedLabel(a));
+      if (a.versions > 1) bits.push(a.versions + ' ' + this.t('versions, newest shown', 'versiones, se muestra la más reciente'));
       return bits.filter(Boolean).join(' · ');
     },
 
-    /* Shown only when ?geoid= names a county with no analysis yet. */
+    /* Shown only when ?geoid= names a county with no brief yet. */
     noAnalysisNote() {
       if (!this.geoid || this.catalogState !== 'ready') return '';
-      const has = this.rawAnalyses.some(
-        (a) => a.scope_geoid === this.geoid && a.scope_level === 'county'
-      );
-      if (has) return '';
+      if (this.countyMatches().length > 0) return '';
       const name = this.countyNames[this.geoid] || this.geoid;
       return this.t(
-        `No narrative has been generated for ${name} yet — pick one of the analyses below to see what a finished brief looks like.`,
-        `Aún no se ha generado una narrativa para ${name}: elige uno de los análisis siguientes para ver cómo es un informe terminado.`
+        `There is no brief for ${name} yet.`,
+        `Todavía no hay un informe para ${name}.`
       );
     },
 
@@ -1024,6 +1142,7 @@ function narrativeReader() {
     async loadNarrative() {
       this.loading = true;
       this.error = '';
+      this.canRetry = false;
       this.narrativeHTML = '';
 
       try {
@@ -1031,8 +1150,10 @@ function narrativeReader() {
         const resp = await fetch(`${base}/generate/narrative/${encodeURIComponent(this.analysisId)}`);
 
         if (!resp.ok) {
-          const text = await resp.text().catch(() => resp.statusText);
-          throw new Error(text || `HTTP ${resp.status}`);
+          // The body is HTML (or an error object); never shown as-is.
+          const err = new Error('http');
+          err.status = resp.status;
+          throw err;
         }
 
         const fullHTML = await resp.text();
@@ -1053,10 +1174,25 @@ function narrativeReader() {
         this.buildChapterNav();
 
       } catch (e) {
-        this.error = this.t(
-          `Failed to load narrative: ${e.message}`,
-          `No se pudo cargar la narrativa: ${e.message}`
-        );
+        if (e && e.status === 404) {
+          this.canRetry = false;
+          this.error = this.t(
+            'We could not find that brief. It may have been replaced by a newer version.',
+            'No encontramos ese informe. Puede que lo haya reemplazado una versión más nueva.'
+          );
+        } else if (e && e.status) {
+          this.canRetry = e.status >= 500 || e.status === 429;
+          this.error = this.t(
+            `The brief could not be loaded (error ${e.status}).`,
+            `No se pudo cargar el informe (error ${e.status}).`
+          );
+        } else {
+          this.canRetry = true;
+          this.error = this.t(
+            'The brief could not be loaded. Check your connection and try again.',
+            'No se pudo cargar el informe. Revisa tu conexión e inténtalo de nuevo.'
+          );
+        }
         this.loading = false;
       }
     },

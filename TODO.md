@@ -1,7 +1,20 @@
 # TODO — policy-data-infrastructure
 
-> Updated: 2026-08-08 | Last audit: 2026-07-28 (frontend rebuild, 4 parallel tracks, PIP-115)
+> Updated: 2026-11-30 | Last audit: 2026-11-30 (site audit and fix set, branch `fix/pip-267-audit`; see CHANGELOG)
 > Update this file after every work session. Move completed items to CHANGELOG.md.
+
+## P0 — Owner steps after the 2026-11-30 fix set (nothing below is deployed or configured yet)
+
+- [ ] Deploy only after the migration changes on the branch are reviewed. Confirm with `/health` (`commit` must match): `deploy/OPERATIONS.md` section 1.
+- [ ] Install `deploy/pdi.service` (hardened), `deploy/backup-native.sh` with its service and timer, and `deploy/Caddyfile.example` on the host; run `systemd-analyze verify` and `caddy validate` first (neither was available where the files were written).
+- [ ] Restrict the origin to Cloudflare (Caddy rule, firewall, tunnel or authenticated origin pulls): `deploy/OPERATIONS.md` section 7.
+- [ ] Rotate the production database password; keep the new one only in `/etc/pdi/env`.
+- [ ] Set up the uptime monitor, the alert route and an offsite backup target (`PDI_BACKUP_OFFSITE_CMD`).
+- [ ] Switch off GitHub Pages and remove the custom domain; enable Dependabot alerts and branch protection for `main` (repository settings).
+- [ ] Decide on the stored April 2026 analyses with old vintage labels (re-run or retire).
+- [ ] Review the governor's-race status columns in `data/policies/*.csv`: the loader does not read them yet, so no page shows them until a loader and page change.
+- [ ] A named release dataset id for CDC PLACES: none exists yet for the 2025 release (the ingest checks the dataset name instead). When CDC publishes the next release, the previous one gets its own id; update `EXPECTED_RELEASE` and the label together.
+- [ ] The 70 evidence cards share only 38 distinct key-finding sentences. Making them more distinct needs the generator's input tables (`analysis/output/wi_counties_acs.csv` and the CDC and USDA files), which are not in the repository.
 
 ## P0 — Reported by operator 2026-08-08 (late)
 
@@ -96,7 +109,7 @@
 - [ ] **5 of 16 registered adapters return no data through their Go interface**: `tiger`, `epa-ejscreen`, `cdc-svi` (explicit 501s — real path is Python, which is fine but undocumented until now), `fbi-nibrs` (stub), `fcc-broadband` (silent nil). Now documented per-source in `data/sources.toml` [source: sources.toml audit]
 
 - [x] ~~**Theme toggle renders nowhere.**~~ — **NOT A DEFECT as of 2026-07-29.** Re-verified by measuring the rendered DOM on all 10 pages in headless Chromium: `theme-toggle.js` and `lang-toggle.js` are each loaded on 10/10 pages and *both buttons render on all 10*. The `es/` twin directory is also gone. ADR-013 §3C and ADR-011 §1C are satisfied. The original claim was reasoned from the shared script layer rather than measured per page — the exact inversion `pdi-verify-per-page-not-shared-layer` warns about [source: orchestrator, measured 2026-07-29]
-- [ ] **Tract geometry/data vintage mismatch — the real "map quality" root cause.** Three counts are live at once: `tracts.geojson` (what the map draws) = **1,542**; live PostGIS (what LISA is computed on) = **1,669**; LISA analyses = **1,524/1,525** scores. So ~18 rendered tracts have no LISA score and ~127 DB tracts have no geometry. Presents as "the map looks patchy." Fix = reload tract geographies at ACS 2024, then recompute LISA. **Corrects the number recorded below**: the DB is at 1,669, not 1,652 [source: orchestrator, measured via offset paging on the live API]
+- [x] ~~**Tract geometry/data vintage mismatch.**~~ — RESOLVED by 2026-11-30: the live API reports 1,542 tracts and 72 counties, matching the map file. The 1,669-tract count recorded here on 2026-07-28 is gone. LISA analyses still score fewer tracts than exist (about 1,524 of 1,542) because some tracts have no value for the variable [source: live `GET /v1/policy/geographies?level=tract`, 2026-11-30]
 - [x] ~~**`total` field breaks pagination.**~~ — **NOT REPRODUCIBLE as of 2026-07-29.** Re-measured against live at limit 1 / 5 / 100 / 1000: `total` returns **1542 every time** for tracts and **72** for counties — the unfiltered count, never the page size. `count` correctly reports the page size separately. Either this was fixed, or the original reading conflated `count` with `total`. The scale strip's live hydration now depends on `total` being authoritative, so this is exercised on every landing-page load [source: orchestrator, measured 2026-07-29]
 
 ## P0 — Found 2026-07-30 (UI/UX spike salvage)
@@ -177,8 +190,8 @@
 - [ ] Confirm whether `block_group` supports a statewide Census query. `lib/census._geo_clause()` still requires a county there; only `tract` was relaxed and verified [source: PIP-91]
 
 - [ ] Build policydatainfrastructure.com — domain returns 200, needs real app content beyond static marketing page [source: roadmap]
-- [ ] MCF LOI draft review with Justice — 9 open questions, due Jun 3 2026 (49 days) [source: grant]
-- [ ] Arnold Ventures $591K — decision ~May 2026, no action required [source: grant]
+- [ ] Foundation LOI draft review — open questions, due Jun 3 2026 [source: grant]
+- [ ] Second grant application — decision ~May 2026, no action required [source: grant]
 
 ## P2 — Medium (quality, testing)
 

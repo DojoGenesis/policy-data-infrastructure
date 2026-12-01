@@ -38,30 +38,26 @@ var scopeGEOIDPattern = regexp.MustCompile(`^\d{2}$|^\d{5}$`)
 // analysis).
 func (p *PolicyPlugin) handleCreateAnalysisRun(c *gin.Context) {
 	var req CreateAnalysisRunRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid request body", Detail: err.Error()})
+	if !bindJSON(c, &req) {
 		return
 	}
 
 	exec, ok := runExecutors[req.Type]
 	if !ok {
-		c.JSON(http.StatusBadRequest, ErrorResponse{
-			Error:  "unknown analysis type",
-			Detail: fmt.Sprintf("%q is not a registered run type; available: %s", req.Type, registeredRunTypes()),
-		})
+		badRequest(c, "Unknown analysis type. Available types: "+registeredRunTypes()+".")
 		return
 	}
 
 	switch req.ScopeLevel {
 	case "county", "state":
 	default:
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid scope_level", Detail: "scope_level must be county or state"})
+		badRequest(c, "scope_level must be county or state.")
 		return
 	}
 	if !scopeGEOIDPattern.MatchString(req.ScopeGEOID) ||
 		(req.ScopeLevel == "county" && len(req.ScopeGEOID) != 5) ||
 		(req.ScopeLevel == "state" && len(req.ScopeGEOID) != 2) {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid scope_geoid", Detail: "county scope needs a 5-digit FIPS, state scope a 2-digit FIPS"})
+		badRequest(c, "A county scope needs a 5-digit GEOID and a state scope a 2-digit GEOID.")
 		return
 	}
 
@@ -70,7 +66,9 @@ func (p *PolicyPlugin) handleCreateAnalysisRun(c *gin.Context) {
 	}
 	params, err := exec.canon(req.Parameters)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid parameters", Detail: err.Error()})
+		// canon's messages name parameters and allowed values only (no
+		// internal text); they are written for the caller.
+		badRequest(c, "Invalid parameters: "+err.Error())
 		return
 	}
 
@@ -83,14 +81,12 @@ func (p *PolicyPlugin) handleCreateAnalysisRun(c *gin.Context) {
 		primary := exec.primaryVariable(params)
 		v, err := p.store.LatestVintageForVariable(ctx, primary)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "vintage resolution failed", Detail: err.Error()})
+			internalError(c, err)
 			return
 		}
 		if v == "" {
-			c.JSON(http.StatusUnprocessableEntity, ErrorResponse{
-				Error:  "no data for variable",
-				Detail: fmt.Sprintf("variable %q has no loaded indicator rows at any vintage", primary),
-			})
+			abortError(c, http.StatusUnprocessableEntity, CodeInvalidRequest,
+				fmt.Sprintf("The variable %q has no data loaded.", primary), nil)
 			return
 		}
 		vintage = v
@@ -104,7 +100,7 @@ func (p *PolicyPlugin) handleCreateAnalysisRun(c *gin.Context) {
 		Parameters: params,
 	}
 	if hit, err := p.store.FindAnalysisByKey(ctx, key); err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "cache lookup failed", Detail: err.Error()})
+		internalError(c, err)
 		return
 	} else if hit != nil {
 		c.JSON(http.StatusOK, gin.H{
@@ -120,7 +116,7 @@ func (p *PolicyPlugin) handleCreateAnalysisRun(c *gin.Context) {
 	clientKey, _ := ClientKey(c)
 	active, err := p.store.CountActiveRuns(ctx)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "queue depth check failed", Detail: err.Error()})
+		internalError(c, err)
 		return
 	}
 	if denial := p.runBudget.Admit(clientKey, active); denial != nil {
@@ -137,7 +133,7 @@ func (p *PolicyPlugin) handleCreateAnalysisRun(c *gin.Context) {
 		ClientKey:  clientKey,
 	})
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "enqueue failed", Detail: err.Error()})
+		internalError(c, err)
 		return
 	}
 	if p.runner != nil {
@@ -155,9 +151,13 @@ func (p *PolicyPlugin) handleCreateAnalysisRun(c *gin.Context) {
 // handleGetAnalysisRun reports a run's status; when done it carries the
 // analysis_id to fetch results from the existing analyses endpoints.
 func (p *PolicyPlugin) handleGetAnalysisRun(c *gin.Context) {
-	run, err := p.store.GetAnalysisRun(c.Request.Context(), c.Param("id"))
+	id, ok := requireUUIDParam(c, "id")
+	if !ok {
+		return
+	}
+	run, err := p.store.GetAnalysisRun(c.Request.Context(), id)
 	if err != nil {
-		c.JSON(http.StatusNotFound, ErrorResponse{Error: "run not found", Detail: err.Error()})
+		storeError(c, err, "No analysis run has that id.")
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{

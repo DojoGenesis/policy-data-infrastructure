@@ -8,8 +8,25 @@ if(d.hidden){r.classList.add('motion-failed');}
 window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed');},2000);})(document);</script>
 <style>html.motion-failed .reveal,html.motion-failed .reveal.in{opacity:1!important;transform:none!important;transition:none!important}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Compare Counties — PDI</title>
-<meta name="description" content="Side-by-side county comparison — compare indicators across Wisconsin counties with delta highlighting.">
+<title>Compare Counties | PDI</title>
+<meta name="description" content="Compare two Wisconsin counties side by side on census and health indicators, with each county's place among all 72 counties.">
+<meta name="pdi:title-es" content="Comparar condados | PDI">
+<meta name="pdi:description-es" content="Compara dos condados de Wisconsin lado a lado en indicadores censales y de salud, con el puesto de cada condado entre los 72 condados.">
+<link rel="canonical" href="https://policydatainfrastructure.com/compare">
+<link rel="alternate" hreflang="en" href="https://policydatainfrastructure.com/compare">
+<link rel="alternate" hreflang="es" href="https://policydatainfrastructure.com/es/compare">
+<link rel="alternate" hreflang="x-default" href="https://policydatainfrastructure.com/compare">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Policy Data Infrastructure">
+<meta property="og:url" content="https://policydatainfrastructure.com/compare">
+<meta property="og:title" content="Compare Counties | PDI">
+<meta property="og:description" content="Compare two Wisconsin counties side by side, with each county's place among all 72 counties.">
+<meta property="og:image" content="https://policydatainfrastructure.com/static/og-card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/static/pdi-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<script defer src="/static/nav.js"></script>
 <link rel="stylesheet" href="/static/tokens.css">
 <link rel="stylesheet" href="/static/motion.css">
 <link rel="stylesheet" href="/static/styles.css">
@@ -39,6 +56,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
      document order, so compare.* strings are registered before Alpine's
      first DOM pass regardless of which valid ordering pattern a given page
      uses. -->
+<script defer src="/static/lib/var-labels.js"></script>
 <script defer>
   window.LangToggle.addStrings({
     'compare.county_a': { en: 'County A', es: 'Condado A' },
@@ -51,16 +69,20 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     'compare.mid_of': { en: ' of ', es: ' de ' },
     'compare.mid_across': { en: ' across ', es: ' en ' },
     'compare.suffix_indicators_period': { en: ' indicators.', es: ' indicadores.' },
-    'compare.headline_no_direction': { en: 'No indicator in this set has a better/worse direction, so neither county can be scored as ahead.', es: 'Ningún indicador de este conjunto tiene una dirección mejor/peor, así que no se puede calificar a ningún condado como líder.' },
-    'compare.evenly_matched_mid': { en: ' are evenly matched — each is better on ', es: ' están parejos: cada uno destaca en ' },
-    'compare.directional_indicators_suffix': { en: ' directional indicators.', es: ' indicadores direccionales.' },
-    'compare.directional_indicators_bare': { en: ' directional indicators', es: ' indicadores direccionales' },
-    'compare.better_off_on': { en: ' is better off on ', es: ' está en mejor posición en ' },
-    'compare.record_better': { en: ' better · ', es: ' mejor · ' },
+    'compare.headline_no_direction': { en: 'No indicator in this set can be compared by higher or lower value, so neither county is shown as ahead.', es: 'Ningún indicador de este conjunto se puede comparar por valor más alto o más bajo, así que no se muestra a ningún condado como líder.' },
+    'compare.evenly_matched_mid': { en: ' are evenly matched — each has the higher value on ', es: ' están empatados: cada uno tiene el valor más alto en ' },
+    'compare.directional_indicators_suffix': { en: ' compared indicators.', es: ' indicadores comparados.' },
+    'compare.directional_indicators_bare': { en: ' compared indicators', es: ' indicadores comparados' },
+    'compare.tally_head': { en: 'Higher value, counted within each theme (themes are not added together):', es: 'Valor más alto, contado dentro de cada tema (los temas no se suman):' },
+    'compare.tally_higher_on': { en: ' higher on ', es: ' más alto en ' },
+    'compare.err_generic': { en: 'The comparison could not be completed.', es: 'No se pudo completar la comparación.' },
+    'compare.unknown_county': { en: 'One of the county codes in the address is not a Wisconsin county, so no comparison was run. Choose the counties above.', es: 'Uno de los códigos de condado de la dirección no es un condado de Wisconsin, así que no se hizo la comparación. Elige los condados arriba.' },
+    'compare.better_off_on': { en: ' has the higher value on ', es: ' tiene el valor más alto en ' },
+    'compare.record_better': { en: ' higher · ', es: ' más alto · ' },
     'compare.tied_mid': { en: 'Tied · ', es: 'Empatado · ' },
-    'compare.context_only_suffix': { en: ' context-only (no better/worse direction)', es: ' de solo contexto (sin dirección mejor/peor)' },
-    'compare.substantial_gaps_detail': { en: '≥ 0.5 statewide SD apart · ', es: '≥ 0.5 SD estatal de diferencia · ' },
-    'compare.negligible_suffix': { en: ' negligible (&lt; 0.2 SD)', es: ' insignificantes (&lt; 0.2 SD)' },
+    'compare.context_only_suffix': { en: ' not compared (a count, or no stated direction)', es: ' sin comparar (un recuento, o sin dirección indicada)' },
+    'compare.substantial_gaps_detail': { en: '≥ 0.5 statewide SD apart · ', es: '≥ 0.5 DE estatal de diferencia · ' },
+    'compare.negligible_suffix': { en: ' negligible (< 0.2 SD)', es: ' insignificantes (< 0.2 DE)' },
     'compare.moe_one': { en: '1 indicator carries a published ACS margin of error', es: '1 indicador tiene un margen de error del ACS publicado' },
     'compare.moe_many': { en: ' indicators carry a published ACS margin of error', es: ' indicadores tienen un margen de error del ACS publicado' },
     'compare.moe_none': { en: 'No published margins of error in this set', es: 'No hay márgenes de error publicados en este conjunto' },
@@ -73,15 +95,15 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     'compare.no_counties_returned': { en: 'no counties returned', es: 'no se devolvió ningún condado' },
     'compare.comparison_failed_prefix': { en: 'Comparison failed: ', es: 'La comparación falló: ' },
     'compare.api_error': { en: 'API error', es: 'Error de API' },
-    'compare.no_direction': { en: 'no better/worse direction', es: 'sin dirección mejor/peor' },
-    'compare.rank_1_best': { en: 'Rank 1 = best on this indicator.', es: 'El rango 1 = mejor en este indicador.' },
-    'compare.rank_no_direction': { en: 'This indicator has no better/worse direction; rank is by value, highest first.', es: 'Este indicador no tiene dirección mejor/peor; el rango es por valor, de mayor a menor.' },
-    'compare.percentile_prefix': { en: ' Percentile in the state distribution: ', es: ' Percentil en la distribución estatal: ' },
-    'compare.ranks_of_in_state': { en: ' ranks ', es: ' ocupa el lugar ' },
+    'compare.no_direction': { en: 'not compared by higher or lower', es: 'no se compara por más alto o más bajo' },
+    'compare.rank_1_best': { en: 'Rank 1 = highest value on this indicator.', es: 'El puesto 1 = el valor más alto en este indicador.' },
+    'compare.rank_no_direction': { en: 'This row is not compared by higher or lower; rank is by value, highest first.', es: 'Esta fila no se compara por más alto o más bajo; el puesto es por valor, de mayor a menor.' },
+    'compare.percentile_prefix': { en: '', es: '' },
+    'compare.ranks_of_in_state': { en: ' ranks ', es: ' ocupa el puesto ' },
     'compare.a11y_two_are': { en: '. The two are ', es: '. Los dos están a ' },
     'compare.a11y_sd_apart_with': { en: ' statewide standard deviations apart, with ', es: ' desviaciones estándar estatales de diferencia, con ' },
     'compare.a11y_counties_between_period': { en: ' counties in between. ', es: ' condados en medio. ' },
-    'compare.a11y_better_off_period': { en: ' is better off.', es: ' está mejor situado.' },
+    'compare.a11y_better_off_period': { en: ' has the higher value.', es: ' tiene el valor más alto.' },
     'compare.of_counties_in_state': { en: ' of ', es: ' de ' },
     'compare.counties_in_state_suffix': { en: ' counties in the state', es: ' condados del estado' },
     'compare.ranked_per_10k': { en: ' (ranked on count per 10,000 residents)', es: ' (clasificado por recuento por cada 10,000 residentes)' },
@@ -90,8 +112,8 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     'compare.rel_moderate': { en: 'moderate', es: 'moderada' },
     'compare.rel_low': { en: 'low', es: 'baja' },
     'compare.rel_unknown': { en: 'unknown', es: 'desconocida' },
-    'compare.sd_apart': { en: ' state SD apart · ', es: ' SD estatal de diferencia · ' },
-    'compare.better_off_suffix': { en: ' better off', es: ' mejor situado' },
+    'compare.sd_apart': { en: ' state SD apart · ', es: ' DE estatal de diferencia · ' },
+    'compare.better_off_suffix': { en: ' higher', es: ' más alto' },
     'compare.county_between_1': { en: ' county in between', es: ' condado en medio' },
     'compare.counties_between_n': { en: ' counties in between', es: ' condados en medio' },
     'compare.zt_the_two_are': { en: 'The two counties are ', es: 'Los dos condados están a ' },
@@ -100,22 +122,22 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     'compare.zt_between_prefix': { en: ' ', es: ' ' },
     'compare.zt_between_suffix': { en: ' of ', es: ' de ' },
     'compare.zt_fall_between': { en: ' counties fall between them.', es: ' condados caen entre ellos.' },
-    'compare.zt_no_direction': { en: ' This indicator has no better/worse direction, so neither county is scored as ahead.', es: ' Este indicador no tiene dirección mejor/peor, así que ningún condado se considera líder.' },
-    'compare.zt_better_off': { en: ' is the better-off of the two.', es: ' está mejor situado de los dos.' },
+    'compare.zt_no_direction': { en: ' This row is not compared by higher or lower, so neither county is scored as ahead.', es: ' Esta fila no se compara por más alto o más bajo, así que ningún condado se considera líder.' },
+    'compare.zt_better_off': { en: ' has the higher value of the two.', es: ' tiene el valor más alto de los dos.' },
     'compare.mat_context_only': { en: 'context only', es: 'solo contexto' },
     'compare.mat_within_moe': { en: 'within margin of error', es: 'dentro del margen de error' },
     'compare.mat_large_gap': { en: 'large gap', es: 'brecha grande' },
     'compare.mat_moderate_gap': { en: 'moderate gap', es: 'brecha moderada' },
     'compare.mat_small_gap': { en: 'small gap', es: 'brecha pequeña' },
     'compare.mat_negligible': { en: 'negligible', es: 'insignificante' },
-    'compare.mat_no_direction': { en: 'no better/worse direction', es: 'sin dirección mejor/peor' },
+    'compare.mat_no_direction': { en: 'not compared by higher or lower', es: 'no se compara por más alto o más bajo' },
     'compare.mat_confidence_suffix': { en: ' at 90% confidence', es: ' al 90% de confianza' },
     'compare.mat_county_between': { en: ' county between', es: ' condado en medio' },
     'compare.mat_counties_between': { en: ' counties between', es: ' condados en medio' },
     'compare.mat_exceeds_moe': { en: 'exceeds ACS margin of error', es: 'supera el margen de error del ACS' },
     'compare.reversal_singular': { en: 'indicator reverses', es: 'indicador invierte' },
     'compare.reversal_plural': { en: 'indicators reverse', es: 'indicadores invierten' },
-    'compare.reversal_suffix': { en: ' its verdict between the raw-count and per-capita bases.', es: ' su veredicto entre las bases de recuento bruto y per cápita.' },
+    'compare.reversal_suffix': { en: ' its result between the raw-count and per-capita bases.', es: ' su resultado entre las bases de recuento bruto y per cápita.' },
     'compare.cat_economic': { en: 'economic', es: 'económico' },
     'compare.cat_health': { en: 'health', es: 'salud' },
     'compare.cat_housing': { en: 'housing', es: 'vivienda' },
@@ -133,7 +155,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     'compare.entry_vs': { en: ' vs ', es: ' vs ' },
     'compare.entry_widest_gap_in': { en: ' — widest gap in ', es: ' — brecha más amplia en ' },
     'compare.agg_a11y_prefix': { en: ': distribution across ', es: ': distribución entre ' },
-    'compare.agg_a11y_suffix': { en: ' Wisconsin counties, standardized to the state mean, oriented so better is to the right.', es: ' condados de Wisconsin, estandarizada respecto a la media estatal y orientada para que lo mejor quede a la derecha.' },
+    'compare.agg_a11y_suffix': { en: ' Wisconsin counties, standardized to the state mean, with higher values to the right.', es: ' condados de Wisconsin, estandarizada respecto a la media estatal, con los valores más altos a la derecha.' },
   });
 </script>
 <script defer src="/static/alpine.min.js"></script>
@@ -357,8 +379,8 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   .compare-summary .lead {
     font-weight: 600;
   }
-  .compare-summary .lead-a { color: var(--tp-cat-4); }
-  .compare-summary .lead-b { color: var(--tp-cat-5); }
+  .compare-summary .lead-a { color: var(--cmp-a-text); }
+  .compare-summary .lead-b { color: var(--cmp-b-text); }
 
   /* ── Category filter bar ───────────────────────────────────── */
   /* .cat-bar / .cat-tab / .cat-tab.active and the per-category hue
@@ -464,8 +486,10 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     white-space: nowrap;
   }
 
-  .delta-green  { color: var(--tp-cat-4); }
-  .delta-red    { color: var(--tp-cat-5); }
+  /* County identity colours: A is blue, B is gold. They name a county; neither means better or worse. */
+  :root { --cmp-a: var(--tp-cyan); --cmp-b: var(--tp-sun); --cmp-a-text: var(--tp-cyan); --cmp-b-text: var(--tp-sun); }
+  .delta-green, .z-a  { color: var(--cmp-a-text); }
+  .delta-red, .z-b    { color: var(--cmp-b-text); }
   .delta-neutral { color: var(--quiet); }
 
   /* ── Reliability dots ──────────────────────────────────────── */
@@ -578,15 +602,15 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     color: var(--text);
     line-height: 1.35;
   }
-  .scoreboard-verdict .win-a { color: var(--tp-cat-4); }
-  .scoreboard-verdict .win-b { color: var(--tp-cat-6); }
+  .scoreboard-verdict .win-a { color: var(--cmp-a-text); }
+  .scoreboard-verdict .win-b { color: var(--cmp-b-text); }
   .scoreboard-sub {
     font-size: 0.74rem;
     color: var(--muted);
     line-height: 1.5;
   }
 
-  /* Head-to-head record bar: emerald share = A ahead, cyan share = B ahead */
+  /* Per-theme tally (the old single record bar added different themes together). */
   .record-bar {
     display: flex;
     height: 8px;
@@ -595,8 +619,13 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     background: color-mix(in srgb, var(--text) 8%, transparent);
     margin: 10px 0 6px;
   }
-  .record-bar-a { background: var(--tp-cat-4); }
-  .record-bar-b { background: var(--tp-cat-6); }
+  .record-bar-a { background: var(--cmp-a); }
+  .record-bar-b { background: var(--cmp-b); }
+  .theme-tally { margin: 10px 0 6px; font-size: 0.74rem; color: var(--muted); }
+  .theme-tally .swatch { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
+  .theme-tally .tally-head { margin: 0 0 6px; }
+  .theme-tally .tally-row { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 2px 0; align-items: baseline; }
+  .theme-tally .tally-cat { min-width: 8em; font-weight: 600; color: var(--text); text-transform: capitalize; }
   .record-bar-tie { background: var(--subtle); opacity: 0.4; }
   .record-legend {
     display: flex;
@@ -658,11 +687,11 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     margin-top: 2px;
     white-space: nowrap;
   }
-  .ctx-rank.rank-top    { color: var(--tp-cat-4); }
-  .ctx-rank.rank-bottom { color: var(--tp-cat-5); }
+  .ctx-rank.rank-top    { color: var(--cmp-a-text); }
+  .ctx-rank.rank-bottom { color: var(--cmp-b-text); }
 
   /* Standardized-gap bar. Zero sits at center; fill grows toward the
-     county that is better off. Width is |z| clamped at 3 state SD. */
+     county with the higher value. Width is |z| clamped at 3 state SD. */
   .zcell { width: 132px; }
   .zbar-wrap {
     display: flex;
@@ -693,8 +722,8 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     border-radius: 2px;
     transition: width 200ms ease, left 200ms ease;
   }
-  .zbar-fill.zbar-better  { background: var(--tp-cat-4); }
-  .zbar-fill.zbar-worse   { background: var(--tp-cat-5); }
+  .zbar-fill.zbar-a       { background: var(--cmp-a); }
+  .zbar-fill.zbar-b       { background: var(--cmp-b); }
   .zbar-fill.zbar-neutral { background: var(--subtle); opacity: 0.55; }
   .zbar-label {
     font-family: var(--font-mono);
@@ -717,8 +746,8 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
      panel to panel. Direction-aware: the axis is oriented so better is
      always to the right, so only indicators the API gives a direction for
      are eligible (ADR-013 §2A — never imply a verdict without polarity).
-     County identity colors are the page's existing ones: A = --tp-cat-4,
-     B = --tp-cat-6, the same pair the scoreboard record bar already uses. */
+     County identity colors: A = blue (--cmp-a), B = gold (--cmp-b), the same
+     pair the whole page uses. They name a county, not a verdict. */
   .dist-card {
     background: var(--surface);
     border: 1px solid var(--border);
@@ -761,8 +790,8 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     margin-right: 5px;
     vertical-align: baseline;
   }
-  .dist-key .k-a { background: var(--tp-cat-4); border-radius: 50%; }
-  .dist-key .k-b { background: var(--tp-cat-6); transform: rotate(45deg); }
+  .dist-key .k-a { background: var(--cmp-a); border-radius: 50%; }
+  .dist-key .k-b { background: var(--cmp-b); transform: rotate(45deg); }
   .dist-key .k-tick {
     background: var(--quiet);
     width: 2px;
@@ -824,10 +853,10 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   .dist-strip .ds-num   { fill: var(--quiet); font-family: var(--font-mono); font-size: 11px; }
   .dist-strip .ds-lab   { fill: var(--text); font-family: var(--font-sans); font-size: 11px; }
   .dist-strip .ds-mark  { stroke: var(--plane-base); stroke-width: 1.5; }
-  .dist-strip .ds-a     { fill: var(--tp-cat-4); }
-  .dist-strip .ds-b     { fill: var(--tp-cat-6); }
-  .dist-strip .ds-stem-a { stroke: var(--tp-cat-4); stroke-width: 1.5; opacity: 0.9; }
-  .dist-strip .ds-stem-b { stroke: var(--tp-cat-6); stroke-width: 1.5; opacity: 0.9; }
+  .dist-strip .ds-a     { fill: var(--cmp-a); }
+  .dist-strip .ds-b     { fill: var(--cmp-b); }
+  .dist-strip .ds-stem-a { stroke: var(--cmp-a); stroke-width: 1.5; opacity: 0.9; }
+  .dist-strip .ds-stem-b { stroke: var(--cmp-b); stroke-width: 1.5; opacity: 0.9; }
   .dist-note {
     font-size: 0.68rem;
     color: var(--muted);
@@ -1010,31 +1039,13 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     .scoreboard-grid { grid-template-columns: 1fr 1fr; }
   }
 
-  /* ── Light theme: Rainbow-as-text safety (CONTEXTS.md rules 1/2/4) ──
-     .delta-green/red, .win-a/b and .rank-top/bottom are this page's
-     verdict channel -- emerald=better, red=worse, cyan=county B, the
-     platform-wide meaning these hues carry. The mapping is correct in
-     both themes; only raw-hue-as-text fails, because it is tuned for a
-     dark ground and drops under 4.5:1 on cream. Swap to the paired
-     *-deep token (verified AA-normal on --tp-paper) for light only. */
+  /* ── Light theme: county colours as text ──────────────────────────
+     Blue and gold as raw text fail contrast on cream, so text uses the
+     paired *-deep tokens (AA on --tp-paper). Fills keep the bright hues. */
   @media (prefers-color-scheme: light) {
-    :root:not([data-theme="dark"]) .delta-green,
-    :root:not([data-theme="dark"]) .scoreboard-verdict .win-a,
-    :root:not([data-theme="dark"]) .ctx-rank.rank-top,
-    :root:not([data-theme="dark"]) .compare-summary .lead-a { color: var(--tp-emerald-deep); }
-    :root:not([data-theme="dark"]) .delta-red,
-    :root:not([data-theme="dark"]) .ctx-rank.rank-bottom,
-    :root:not([data-theme="dark"]) .compare-summary .lead-b { color: var(--tp-red-deep); }
-    :root:not([data-theme="dark"]) .scoreboard-verdict .win-b { color: var(--tp-cyan-deep); }
+    :root:not([data-theme="dark"]) { --cmp-a-text: var(--tp-cyan-deep); --cmp-b-text: var(--tp-sun-deep); }
   }
-  :root[data-theme="light"] .delta-green,
-  :root[data-theme="light"] .scoreboard-verdict .win-a,
-  :root[data-theme="light"] .ctx-rank.rank-top,
-  :root[data-theme="light"] .compare-summary .lead-a { color: var(--tp-emerald-deep); }
-  :root[data-theme="light"] .delta-red,
-  :root[data-theme="light"] .ctx-rank.rank-bottom,
-  :root[data-theme="light"] .compare-summary .lead-b { color: var(--tp-red-deep); }
-  :root[data-theme="light"] .scoreboard-verdict .win-b { color: var(--tp-cyan-deep); }
+  :root[data-theme="light"] { --cmp-a-text: var(--tp-cyan-deep); --cmp-b-text: var(--tp-sun-deep); }
 
 
   /* ── Cross-page integration (Evidence → Compare flow) ───────────────── */
@@ -1143,20 +1154,21 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 </head>
 <body>
 
-<a class="skip-link visually-hidden" href="#main" data-en="Skip to content" data-es="Saltar al contenido">Skip to content</a>
+<a class="skip-link" href="#main" data-en="Skip to content" data-es="Saltar al contenido">Skip to content</a>
 
 <!-- ══════════════════ HEADER ══════════════════ -->
 <header class="site-header">
   <div class="site-header-inner">
     <a href="/" class="site-logo"><span class="site-logo-accent">PDI</span> Policy Data Infrastructure</a>
-    <nav class="site-nav">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-en="Menu" data-es="Menú">Menu</button>
+    <nav class="site-nav" id="site-nav" aria-label="Main navigation" data-en-aria-label="Main navigation" data-es-aria-label="Navegación principal">
       <a href="/" data-en="Explorer" data-es="Explorador">Explorer</a>
       <a href="/evidence" data-en="Evidence" data-es="Evidencia">Evidence</a>
-      <a href="/candidates" data-en="Candidates" data-es="Candidatos">Candidates</a>
+      <a href="/candidates" data-en="Policies" data-es="Políticas">Policies</a>
       <a href="/compare" aria-current="page" data-en="Compare" data-es="Comparar">Compare</a>
       <a href="/composite" data-en="Composites" data-es="Compuestos">Composites</a>
       <a href="/map" data-en="Map" data-es="Mapa">Map</a>
-      <a href="/narrative" data-en="Narrative" data-es="Narrativa">Narrative</a>
+      <a href="/narrative" data-en="Briefs" data-es="Informes">Briefs</a>
       <a href="/chat" data-en="Chat" data-es="Chat">Chat</a>
       <a href="/about" data-en="About" data-es="Acerca de">About</a>
     </nav>
@@ -1169,7 +1181,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
      twice — a double county-list fetch and a duplicate
      PDIDeepLink.autoInjectCopyButton() call. Same defect fixed in map.html /
      county.html. Do not re-add it. -->
-<main id="main" class="wrap" x-data="compareTool()">
+<main id="main" class="wrap" x-data="compareTool()" style="min-height:80vh">
 
   <!-- ── Toolbar: heading + back link ──────────────── -->
   <div class="compare-toolbar">
@@ -1360,36 +1372,29 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     <div class="ctx-banner" x-show="compared && ctxError" x-cloak>
       <span>⚠</span>
       <span x-text="ctxError"></span>
-      <span data-en="Showing raw differences only — statewide rank, standardized gap and materiality are unavailable." data-es="Mostrando solo diferencias brutas — el rango estatal, la brecha estandarizada y la materialidad no están disponibles.">Showing raw differences only — statewide rank, standardized gap and materiality are unavailable.</span>
+      <span data-en="Showing raw differences only — statewide rank, standardized gap and materiality are unavailable." data-es="Mostrando solo diferencias brutas — el puesto estatal, la brecha estandarizada y la materialidad no están disponibles.">Showing raw differences only — statewide rank, standardized gap and materiality are unavailable.</span>
     </div>
 
     <!-- ── Scoreboard: head-to-head record + standardized headline ────── -->
     <div class="scoreboard" x-show="mergedDiffs.length > 0">
       <div class="scoreboard-head">
         <div class="scoreboard-verdict">
-          <template x-if="!ctxReady">
-            <span x-text="$store.i18n.t('compare.comparing_prefix') + (geo1Name || caLabel) + $store.i18n.t('compare.mid_and') + (geo2Name || cbLabel) + $store.i18n.t('compare.mid_across') + mergedDiffs.length + $store.i18n.t('compare.suffix_indicators_period')"></span>
-          </template>
-          <template x-if="ctxReady">
-            <span>
-              <span :class="recordLeader === 'a' ? 'win-a' : (recordLeader === 'b' ? 'win-b' : '')"
-                    x-text="recordHeadline"></span>
-            </span>
-          </template>
+          <span x-text="recordHeadline"></span>
         </div>
       </div>
 
-      <!-- Head-to-head record bar -->
-      <div x-show="ctxReady && directionalCount > 0" x-cloak>
-        <div class="record-bar" :title="leadACount + $store.i18n.t('compare.mid_to') + leadBCount + $store.i18n.t('compare.mid_of') + directionalCount + $store.i18n.t('compare.directional_indicators_bare')">
-          <div class="record-bar-a" :style="'width:' + recordPctA + '%'"></div>
-          <div class="record-bar-tie" :style="'width:' + recordPctTie + '%'"></div>
-          <div class="record-bar-b" :style="'width:' + recordPctB + '%'"></div>
-        </div>
+      <!-- Higher value, counted inside each theme. Different themes are never added into one score. -->
+      <div class="theme-tally" x-show="ctxReady && directionalCount > 0" x-cloak>
+        <p class="tally-head" x-text="$store.i18n.t('compare.tally_head')"></p>
+        <template x-for="tl in themeTally" :key="tl.cat">
+          <div class="tally-row" :title="tl.a + $store.i18n.t('compare.mid_to') + tl.b + $store.i18n.t('compare.mid_of') + tl.n">
+            <span class="tally-cat" x-text="catLabel(tl.cat)"></span>
+            <span><i class="swatch record-bar-a"></i><span x-text="(geo1Name || caLabel) + $store.i18n.t('compare.tally_higher_on') + tl.a"></span></span>
+            <span><i class="swatch record-bar-b"></i><span x-text="(geo2Name || cbLabel) + $store.i18n.t('compare.tally_higher_on') + tl.b"></span></span>
+            <span x-show="tl.tie > 0" x-text="$store.i18n.t('compare.tied_mid') + tl.tie"></span>
+          </div>
+        </template>
         <div class="record-legend">
-          <span><i class="swatch record-bar-a"></i><span x-text="(geo1Name || caLabel) + $store.i18n.t('compare.record_better') + leadACount"></span></span>
-          <span x-show="tieCount > 0"><i class="swatch record-bar-tie"></i><span x-text="$store.i18n.t('compare.tied_mid') + tieCount"></span></span>
-          <span><i class="swatch record-bar-b"></i><span x-text="(geo2Name || cbLabel) + $store.i18n.t('compare.record_better') + leadBCount"></span></span>
           <span x-show="neutralCount > 0" x-text="neutralCount + $store.i18n.t('compare.context_only_suffix')"></span>
         </div>
       </div>
@@ -1449,8 +1454,8 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
               x-text="'n = ' + ctxN + ' · ' + ctxStateName"></span>
       </div>
       <p class="dist-caption"
-         data-en="Each strip is one indicator. Every county in the state is a tick; the axis is statewide standard deviations from the state mean, oriented so better is always to the right. All strips share one scale, so a mark further right always means a bigger standardized value — panel to panel."
-         data-es="Cada franja es un indicador. Cada condado del estado es una marca; el eje son desviaciones estándar estatales respecto a la media, orientado para que lo mejor quede siempre a la derecha. Todas las franjas comparten una sola escala, por lo que una marca más a la derecha siempre significa un valor estandarizado mayor, panel por panel.">Each strip is one indicator. Every county in the state is a tick; the axis is statewide standard deviations from the state mean, oriented so better is always to the right. All strips share one scale, so a mark further right always means a bigger standardized value — panel to panel.</p>
+         data-en="Each strip is one indicator. Every county in the state is a tick; the axis is statewide standard deviations from the state mean, with higher values always to the right. All strips share one scale, so a mark further right always means a bigger standardized value — panel to panel."
+         data-es="Cada franja es un indicador. Cada condado del estado es una marca; el eje son desviaciones estándar estatales respecto a la media, con los valores más altos siempre a la derecha. Todas las franjas comparten una sola escala, por lo que una marca más a la derecha siempre significa un valor estandarizado mayor, panel por panel.">Each strip is one indicator. Every county in the state is a tick; the axis is statewide standard deviations from the state mean, with higher values always to the right. All strips share one scale, so a mark further right always means a bigger standardized value — panel to panel.</p>
       <div class="dist-key">
         <span><i class="k-mark k-a"></i><span x-text="(geo1Name || caLabel) + $store.i18n.t('compare.circle_suffix')"></span></span>
         <span><i class="k-mark k-b"></i><span x-text="(geo2Name || cbLabel) + $store.i18n.t('compare.diamond_suffix')"></span></span>
@@ -1472,7 +1477,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
       <p class="dist-note" x-show="neutralCount > 0" x-cloak>
         <span data-en="Not shown here:" data-es="No se muestran aquí:">Not shown here:</span>
         <span x-text="neutralCount"></span>
-        <span data-en="context-only indicators. The API gives them no better/worse direction, so there is no defensible way to orient them on this axis." data-es="indicadores de solo contexto. La API no les asigna dirección mejor/peor, por lo que no hay forma defendible de orientarlos en este eje.">context-only indicators. The API gives them no better/worse direction, so there is no defensible way to orient them on this axis.</span>
+        <span data-en="indicators that are not compared: counts, or indicators with no stated direction." data-es="indicadores que no se comparan: recuentos, o indicadores sin dirección indicada.">indicators that are not compared: counts, or indicators with no stated direction.</span>
       </p>
 
       <!-- Accessible table — DATAVIZ-RULES.md rule 4. Same rows, same
@@ -1483,12 +1488,12 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
           <tr>
             <th scope="col" data-en="Indicator" data-es="Indicador">Indicator</th>
             <th scope="col" x-text="$store.i18n.is('es') ? ('Valor de ' + (geo1Name || caLabel)) : ((geo1Name || caLabel) + ' value')"></th>
-            <th scope="col" x-text="$store.i18n.is('es') ? ('Rango estatal de ' + (geo1Name || caLabel)) : ((geo1Name || caLabel) + ' statewide rank')"></th>
+            <th scope="col" x-text="$store.i18n.is('es') ? ('Puesto estatal de ' + (geo1Name || caLabel)) : ((geo1Name || caLabel) + ' statewide rank')"></th>
             <th scope="col" x-text="$store.i18n.is('es') ? ('Valor de ' + (geo2Name || cbLabel)) : ((geo2Name || cbLabel) + ' value')"></th>
-            <th scope="col" x-text="$store.i18n.is('es') ? ('Rango estatal de ' + (geo2Name || cbLabel)) : ((geo2Name || cbLabel) + ' statewide rank')"></th>
+            <th scope="col" x-text="$store.i18n.is('es') ? ('Puesto estatal de ' + (geo2Name || cbLabel)) : ((geo2Name || cbLabel) + ' statewide rank')"></th>
             <th scope="col" data-en="Gap in statewide standard deviations" data-es="Brecha en desviaciones estándar estatales">Gap in statewide standard deviations</th>
             <th scope="col" data-en="Counties in between" data-es="Condados intermedios">Counties in between</th>
-            <th scope="col" data-en="Better off" data-es="Mejor situado">Better off</th>
+            <th scope="col" data-en="Higher value" data-es="Valor más alto">Higher value</th>
           </tr>
         </thead>
         <tbody>
@@ -1576,15 +1581,15 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                   <span class="row-flag" x-show="d.ctx && d.ctx.normalized" x-cloak
                         title="This indicator is a raw count. Statewide rank and gap are computed on a population-normalized rate (count per 10,000 residents) so counties of different size are comparable."
                         data-en-title="This indicator is a raw count. Statewide rank and gap are computed on a population-normalized rate (count per 10,000 residents) so counties of different size are comparable."
-                        data-es-title="Este indicador es un recuento bruto. El rango y la brecha estatales se calculan sobre una tasa normalizada por población (recuento por cada 10,000 residentes) para que condados de distinto tamaño sean comparables."
+                        data-es-title="Este indicador es un recuento bruto. El puesto y la brecha estatales se calculan sobre una tasa normalizada por población (recuento por cada 10,000 residentes) para que condados de distinto tamaño sean comparables."
                         data-en="per 10k" data-es="por 10 mil">per 10k</span>
                   <span class="row-flag" x-show="!isDirectional(d)" x-cloak
-                        title="This variable has no better/worse direction in the API, so no county is scored as ahead."
-                        data-en-title="This variable has no better/worse direction in the API, so no county is scored as ahead."
-                        data-es-title="Esta variable no tiene una dirección mejor/peor en la API, por lo que ningún condado se considera líder."
+                        title="This row is a count or has no stated direction, so it is not compared by higher or lower value."
+                        data-en-title="This row is a count or has no stated direction, so it is not compared by higher or lower value."
+                        data-es-title="Esta fila es un recuento o no tiene dirección indicada, así que no se compara por valor más alto o más bajo."
                         data-en="context" data-es="contexto">context</span>
                 </div>
-                <div class="var-unit" x-text="d.unit || ''"></div>
+                <div class="var-unit" x-text="unitLabel(d.unit)"></div>
               </td>
               <td class="val">
                 <span class="val-wrap">
@@ -1602,8 +1607,8 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                 <span class="ctx-rank" :class="rankClass(d, 2)" x-show="d.ctx && d.ctx.rank2" x-cloak
                       :title="rankTitle(d, 2)" x-text="rankLabel(d, 2)"></span>
               </td>
-              <td class="delta" :class="deltaClass(d)" x-text="fmtDiff(d.diff)"></td>
-              <td class="delta" :class="deltaClass(d)" x-text="fmtPct(d.pct_diff)"></td>
+              <td class="delta" :class="deltaClass(d)" x-text="fmtDiffRow(d)"></td>
+              <td class="delta" :class="deltaClass(d)" x-text="fmtPctRow(d)"></td>
               <td class="delta zcell">
                 <div class="zbar-wrap" x-show="d.ctx && d.ctx.zGap !== null" x-cloak>
                   <div class="zbar-label" :class="zLabelClass(d)" x-text="fmtZ(d)"></div>
@@ -1631,29 +1636,24 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
           <span data-en="Every statistic below is derived at page load from the live " data-es="Cada estadística a continuación se calcula, al cargar la página, a partir de la distribución en vivo de ">Every statistic below is derived at page load from the live </span><code>POST /v1/policy/query</code><span data-en=" distribution of all " data-es=" de todos los "> distribution of all </span><span x-text="ctxN || '72'"></span><span data-en=" " data-es=" condados de "> </span><span x-text="ctxStateName"></span><span data-en=" counties for the same indicator and vintage. Nothing is hardcoded." data-es=" para el mismo indicador y año de referencia. Nada está codificado de forma fija."> counties for the same indicator and vintage. Nothing is hardcoded.</span>
         </p>
         <dl style="margin:0;">
-          <dt data-en="Direction (who is &quot;better&quot;)" data-es="Dirección (quién está &quot;mejor&quot;)">Direction (who is "better")</dt>
+          <dt data-en="Which indicators are compared" data-es="Qué indicadores se comparan">Which indicators are compared</dt>
           <dd>
-            <span data-en="Taken verbatim from the API's " data-es="Tomada literalmente del campo ">Taken verbatim from the API's </span><code>direction</code><span data-en=" field on each indicator (" data-es=" de la API en cada indicador ("> field on each indicator (</span><code>lower_is_better</code><span data-en=", " data-es=", ">, </span><code>higher_is_better</code><span data-en=", or " data-es=", o ">, or </span><code>neutral</code><span data-en="). Indicators marked " data-es="). Los indicadores marcados como ">). Indicators marked </span><code>neutral</code><span data-en=" — or with no direction at all — are shown as " data-es=" — o sin ninguna dirección — se muestran como "> — or with no direction at all — are shown as </span><em data-en="context" data-es="contexto">context</em><span data-en=" and are never colored or scored, because there is no defensible better/worse reading for them." data-es=" y nunca se colorean ni se puntúan, porque no existe una lectura defendible de mejor/peor para ellos."> and are never colored or scored, because there is no defensible better/worse reading for them.</span>
+            <span data-en="Indicators that are not counts and that have a stated direction in the API are compared by value: the county with the higher value is shown as higher, whether or not a higher value is good or bad. Counts, and indicators with no stated direction, are shown as context and are never scored or colored." data-es="Los indicadores que no son recuentos y que tienen una dirección indicada en la API se comparan por valor: el condado con el valor más alto se muestra como más alto, sea o no bueno que el valor sea alto. Los recuentos y los indicadores sin dirección indicada se muestran como contexto y nunca se puntúan ni se colorean.">Indicators that are not counts and that have a stated direction in the API are compared by value: the county with the higher value is shown as higher, whether or not a higher value is good or bad. Counts, and indicators with no stated direction, are shown as context and are never scored or colored.</span>
           </dd>
 
-          <dt data-en="Statewide rank" data-es="Rango estatal">Statewide rank</dt>
+          <dt data-en="Statewide rank" data-es="Puesto estatal">Statewide rank</dt>
           <dd>
-            <span data-en="Each county's ordinal position among all counties in its state on that indicator, ordered so that rank 1 is the " data-es="La posición ordinal de cada condado entre todos los condados de su estado en ese indicador, ordenada de modo que el rango 1 sea el extremo ">Each county's ordinal position among all counties in its state on that indicator, ordered so that rank 1 is the </span><em data-en="better" data-es="mejor">better</em><span data-en=" end per the indicator's direction. The accompanying percentile uses the mean rank for ties over " data-es=" según la dirección del indicador. El percentil que lo acompaña usa el rango medio en caso de empate sobre "> end per the indicator's direction. The accompanying percentile uses the mean rank for ties over </span><code>n − 1</code><span data-en=", matching " data-es=", igual que ">, matching </span><code>pkg/stats.PercentileRank</code><span data-en="." data-es=".">.</span>
+            <span data-en="Each county's place among all the counties in its state on that indicator, where rank 1 is the highest value. Counties with the same value share a rank. Rank is a place in that list, not a percentile." data-es="El puesto de cada condado entre todos los condados de su estado en ese indicador, donde el puesto 1 es el valor más alto. Los condados con el mismo valor comparten puesto. El puesto es una posición en esa lista, no un percentil.">Each county's place among all the counties in its state on that indicator, where rank 1 is the highest value. Counties with the same value share a rank. Rank is a place in that list, not a percentile.</span>
           </dd>
 
-          <dt data-en="Gap in state SD" data-es="Brecha en SD estatal">Gap in state SD</dt>
+          <dt data-en="Gap in state SD" data-es="Brecha en DE estatal">Gap in state SD</dt>
           <dd>
-            <code>(value_A − value_B) / SD_state</code><span data-en=", where " data-es=", donde ">, where </span><code>SD_state</code><span data-en=" is the population standard deviation of all county values for that indicator, matching " data-es=" es la desviación estándar poblacional de los valores de todos los condados para ese indicador, igual que "> is the population standard deviation of all county values for that indicator, matching </span><code>pkg/stats.ZScore</code><span data-en=". Expressing the gap in standard deviations is what makes a poverty-rate gap and an income gap comparable on one scale. Sign is re-oriented so a positive bar always means County A is better off." data-es=". Expresar la brecha en desviaciones estándar es lo que hace comparables, en una sola escala, una brecha de tasa de pobreza y una brecha de ingresos. El signo se reorienta para que una barra positiva siempre signifique que el Condado A está mejor situado.">. Expressing the gap in standard deviations is what makes a poverty-rate gap and an income gap comparable on one scale. Sign is re-oriented so a positive bar always means County A is better off.</span>
+            <span data-en="(value A − value B) divided by the standard deviation of all county values for that indicator. Expressing the gap in standard deviations makes a poverty-rate gap and an income gap comparable on one scale. A positive bar means County A has the higher value." data-es="(valor A − valor B) dividido por la desviación estándar de los valores de todos los condados en ese indicador. Expresar la brecha en desviaciones estándar hace comparables, en una sola escala, una brecha de tasa de pobreza y una de ingresos. Una barra positiva significa que el Condado A tiene el valor más alto.">(value A − value B) divided by the standard deviation of all county values for that indicator. Expressing the gap in standard deviations makes a poverty-rate gap and an income gap comparable on one scale. A positive bar means County A has the higher value.</span>
           </dd>
 
-          <dt data-en="Counts normalized per 10,000 residents" data-es="Recuentos normalizados por 10,000 residentes">Counts normalized per 10,000 residents</dt>
+          <dt data-en="Counts per 10,000 residents" data-es="Recuentos por cada 10,000 residentes">Counts per 10,000 residents</dt>
           <dd>
-            <span data-en="Indicators with " data-es="Los indicadores con ">Indicators with </span><code>unit: count</code><span data-en=" are population-confounded — a larger county has more of nearly everything. For rank and gap only, counts are divided by the county's " data-es=" están confundidos por población — un condado más grande tiene más de casi todo. Solo para el rango y la brecha, los recuentos se dividen por la "> are population-confounded — a larger county has more of nearly everything. For rank and gap only, counts are divided by the county's </span><code>population</code><span data-en=" from the same API response and scaled to a rate per 10,000 residents. Rows treated this way are flagged " data-es=" del condado de la misma respuesta de la API y se escalan a una tasa por cada 10,000 residentes. Las filas tratadas así se marcan como "> from the same API response and scaled to a rate per 10,000 residents. Rows treated this way are flagged </span><span class="row-flag" data-en="per 10k" data-es="por 10 mil">per 10k</span><span data-en=" and show the rate beside the rank. The value columns still show the raw count the API returned, and on these rows the raw Δ columns are deliberately left uncolored: the raw count difference is a true statement, but it is not the basis on which this page decides who is better off." data-es=" y muestran la tasa junto al rango. Las columnas de valor siguen mostrando el recuento bruto que devuelve la API, y en estas filas las columnas Δ brutas se dejan deliberadamente sin colorear: la diferencia de recuento bruto es un dato cierto, pero no es la base sobre la que esta página decide quién está mejor situado."> and show the rate beside the rank. The value columns still show the raw count the API returned, and on these rows the raw Δ columns are deliberately left uncolored: the raw count difference is a true statement, but it is not the basis on which this page decides who is better off.</span>
-            <span x-show="reversalCount > 0" x-cloak>
-              <span data-en="In this comparison " data-es="En esta comparación ">In this comparison </span><strong x-text="reversalCount"></strong>
-              <span x-text="reversalCount === 1 ? $store.i18n.t('compare.reversal_singular') : $store.i18n.t('compare.reversal_plural')"></span><span data-en=" its verdict between the raw-count and per-capita bases." data-es=" su veredicto entre las bases de recuento bruto y per cápita."> its verdict between the raw-count and per-capita bases.</span>
-            </span>
-            <span data-en="Note that for housing measures the more appropriate denominator would be housing units, which the API does not currently pair to each variable." data-es="Ten en cuenta que, para medidas de vivienda, el denominador más apropiado serían las unidades de vivienda, que la API todavía no empareja con cada variable.">Note that for housing measures the more appropriate denominator would be housing units, which the API does not currently pair to each variable.</span>
+            <span data-en="Counts are population-confounded: a larger county has more of nearly everything. For rank only, counts are divided by the county's population from the same API response and scaled to a rate per 10,000 residents. Rows treated this way are flagged per 10k and show the rate beside the rank. Counts are never used to say which county is ahead." data-es="Los recuentos están confundidos por la población: un condado más grande tiene más de casi todo. Solo para el puesto, los recuentos se dividen por la población del condado de la misma respuesta de la API y se escalan a una tasa por cada 10,000 residentes. Las filas tratadas así se marcan como por 10 mil y muestran la tasa junto al puesto. Los recuentos nunca se usan para decir qué condado va adelante.">Counts are population-confounded: a larger county has more of nearly everything. For rank only, counts are divided by the county's population from the same API response and scaled to a rate per 10,000 residents. Rows treated this way are flagged per 10k and show the rate beside the rank. Counts are never used to say which county is ahead.</span>
           </dd>
 
           <dt data-en="Materiality" data-es="Materialidad">Materiality</dt>
@@ -1707,8 +1707,8 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             x-text="'n = ' + aggN + ' · ' + aggStateName"></span>
     </div>
     <p class="dist-caption"
-       data-en="Each strip is one indicator. Every county in the state is a tick on a standardized axis, oriented so better is always to the right. Select two counties above to see exactly where they land on this same picture."
-       data-es="Cada franja es un indicador. Cada condado del estado es una marca en un eje estandarizado, orientado para que lo mejor quede siempre a la derecha. Selecciona dos condados arriba para ver exactamente dónde caen en esta misma imagen.">Each strip is one indicator. Every county in the state is a tick on a standardized axis, oriented so better is always to the right. Select two counties above to see exactly where they land on this same picture.</p>
+       data-en="Each strip is one indicator. Every county in the state is a tick on a standardized axis, with higher values always to the right. Select two counties above to see exactly where they land on this same picture."
+       data-es="Cada franja es un indicador. Cada condado del estado es una marca en un eje estandarizado, con los valores más altos siempre a la derecha. Selecciona dos condados arriba para ver exactamente dónde caen en esta misma imagen.">Each strip is one indicator. Every county in the state is a tick on a standardized axis, with higher values always to the right. Select two counties above to see exactly where they land on this same picture.</p>
     <div class="dist-key">
       <span><i class="k-mark k-tick"></i><span data-en="one county" data-es="un condado">one county</span></span>
     </div>
@@ -1755,9 +1755,15 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 </main>
 
 <footer class="site-footer">
-  Policy Data Infrastructure ·
-  <a href="https://github.com/DojoGenesis/policy-data-infrastructure" target="_blank" rel="noopener">DojoGenesis</a>
-  · Apache-2.0
+  <p><span data-en="Policy Data Infrastructure · a TresPies LLC project · Apache-2.0" data-es="Policy Data Infrastructure · un proyecto de TresPies LLC · Apache-2.0">Policy Data Infrastructure · a TresPies LLC project · Apache-2.0</span></p>
+  <nav class="footer-links" aria-label="Footer" data-en-aria-label="Footer" data-es-aria-label="Pie de página">
+    <a href="https://github.com/DojoGenesis/policy-data-infrastructure" rel="noopener" data-en="Source" data-es="Código fuente">Source</a>
+    <a href="/data" data-en="Data &amp; citation" data-es="Datos y cómo citar">Data &amp; citation</a>
+    <a href="/privacy" data-en="Privacy" data-es="Privacidad">Privacy</a>
+    <a href="/accessibility" data-en="Accessibility" data-es="Accesibilidad">Accessibility</a>
+    <a href="https://trespiesdesign.com" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
+  </nav>
+  <p class="footer-sister"><a href="https://madisonequitydata.org" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
 </footer>
 
 <script src="/static/theme-toggle.js"></script>
@@ -1928,7 +1934,10 @@ function compareTool() {
         const i2 = map2[d.variable_id];
         const vmeta = this.variablesMap[d.variable_id] || {};
 
-        const name = i1?.name || i2?.name || vmeta.name || null;
+        // The /variables catalog name wins, so a corrected catalog corrects this page.
+        let name = vmeta.name || i1?.name || i2?.name || null;
+        name = this.bracketName(d.variable_id, name);
+        name = this.vLabel(d.variable_id, name);
         const unit = i1?.unit || i2?.unit || vmeta.unit || null;
         const direction = i1?.direction || i2?.direction || vmeta.direction || null;
 
@@ -1989,7 +1998,7 @@ function compareTool() {
         nv1: v1,
         nv2: v2,
         zGap,
-        // Direction-aware: positive means County A is better off.
+        // Positive means County A has the higher value.
         zAdvantageA: (zGap == null) ? null : zGap * this.polarity(row),
         between,
       };
@@ -1998,10 +2007,13 @@ function compareTool() {
     // +1 when a higher value is better, -1 when lower is better,
     // 0 when the API gives no usable direction (neutral or empty).
     polarity(row) {
+      // Compared by value: +1 means the county with the higher value is the one shown ahead.
+      // No indicator is called better or worse. Counts (a bigger county has bigger counts)
+      // and indicators with no stated direction are context only, never scored.
+      if (String(row.unit || '').toLowerCase() === 'count') return 0;
       const dir = row.direction;
-      if (dir === 'higher_is_better' || dir === 'higher_better') return 1;
-      if (dir === 'lower_is_better' || dir === 'lower_better') return -1;
-      return 0;
+      if (!dir || dir === 'neutral') return 0;
+      return 1;
     },
 
     isDirectional(row) {
@@ -2044,8 +2056,8 @@ function compareTool() {
             return asc ? va - vb : vb - va;
           case 'zgap':
             // Directional indicators always outrank context-only ones: a
-            // large standardized gap on an indicator with no better/worse
-            // reading is visually loud but analytically inert, and should
+            // large standardized gap on an indicator with no stated
+            // direction is visually loud but analytically inert, and should
             // not head the table. Rows without context sort last.
             va = this.gapSortWeight(a);
             vb = this.gapSortWeight(b);
@@ -2127,7 +2139,7 @@ function compareTool() {
 
     // ═══════════ Statewide-context scoreboard ═══════════════
     // Everything here is direction-aware and excludes indicators the
-    // API marks `neutral` (or leaves blank), which have no better/worse
+    // API marks `neutral` (or leaves blank), which have no stated
     // reading and must never be scored as a win for either county.
 
     get ctxReady() {
@@ -2180,21 +2192,29 @@ function compareTool() {
       return 'tie';
     },
 
-    // ADR-011 §2C framing: "X leads Y in N of M indicators".
+    // The headline only says what is being compared. It is not a score: the old "X has the higher
+    // value on N of M indicators" added poverty, income and SVI themes into one count.
     get recordHeadline() {
       const a = this.geo1Name || this.caLabel;
       const b = this.geo2Name || this.cbLabel;
-      const n = this.directionalCount;
-      if (n === 0) {
+      if (this.directionalCount === 0 && this.ctxReady) {
         return this.t('compare.headline_no_direction');
       }
-      if (this.leadACount === this.leadBCount) {
-        return a + this.t('compare.mid_and') + b + this.t('compare.evenly_matched_mid')
-          + this.leadACount + this.t('compare.mid_of') + n + this.t('compare.directional_indicators_suffix');
+      return this.t('compare.comparing_prefix') + a + this.t('compare.mid_and') + b + this.t('compare.mid_across')
+        + this.mergedDiffs.length + this.t('compare.suffix_indicators_period');
+    },
+
+    // Counts of the higher value inside each theme (category), directional rows only.
+    get themeTally() {
+      const out = {};
+      for (const d of this.directionalDiffs) {
+        const c = d.category || 'other';
+        const o = out[c] || (out[c] = { cat: c, a: 0, b: 0, tie: 0, n: 0 });
+        const adv = this.advantageA(d);
+        if (adv > 0) o.a++; else if (adv < 0) o.b++; else o.tie++;
+        o.n++;
       }
-      const leadName = this.leadACount > this.leadBCount ? a : b;
-      const leadN = Math.max(this.leadACount, this.leadBCount);
-      return leadName + this.t('compare.better_off_on') + leadN + this.t('compare.mid_of') + n + this.t('compare.directional_indicators_suffix');
+      return Object.values(out).sort((x, y) => x.cat.localeCompare(y.cat));
     },
 
     // Ranked by standardized gap — NOT by raw difference. A raw-difference
@@ -2239,7 +2259,7 @@ function compareTool() {
     },
 
     // Indicators where ranking on the raw count and ranking on the
-    // per-capita rate disagree about which county is better off. Reported
+    // per-capita rate disagree about which county has the higher value. Reported
     // in the methods note as the concrete reason counts are normalized.
     get reversalCount() {
       let n = 0;
@@ -2261,7 +2281,7 @@ function compareTool() {
     // prints no per-mark value and draws no axis at all, and both color
     // marks by ordinal index — which on this page would put emerald on one
     // panel and red on the next, colliding head-on with the page's own
-    // established vocabulary (emerald = better off, red = worse off).
+    // established vocabulary (blue = County A, gold = County B).
     // The house rules still bind and are all honored below: palette and
     // text colors read from tokens through CasaDatosCharts' own cssVar,
     // five gridlines on round numbers, --quiet (never --subtle) for axis
@@ -2289,7 +2309,7 @@ function compareTool() {
         if (v1 == null || v2 == null) continue;
 
         // Standardized, then oriented by the API's own direction so a
-        // larger number always means "better off" — the same polarity the
+        // larger number always means "higher value" — the same polarity the
         // table's Gap column and zAdvantageA already use.
         const pol = this.polarity(d);
         const z = (val) => ((val - dist.mean) / dist.sd) * pol;
@@ -2369,7 +2389,7 @@ function compareTool() {
         const ticks = [];
         for (const gid in dist.values) ticks.push(z(dist.values[gid]));
 
-        const name = meta.name || this.displayName(vid);
+        const name = this.vLabel(vid, meta.name || this.displayName(vid));
         panels.push({
           id: vid,
           name,
@@ -2426,7 +2446,7 @@ function compareTool() {
           geoid2: gHi,
           name1: nameLo,
           name2: nameHi,
-          indicatorName: meta.name || this.displayName(vid),
+          indicatorName: this.vLabel(vid, meta.name || this.displayName(vid)),
         });
       }
       return out;
@@ -2556,16 +2576,24 @@ function compareTool() {
         self.syncURL();
       });
 
+      let unknownCounty = false;
       if (g1) {
         const c1 = this.countyList.find(c => c.geoid === g1);
-        if (c1) this.selectCountySilent('a', c1);
+        if (c1) this.selectCountySilent('a', c1); else unknownCounty = true;
       }
       if (g2) {
         const c2 = this.countyList.find(c => c.geoid === g2);
-        if (c2) this.selectCountySilent('b', c2);
+        if (c2) this.selectCountySilent('b', c2); else unknownCounty = true;
       }
 
-      if (g1 && g2 && g1 !== g2) {
+      // Say why no comparison ran when the address carries a bad or repeated county.
+      if (unknownCounty) {
+        this.compareError = this.t('compare.unknown_county');
+      } else if (g1 && g2 && g1 === g2) {
+        this.compareError = this.t('compare.select_different');
+      }
+
+      if (g1 && g2 && g1 !== g2 && this.geoid1 && this.geoid2) {
         await this.loadVariables();
         this.initialSkeleton = false;
         await this.compare();
@@ -2852,7 +2880,7 @@ function compareTool() {
     // Ordinal rank where 1 is the BETTER end for the indicator's direction.
     // Ties share the same (best) rank, the standard competition ranking.
     ordinalRanks(values, direction) {
-      const asc = (direction === 'lower_is_better' || direction === 'lower_better');
+      const asc = false;   // rank 1 is always the highest value
       const entries = Object.keys(values).map(g => ({ g, v: values[g] }));
       entries.sort((a, b) => asc ? a.v - b.v : b.v - a.v);
 
@@ -3037,7 +3065,7 @@ function compareTool() {
 
         if (!resp.ok) {
           const err = await resp.json().catch(() => ({}));
-          throw new Error(err.error || this.t('compare.api_error') + `: ${resp.status}`);
+          throw new Error(this.isES ? this.t('compare.err_generic') : (err.error || this.t('compare.api_error') + `: ${resp.status}`));
         }
 
         this.result = await resp.json();
@@ -3126,7 +3154,8 @@ function compareTool() {
           if (Math.abs(value) >= 1000) return '$' + (value / 1000).toFixed(1) + 'K';
           return '$' + Math.round(value).toLocaleString();
         }
-        if (u === 'ratio' || u === 'index') return value.toFixed(2);
+        if (u === 'percent_share') return (value * 100).toFixed(1) + '%';
+        if (u === 'ratio' || u === 'index' || u === 'percentile') return value.toFixed(2);
       }
 
       if (Math.abs(value) >= 1000000) return (value / 1000000).toFixed(1) + 'M';
@@ -3152,6 +3181,33 @@ function compareTool() {
       return diff.toFixed(2);
     },
 
+    // Plain unit label (lib/var-labels.js); never the raw code.
+    unitLabel(u) {
+      const L = window.PDIVarLabels;
+      return L ? L.unit(u, this.isES ? 'es' : 'en') : '';
+    },
+
+    // Variable name in the page's language.
+    vLabel(id, name) {
+      const L = window.PDIVarLabels;
+      return L ? L.name(id, this.isES ? 'es' : 'en', name) : name;
+    },
+
+    // A 0 to 1 share is shown in percentage points; other rows as before.
+    fmtDiffRow(d) {
+      if (d.diff != null && String(d.unit || '').toLowerCase() === 'percent_share') {
+        const x = d.diff * 100;
+        return (x > 0 ? '+' : '') + x.toFixed(1) + ' pts';
+      }
+      return this.fmtDiff(d.diff);
+    },
+
+    // Percent change is not shown for percentile ranks: a change in a rank is not a percent.
+    fmtPctRow(d) {
+      if (String(d.unit || '').toLowerCase() === 'percentile') return '—';
+      return this.fmtPct(d.pct_diff);
+    },
+
     fmtPct(pct) {
       if (pct == null) return '—';
       const sign = pct > 0 ? '+' : '';
@@ -3163,6 +3219,21 @@ function compareTool() {
       if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
       if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
       return n.toLocaleString();
+    },
+
+    // Housing cost burden by income group. The catalog says "Bracket 1" to "Bracket 5";
+    // the ACS table B25106 groups are these household income ranges (checked against the
+    // Census variable labels for B25106_006E, _010E, _014E, _018E, _022E and the renter cells).
+    bracketName(varId, name) {
+      const m = /^(owner|renter)_cost_burden_30pct_([1-5])$/.exec(varId || '');
+      if (!m) return name;
+      const en = ['income under $20,000', 'income $20,000 to $34,999', 'income $35,000 to $49,999', 'income $50,000 to $74,999', 'income $75,000 or more'];
+      const es = ['ingreso menor de $20,000', 'ingreso de $20,000 a $34,999', 'ingreso de $35,000 a $49,999', 'ingreso de $50,000 a $74,999', 'ingreso de $75,000 o más'];
+      const i = parseInt(m[2], 10) - 1;
+      const owner = m[1] === 'owner';
+      return this.isES
+        ? (owner ? 'Hogares propietarios que pagan 30% o más de su ingreso en vivienda: ' : 'Hogares inquilinos que pagan 30% o más de su ingreso en vivienda: ') + es[i]
+        : (owner ? 'Owner households paying 30% or more of income on housing: ' : 'Renter households paying 30% or more of income on housing: ') + en[i];
     },
 
     displayName(varId) {
@@ -3203,7 +3274,7 @@ function compareTool() {
     zLabelClass(d) {
       if (!d.ctx || d.ctx.zGap == null || !this.isDirectional(d)) return 'delta-neutral';
       const adv = this.advantageA(d);
-      return adv > 0 ? 'delta-green' : (adv < 0 ? 'delta-red' : 'delta-neutral');
+      return adv > 0 ? 'z-a' : (adv < 0 ? 'z-b' : 'delta-neutral');
     },
 
     rankTitle(d, which) {
@@ -3216,13 +3287,12 @@ function compareTool() {
       const dirNote = this.isDirectional(d)
         ? this.t('compare.rank_1_best')
         : this.t('compare.rank_no_direction');
-      const pctTxt = (p == null) ? '' :
-        this.t('compare.percentile_prefix') + (p * 100).toFixed(0) + '.';
-      return nm + this.t('compare.ranks_of_in_state') + this.ordinal(r) + this.t('compare.of_counties_in_state') + d.ctx.n + this.t('compare.counties_in_state_suffix') + basis + '. ' + dirNote + pctTxt;
+      return nm + this.t('compare.ranks_of_in_state') + this.ordinal(r) + this.t('compare.of_counties_in_state') + d.ctx.n + this.t('compare.counties_in_state_suffix') + basis + '. ' + dirNote;
     },
 
     // Highlight only the extremes, and only where "best/worst" is meaningful.
     rankClass(d, which) {
+      return '';   // no highlight: a high or low rank is not good or bad
       if (!d.ctx || !this.isDirectional(d)) return '';
       const r = which === 1 ? d.ctx.rank1 : d.ctx.rank2;
       if (!r) return '';
@@ -3239,18 +3309,18 @@ function compareTool() {
       return Math.abs(d.ctx.zGap).toFixed(2) + ' SD';
     },
 
-    // Neutral-direction indicators get a grey bar: there is no defensible
-    // better/worse reading, so coloring one would be misleading.
+    // Neutral-direction indicators get a grey bar. Otherwise the bar is blue when
+    // County A has the higher value and gold when County B does.
     zBarClass(d) {
       if (!d.ctx || d.ctx.zAdvantageA == null) return 'zbar-neutral';
       if (!this.isDirectional(d)) return 'zbar-neutral';
-      if (d.ctx.zAdvantageA > 0) return 'zbar-better';
-      if (d.ctx.zAdvantageA < 0) return 'zbar-worse';
+      if (d.ctx.zAdvantageA > 0) return 'zbar-a';
+      if (d.ctx.zAdvantageA < 0) return 'zbar-b';
       return 'zbar-neutral';
     },
 
-    // Zero at centre; fill extends right when County A is better off,
-    // left when County B is. Magnitude clamped at 3 state SD.
+    // Zero at centre; fill extends right when County A has the higher value,
+    // left when County B does. Magnitude clamped at 3 state SD.
     zBarStyle(d) {
       if (!d.ctx || d.ctx.zGap == null) return 'width:0;left:50%;';
       const MAX = 3;
@@ -3327,11 +3397,11 @@ function compareTool() {
     // higher_is_better: A better when diff < 0 (value1 > value2)
     // lower_is_better:  A better when diff > 0 (value1 < value2)
 
-    // Canonical better/worse verdict for a row: +1 County A, -1 County B,
+    // Canonical higher-value call for a row: +1 County A, -1 County B,
     // 0 when tied or when the indicator has no direction.
     //
     // For count-unit indicators this is decided on the population-normalized
-    // rate, not the raw count — otherwise the larger county is scored worse
+    // rate, not the raw count — otherwise the larger county is scored higher
     // on nearly everything simply for being larger. Where no statewide
     // context loaded, it falls back to the raw difference.
     advantageA(d) {
@@ -3351,11 +3421,12 @@ function compareTool() {
     // On rows whose verdict is computed per-capita, the RAW difference is
     // deliberately left uncolored: "+3,535 more cost-burdened households"
     // is a true statement about counts, but it is not the basis on which
-    // this page decides who is better off, and coloring it green while the
-    // per-capita bar runs red would contradict itself inside one row. The
+    // this page decides which county has the higher value, and coloring it while the
+    // per-capita bar points the other way would contradict itself inside one row. The
     // verdict for those rows lives in the Gap (state SD) column, which
     // states its normalization.
     deltaClass(d) {
+      return 'delta-neutral';   // the difference is stated, never colored as good or bad
       if (d.diff == null) return 'delta-neutral';
       if (d.ctx && d.ctx.normalized) return 'delta-neutral';
       const adv = this.advantageA(d);

@@ -11,6 +11,7 @@ package gateway
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"time"
@@ -100,7 +101,7 @@ func (r *AnalysisRunner) runOne(ctx context.Context) bool {
 	execErr := r.executeClaimed(ctx, run)
 	errMsg := ""
 	if execErr != nil {
-		errMsg = execErr.Error()
+		errMsg = publicRunError(execErr)
 		log.Printf("analysis runner: run %s (%s) failed: %v", run.ID, run.RunType, execErr)
 	}
 	// run.AnalysisID is set by executeClaimed on success.
@@ -110,13 +111,40 @@ func (r *AnalysisRunner) runOne(ctx context.Context) bool {
 	return true
 }
 
+// msgRunFailed is what a caller sees for a run that failed inside the
+// server (a database error, a panic). The full error is in the log only.
+const msgRunFailed = "The analysis could not be completed."
+
+// errRunPanicked marks a recovered executor panic.
+var errRunPanicked = errors.New("run executor panicked")
+
+// publicRunError is the text stored in analysis_runs.error and returned by
+// GET /analyses/runs/:id (contract 5: no database or internal error text in
+// a public response). An executor's own messages about the request or the
+// data ("no tracts in scope county:55999", "x_variable and y_variable must
+// differ") are plain errors written to be shown, and are kept. An error that
+// wraps another (a store or driver failure: "persist scores: %w",
+// "query tracts: %w") or a recovered panic becomes msgRunFailed.
+func publicRunError(err error) string {
+	if err == nil {
+		return ""
+	}
+	if errors.Is(err, errRunPanicked) || errors.Unwrap(err) != nil {
+		return msgRunFailed
+	}
+	if u, ok := err.(interface{ Unwrap() []error }); ok && len(u.Unwrap()) > 0 {
+		return msgRunFailed
+	}
+	return err.Error()
+}
+
 // executeClaimed dispatches to the registered executor and persists results.
 // Panics are converted to failed runs — one malformed request must not take
 // the worker down.
 func (r *AnalysisRunner) executeClaimed(ctx context.Context, run *store.AnalysisRun) (err error) {
 	defer func() {
 		if rec := recover(); rec != nil {
-			err = fmt.Errorf("run executor panicked: %v", rec)
+			err = fmt.Errorf("%w: %v", errRunPanicked, rec)
 		}
 	}()
 

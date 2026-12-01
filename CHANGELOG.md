@@ -3,6 +3,159 @@
 > Format: `## YYYY-MM-DD` sections, newest first. Update after every work session.
 > Include row counts for data loads and root causes for fixes.
 
+## 2026-11-30 — audit fix set, whole change (NOT YET DEPLOYED)
+
+Branch `fix/pip-267-audit`, uncommitted when this was written. Nothing here is live:
+production still runs `v0.1.0-173-g3ddac10` (2026-09-30). This entry summarises every
+part, written from the working tree; the next entry down gives the data, docs and deploy
+detail.
+
+`store:` Migrations now go through a `schema_migrations` ledger (`pkg/store/migrate.go`),
+serialised by an advisory lock, so `pdi serve` stays safe to start on its own and `pdi migrate up`
+reports what it applied or adopted. Databases migrated before the ledger existed are adopted, not
+re-run. There are 22 up-migrations. New `021_seed_state` records the hash of each embedded seed
+file; the evidence-card seeder replaces the whole table when the embedded
+`evidence_cards.json` changes (before, any existing row stopped it, so corrected wording never
+reached the database). New `022_lisa_relabel_from_quadrant` recomputes stored LISA cluster labels
+from the stored quadrant code. Paging is validated in the store (`ErrInvalidPaging`); evidence
+cards have a count query; the county LISA profile describes one analysis and counts distinct tracts.
+`go.mod` moves to Go 1.26 with toolchain go1.26.11 and newer pgx, x/net, x/crypto, x/sys, x/text,
+x/sync and quic-go.
+
+`http:` One error shape on every API error, `{"error": "...", "code": "..."}`, with no database or
+internal text in a reply (`pkg/gateway/errors.go`). HEAD works wherever GET does. JSON POST bodies
+are capped at 256 KiB (413 `request_too_large`), and `limit` and `offset` are validated (400
+`invalid_paging`). Composite requests need 2 to 100 geographies and 2 to 25 variables. Responses
+carry a Content-Security-Policy, Permissions-Policy and nosniff. List endpoints return a real
+`total` beside `count`; unknown `population`, `lat` and `lon` are left out instead of 0;
+`/sources` reports each source's status from the database and `/variables` the levels that hold
+data. Percentile columns store a percentile, not the raw score. Chat: the server pins provider,
+model, `max_tokens` and `stream:false`, caps the prompt and ignores any other client field, and
+the natural-language lane is mounted only when an operator switches it on and gives it a daily
+budget. The client address is taken from `X-Forwarded-For` through loopback only, and
+`CF-Connecting-IP` is honoured only when the hop is a Cloudflare range. `PDI_ENV=production`
+refuses the built-in development database string, and `PDI_HOST` sets the bind address. Runs left
+"running" by a stopped process are failed after an hour. Video captions are computed from the
+database (no hard-coded state averages or invented scores).
+
+`pages:` One page table serves every route and its `/es/` twin (Spanish title, description,
+canonical and hreflang links); unknown paths get a real 404 page; `/explorer` and `/composites`
+redirect permanently; `/llms.txt`, `/robots.txt`, `/sitemap.xml` and `/favicon.ico` are served;
+static files carry an ETag and a cache policy, and `Last-Modified` when the build date is baked in.
+New shared `nav.js`, the language switch follows the URL, the old explorer files are removed, and
+`og-card.png`, `apple-touch-icon.png` and `counties.geojson` are added. Page wording was revised in the same change, with English and Spanish together.
+
+`legal:` New pages `/privacy`, `/accessibility` and `/data` (sources, license, how to cite,
+corrections), each in English and Spanish, and the shared footer links to them.
+
+`ops:` See the deploy-file paragraph below. In this round the migrate step in
+`deploy/OPERATIONS.md` no longer puts the environment file on a command line (the old form wrote
+every production secret to the auth log and to `ps`): it loads the file inside the target process
+through `systemd-run -p EnvironmentFile=`, with a root-only shell fallback that drops to the
+service user. The documented build and the Dockerfile now bake the build date. The unit runs as
+`User=pdi`, and the example Caddyfile matches Caddy 2.6.2 (no `trusted_proxies`, no
+`client_ip_headers`) and keeps the `www` redirect to the apex.
+
+`data:` The Zohran Mamdani policy file's `status_source_url` now points at the Al Jazeera report
+of the January 1, 2026 swearing-in (the same article `crosswalks/candidates_meta.json` cites)
+instead of the general mayor's-office page.
+
+Not run: `systemd-analyze`, `caddy validate`, `docker build`, a deploy.
+
+## 2026-11-30 — detail: data, docs and deploy files (NOT YET DEPLOYED)
+
+Branch `fix/pip-267-audit`. Nothing here is live: production still runs
+`v0.1.0-173-g3ddac10`. This entry covers the data, documentation, CI and deploy-file
+part of the fix set; the store, HTTP and page changes are recorded by their own tracks.
+
+`fix:` **The /map page was blank on the live site.** `cmd/pdi/frontend/tracts.geojson`
+and `counties.geojson` were ignored by the `*.geojson` rule in `.gitignore` and never
+committed, so every build except the one on the author's machine lacked them.
+`.gitignore` now excepts exactly those two paths. New `cmd/pdi/frontend_assets_test.go`
+walks the embedded frontend and fails if any `/static/...` path used by an HTML, JS or
+CSS file is missing, or if either boundary file is. Proven both ways: with `tracts.geojson`
+moved away it fails and names the file; restored, it passes. New `.dockerignore` keeps
+`.env`, virtual environments and local binaries out of the image build.
+
+`data:` **The two boundary files carried the old wrong housing cost burden.** Recomputed
+from the Census API (ACS 2020-2024 5-year, tables B25106, B25070, B25091) with the repo's
+own code (`ingest/lib/cost_burden.py`). Control first: every other property in both files
+equals the API value (0 mismatches over 1,542 tracts and 72 counties). Then only
+`pct_cost_burdened` and `pct_severely_cost_burdened` were replaced; property names,
+features and geometry are unchanged. Dane County 31.3 (was 44.6), Milwaukee County 35.3
+(was 52.8), Wisconsin 26.4. Tract 55025003200 54.8 (was 96.0, which equalled its renter
+share). 3,036 tract values and 143 county values changed; 18 tracts have no burden value
+(the Census gives none), as before.
+
+`fix:` **LISA cluster labels were mis-mapped in the Python generator.** `analysis/spatial_lisa.py`
+read esda's quadrant codes as 1 HH, 2 LL, 3 HL, 4 LH. esda documents `Moran_Local.q` as
+1 HH, 2 LH, 3 LL, 4 HL (esda 2.9.0 source, `moran.py`); a small run on a lattice with known
+quadrants returned the same codes. The mapping is corrected and still writes the raw
+`quadrant` code. Only the generator changed here; stored rows are recomputed from the
+stored code by a database migration that belongs to the store track.
+
+`fix:` **Evidence cards named two counties but quoted one county's number.** Wording only:
+every field name, every number and all 70 `policy_id` values are unchanged (checked by
+script: 2,473 numeric values identical; the only digits removed from any sentence are the
+"$20" in two minimum-wage sentences). Each sentence now names the measure, quotes the
+first-ranked county's own value where it quotes one, calls the average "the average
+across Wisconsin's counties (unweighted)" instead of "statewide mean", drops the "ACS ACS"
+doubling and the CDC no-healthcare-access phrase (its values were null), and says when a
+measure is only a stand-in for the policy's subject. The generator
+(`analysis/evidence_cards.py`) has the same wording. The file was repaired in place, not
+regenerated, because the generator's input tables are not in the repository. The cards
+still share only 38 distinct sentences.
+
+`fix:` **References.** `research/references.csv` and its embedded copy (identical): working
+SKATER link; the ICE entry now has its DOI (Krieger et al. 2016); the OMB standard links to
+the Federal Register notice (89 FR 22182) instead of a blog. Four key findings that went
+beyond their sources were reworded after reading the abstracts (rows 4, 11, 18, 20); row 18's
+year is 2012, not 2013.
+
+`fix:` **llms.txt and site-manifest.json described another project** (a data-viz template
+with example.com links). Both now describe PDI: Wisconsin only, the real routes, the API base,
+the license and the company.
+
+`data:` **Policy files.** Both CSVs gain `jurisdiction`, `status`, `status_date` and
+`status_source_url` columns after the existing twelve (the loaders accept extra columns;
+row counts 70 and 15 and all ids unchanged). Francesca Hong: lost the August 11, 2026
+Democratic primary. Zohran Mamdani: New York City, took office January 1, 2026. The 15
+Mamdani rows' `geographic_scope` changes from `statewide` to `citywide`, because the page
+printed `statewide` for New York City positions. No page reads the new columns yet.
+
+`fix:` **CDC PLACES ingest.** `ingest/fetch_cdc_places.py` said its dataset was the 2023
+release; it now holds the 2025 release. CDC keeps the current release at the same dataset id
+and moves older ones to new ids, so there is no release-specific id to pin to yet. The script
+now reads the dataset's published name first and stops unless it says "2025 release". The
+stored key stays `CDC-PLACES-2023`; the comment now says it is a storage key and that people
+see "CDC PLACES, 2025 release (2023 survey data)".
+
+`ops:` **Deploy files.** `deploy/pdi.service` gains sandboxing, a memory limit and a start
+limit so a crash loop stops. New `deploy/backup-native.sh` with a service and a daily timer
+for the native PostgreSQL install (verified dump, atomic rename, pruning, optional offsite
+hook); the old `backup.sh` is marked Docker-only. New `deploy/Caddyfile.example` serves the
+site hostnames only to Cloudflare's published ranges (fetched 2026-11-30). New
+`deploy/OPERATIONS.md`: confirming a deploy from `/health`, rollback, monitoring, logs,
+restore, locking the origin, and the two traps from this audit. `Dockerfile` uses
+`golang:1.26-alpine`, a non-root user and a health check; `docker-compose.yml` has no
+default database password and publishes Postgres and the app on 127.0.0.1;
+`deploy/seed.sh` has no default host. Not run: `systemd-analyze`, `caddy validate`, a real
+`pg_dump` (the backup script's logic was exercised with stand-in `pg_dump` and
+`pg_restore`), `docker build`.
+
+`ci:` New workflow `.github/workflows/govulncheck.yml` (pinned `govulncheck` v1.9.0; on push,
+pull request and weekly) and `.github/dependabot.yml` (Go modules and GitHub Actions,
+weekly). On the working tree with the dependency changes from the store track, govulncheck
+reports no reachable vulnerabilities.
+
+`docs:` **Public repository clean-up.** Removed the production server address, SSH key
+names, personal home-directory paths, development database login strings and grant amounts
+from `CLAUDE.md`, `STATUS.md`, `TODO.md`, this file, `handoffs/`, `.hermes/handoffs/` and
+`research/`. They remain in git history. `docs/CNAME` is deleted and the two GitHub Pages
+documents carry an archive note. `README.md`, `STATUS.md`, `TODO.md` and `CLAUDE.md` were
+brought in line with commands run on 2026-11-30 (Wisconsin only, TresPies LLC, Go 1.26, the
+fixed Makefile note removed).
+
 ## 2026-09-30 — housing cost burden read the wrong B25106 cells
 
 `fix:` **`pct_cost_burdened` was low-income burdened owners plus every renter household.**
@@ -25,7 +178,7 @@ bracket cells — B25106 has no 50% cut at all.
   renter total, $75K+ cell missing); now `_028.._044`. `TestACSCostBurdenCells` pins them.
 - `ingest/tests/test_cost_burden.py`: label mapping offline + against the live metadata API.
 - Atlas bundle: severe indicator now cites `B25070+B25091`.
-- Deployed to prod: binary `v0.1.0-173-g3ddac10` on `dojo-gateway` (previous build kept as
+- Deployed to prod: binary `v0.1.0-173-g3ddac10` on the production host (previous build kept as
   `/usr/local/bin/pdi.bak-20260930-183624`). Homepage cost-burden card verified live (Milwaukee 35.3%).
 - `data:` **Prod ACS re-ingest** with the fixed adapter (`pdi fetch --sources acs-5yr`, env from
   `/etc/pdi/env`): WI counties at ACS-2024-5yr (1,368 rows) and ACS-2023-5yr (1,368 rows), and
@@ -560,7 +713,7 @@ Two agent scratch files (`__preview_dist.html`, `_h_parsecheck.html`) were caugh
   - about.html, compare.html, map.html, narrative.html: cmd versions were richer → kept + synced back to root
   - candidates.html, composites.html, evidence.html: identical
 - Verified static assets in cmd/pdi/frontend/: tracts.geojson (1,542 features, 1.8MB), counties.geojson (72 features, 120KB), evidence_cards.json (70 cards, 166KB), composites/nari_v2.json
-- Cross-compiled Linux binary (40MB), deployed to VPS (root@5.161.84.125), pdi.service restarted
+- Cross-compiled Linux binary (40MB), deployed to the VPS, pdi.service restarted
 - All 11 pages serving: index, county, compare, evidence, candidates, map, narrative, about, composite, chat, es/*
 - VPS health confirmed: 6 LISA analyses (1,524 scores each), 70 evidence cards, 42 variables, Francesca Hong policies seeded
 - API endpoints verified: geographies, indicators (Dane County $88,108 median income), analyses, variables, policies, sources

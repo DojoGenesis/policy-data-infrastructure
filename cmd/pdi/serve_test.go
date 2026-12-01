@@ -1,13 +1,16 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
 
@@ -39,10 +42,7 @@ func newStubGateway(t *testing.T) *stubGateway {
 		ctype:  "application/json",
 	}
 	s.server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		buf := make([]byte, r.ContentLength)
-		if r.ContentLength > 0 {
-			_, _ = r.Body.Read(buf)
-		}
+		buf, _ := io.ReadAll(r.Body)
 		s.calls++
 		s.lastAuth = r.Header.Get("Authorization")
 		s.lastBody = string(buf)
@@ -60,11 +60,37 @@ func newChatRouter(t *testing.T, gwTarget, gwToken string, budget *gateway.ChatB
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	if err := r.SetTrustedProxies([]string{"127.0.0.1/32", "::1/128"}); err != nil {
+	if err := gateway.ConfigureClientIP(r, []string{"127.0.0.1/32", "::1/128"}); err != nil {
 		t.Fatal(err)
 	}
-	r.POST("/v1/chat", newChatProxyHandler(gwTarget, gwToken, &http.Client{Timeout: 10 * time.Second}, budget))
+	r.POST("/v1/chat", newChatProxyHandler(gwTarget, gwToken, &http.Client{Timeout: 10 * time.Second}, budget, chatUpstream{}))
 	return r
+}
+
+// testUpstream is what newChatProxyHandler pins when given a zero value.
+var testUpstream = chatUpstream{Provider: defaultChatProvider, Model: defaultChatModel, MaxTokens: defaultChatMaxTokens}
+
+// testCfg is the budget config the handler actually prices with: the output
+// estimate is raised to the Gateway's reply ceiling (it ignores max_tokens).
+func testCfg(cfg gateway.ChatBudgetConfig) gateway.ChatBudgetConfig {
+	if cfg.EstimatedOutputTokens < gatewayReplyCeilingTokens {
+		cfg.EstimatedOutputTokens = gatewayReplyCeilingTokens
+	}
+	return cfg
+}
+
+// upstreamLen is the size of the body the handler sends for a client body.
+func upstreamLen(t *testing.T, clientBody string) int {
+	t.Helper()
+	var in chatClientRequest
+	if err := json.Unmarshal([]byte(clientBody), &in); err != nil {
+		t.Fatal(err)
+	}
+	b, err := buildUpstreamChatBody(in, testUpstream)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return len(b)
 }
 
 // chatBody returns a request body of roughly the size the live frontend sends:
@@ -78,7 +104,10 @@ func postChat(r *gin.Engine, clientIP, body string) *httptest.ResponseRecorder {
 	req.Header.Set("Content-Type", "application/json")
 	req.RemoteAddr = "127.0.0.1:40000" // Caddy on loopback, as in production
 	if clientIP != "" {
+		// As production delivers it: Cloudflare sets CF-Connecting-IP and
+		// Caddy appends the Cloudflare edge it saw to X-Forwarded-For.
 		req.Header.Set("CF-Connecting-IP", clientIP)
+		req.Header.Set("X-Forwarded-For", clientIP+", 173.245.48.5")
 	}
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)
@@ -107,8 +136,11 @@ func TestChatProxyUnconfiguredReturns503(t *testing.T) {
 	if stub.calls != 0 {
 		t.Fatal("an unconfigured server must not call upstream")
 	}
-	if e := decodeError(t, w); !strings.Contains(e.Detail, "DOJO_GATEWAY_TOKEN") {
-		t.Fatalf("503 detail should name the missing credential: %+v", e)
+	if e := decodeError(t, w); e.Code != gateway.CodeUnavailable || e.Error == "" {
+		t.Fatalf("503 must use the contract error shape: %+v", e)
+	}
+	if strings.Contains(w.Body.String(), "DOJO_GATEWAY_TOKEN") || strings.Contains(w.Body.String(), "detail") {
+		t.Fatalf("the 503 must not expose server configuration: %s", w.Body.String())
 	}
 }
 
@@ -199,7 +231,7 @@ func TestSettlementUsesActualUsage(t *testing.T) {
 	r := newChatRouter(t, stub.server.URL, "svc-token", b)
 
 	body := chatBody(24800)
-	estimate := cfg.EstimateRequestUSD(len(body))
+	estimate := testCfg(cfg).EstimateRequestUSD(upstreamLen(t, body))
 	actual := cfg.CostUSD(6894, 637) // exactly what the stub reports
 
 	if w := postChat(r, "203.0.113.1", body); w.Code != http.StatusOK {
@@ -230,7 +262,7 @@ func TestMissingUsageKeepsTheEstimate(t *testing.T) {
 	body := chatBody(24800)
 	postChat(r, "203.0.113.1", body)
 
-	want := cfg.EstimateRequestUSD(len(body))
+	want := testCfg(cfg).EstimateRequestUSD(upstreamLen(t, body))
 	if got := b.Snapshot().SpentUSD; got < want-1e-9 || got > want+1e-9 {
 		t.Fatalf("settled $%.8f, want the estimate $%.8f", got, want)
 	}
@@ -246,7 +278,10 @@ func TestUpstreamErrorCostsNothing(t *testing.T) {
 
 	w := postChat(r, "203.0.113.1", chatBody(24800))
 	if w.Code != http.StatusUnauthorized {
-		t.Fatalf("status %d, want the upstream 401 passed through", w.Code)
+		t.Fatalf("status %d, want the upstream 401 status kept", w.Code)
+	}
+	if e := decodeError(t, w); e.Code != "upstream_auth" || strings.Contains(w.Body.String(), "success") {
+		t.Fatalf("a non-2xx reply must be wrapped in PDI's error shape, got %s", w.Body.String())
 	}
 	if spent := b.Snapshot().SpentUSD; spent != 0 {
 		t.Fatalf("an upstream refusal was billed $%.8f", spent)
@@ -259,8 +294,12 @@ func TestUnreachableGatewayCostsNothing(t *testing.T) {
 	b := gateway.NewChatBudget(gateway.DefaultChatBudgetConfig())
 	r := newChatRouter(t, "http://127.0.0.1:1", "svc-token", b)
 
-	if w := postChat(r, "203.0.113.1", chatBody(1000)); w.Code != http.StatusBadGateway {
+	w := postChat(r, "203.0.113.1", chatBody(1000))
+	if w.Code != http.StatusBadGateway {
 		t.Fatalf("status %d, want 502", w.Code)
+	}
+	if e := decodeError(t, w); e.Code != "upstream_unreachable" || strings.Contains(w.Body.String(), "127.0.0.1") {
+		t.Fatalf("the 502 must be plain, without the dial error text: %s", w.Body.String())
 	}
 	if spent := b.Snapshot().SpentUSD; spent != 0 {
 		t.Fatalf("an unreachable gateway was billed $%.8f", spent)
@@ -295,14 +334,14 @@ func TestOverBudgetReturns429(t *testing.T) {
 	callsAtRefusal := stub.calls
 
 	e := decodeError(t, last)
-	if e.Error == "" || e.Detail == "" {
-		t.Fatalf("the refusal must explain itself: %+v", e)
+	if e.Error == "" || e.Code != gateway.CodeBudgetExhausted {
+		t.Fatalf("the refusal must explain itself in the contract shape: %+v", e)
 	}
-	if !strings.Contains(e.Detail, "resets at") {
-		t.Fatalf("the refusal must say when the budget resets: %q", e.Detail)
+	if !strings.Contains(e.Error, "resets at") {
+		t.Fatalf("the refusal must say when the budget resets: %q", e.Error)
 	}
-	if !strings.Contains(e.Detail, "No request was sent upstream") {
-		t.Fatalf("the refusal must be explicit that nothing was forwarded: %q", e.Detail)
+	if !strings.Contains(e.Error, "No request was sent upstream") {
+		t.Fatalf("the refusal must be explicit that nothing was forwarded: %q", e.Error)
 	}
 	if last.Header().Get("Retry-After") == "" {
 		t.Fatal("missing Retry-After header")
@@ -426,16 +465,181 @@ func TestNilBudgetStillCaps(t *testing.T) {
 	}
 }
 
+// The body cap is 262,144 bytes (contract 9c); it used to be 2 MiB. Changed
+// on purpose: a 262,145-byte body is refused.
 func TestOversizedRequestRefused(t *testing.T) {
 	stub := newStubGateway(t)
 	r := newChatRouter(t, stub.server.URL, "svc-token", gateway.NewChatBudget(gateway.DefaultChatBudgetConfig()))
 
-	w := postChat(r, "203.0.113.1", chatBody(maxChatRequestBytes+1))
+	if maxChatRequestBytes != 262144 {
+		t.Fatalf("maxChatRequestBytes = %d, contract 9c says 262144", maxChatRequestBytes)
+	}
+	// Exactly 262,145 bytes.
+	base := chatBody(0)
+	pad := maxChatRequestBytes + 1 - len(base)
+	body := `{"message":"hi","system_prompt":"` + strings.Repeat("x", pad) + `","stream":false}`
+	if len(body) != maxChatRequestBytes+1 {
+		t.Fatalf("test body is %d bytes", len(body))
+	}
+	w := postChat(r, "203.0.113.1", body)
 	if w.Code != http.StatusRequestEntityTooLarge {
 		t.Fatalf("status %d, want 413", w.Code)
 	}
+	if e := decodeError(t, w); e.Code != gateway.CodeRequestTooLarge && e.Code != gateway.CodePromptTooLarge {
+		t.Fatalf("code %q", e.Code)
+	}
 	if stub.calls != 0 {
 		t.Fatal("an oversized body was forwarded upstream")
+	}
+
+	// A body just under the cap (escapes make it large without exceeding the
+	// prompt's character cap) is accepted.
+	ok := `{"message":"hi","system_prompt":"` + strings.Repeat(`\n`, 60000) + `"}`
+	if len(ok) > maxChatRequestBytes {
+		t.Fatalf("control body too big: %d", len(ok))
+	}
+	if w := postChat(r, "203.0.113.1", ok); w.Code != http.StatusOK {
+		t.Fatalf("a body under the cap was refused: %d %s", w.Code, w.Body.String())
+	}
+}
+
+// The system_prompt cap is 65,536 characters, counted in runes, refused with
+// 413 prompt_too_large and never truncated (contract 9c).
+func TestPromptCap(t *testing.T) {
+	stub := newStubGateway(t)
+	r := newChatRouter(t, stub.server.URL, "svc-token", gateway.NewChatBudget(gateway.DefaultChatBudgetConfig()))
+
+	// 65,536 two-byte runes: 131 KB of UTF-8, still under the body cap.
+	atCap := `{"message":"hola","system_prompt":"` + strings.Repeat("ñ", maxChatPromptRunes) + `"}`
+	if w := postChat(r, "203.0.113.1", atCap); w.Code != http.StatusOK {
+		t.Fatalf("a prompt of exactly %d characters was refused: %d %s", maxChatPromptRunes, w.Code, w.Body.String())
+	}
+	var sent chatUpstreamRequest
+	if err := json.Unmarshal([]byte(stub.lastBody), &sent); err != nil {
+		t.Fatal(err)
+	}
+	if n := utf8.RuneCountInString(sent.SystemPrompt); n != maxChatPromptRunes {
+		t.Fatalf("the prompt was altered on the way up: %d characters", n)
+	}
+
+	calls := stub.calls
+	over := `{"message":"hola","system_prompt":"` + strings.Repeat("ñ", maxChatPromptRunes+1) + `"}`
+	w := postChat(r, "203.0.113.1", over)
+	if w.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("status %d for %d characters, want 413", w.Code, maxChatPromptRunes+1)
+	}
+	e := decodeError(t, w)
+	if e.Code != gateway.CodePromptTooLarge || e.Error != "The request is too large." {
+		t.Fatalf("want 413 prompt_too_large in the frozen wording, got %+v", e)
+	}
+	if stub.calls != calls {
+		t.Fatal("an over-cap prompt was forwarded")
+	}
+}
+
+// The server builds the upstream body: whatever model, provider, stream or
+// max_tokens the caller sends, the Gateway sees the server's pin, and fields
+// outside the contract never leave PDI.
+func TestUpstreamBodyIsBuiltOnTheServer(t *testing.T) {
+	stub := newStubGateway(t)
+	r := newChatRouter(t, stub.server.URL, "svc-token", gateway.NewChatBudget(gateway.DefaultChatBudgetConfig()))
+
+	body := `{"message":"hi","session_id":"s1","system_prompt":"be brief",` +
+		`"model":"anthropic/claude-opus-4","provider":"anthropic","stream":true,"max_tokens":99999,` +
+		`"user_id":"admin","workspace_root":"/etc"}`
+	if w := postChat(r, "203.0.113.1", body); w.Code != http.StatusOK {
+		t.Fatalf("status %d: %s", w.Code, w.Body.String())
+	}
+	var got map[string]any
+	if err := json.Unmarshal([]byte(stub.lastBody), &got); err != nil {
+		t.Fatalf("upstream body is not JSON: %v (%s)", err, stub.lastBody)
+	}
+	want := map[string]any{
+		"message": "hi", "session_id": "s1", "system_prompt": "be brief",
+		"provider": "openrouter", "model": "deepseek/deepseek-v4-pro",
+		"stream": false, "max_tokens": float64(1024),
+	}
+	for k, v := range want {
+		if got[k] != v {
+			t.Errorf("upstream %s = %v, want %v", k, got[k], v)
+		}
+	}
+	for _, k := range []string{"user_id", "workspace_root"} {
+		if _, present := got[k]; present {
+			t.Errorf("client field %s reached the Gateway", k)
+		}
+	}
+	if len(got) != len(want) {
+		t.Errorf("upstream body has extra fields: %v", got)
+	}
+}
+
+// A visitor who hangs up after the request reached the Gateway is booked at
+// the estimate, not at zero: the model may already be running.
+func TestClientDisconnectBooksTheEstimate(t *testing.T) {
+	received := make(chan struct{})
+	release := make(chan struct{})
+	gw := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.ReadAll(r.Body)
+		close(received)
+		select {
+		case <-r.Context().Done():
+		case <-release:
+		}
+	}))
+	defer gw.Close()
+	defer close(release)
+
+	cfg := gateway.DefaultChatBudgetConfig()
+	b := gateway.NewChatBudget(cfg)
+	r := newChatRouter(t, gw.URL, "svc-token", b)
+
+	body := chatBody(24800)
+	ctx, cancel := context.WithCancel(context.Background())
+	req := httptest.NewRequest(http.MethodPost, "/v1/chat", strings.NewReader(body)).WithContext(ctx)
+	req.Header.Set("Content-Type", "application/json")
+	req.RemoteAddr = "127.0.0.1:40000"
+
+	done := make(chan struct{})
+	go func() {
+		r.ServeHTTP(httptest.NewRecorder(), req)
+		close(done)
+	}()
+	<-received
+	cancel()
+	<-done
+
+	want := testCfg(cfg).EstimateRequestUSD(upstreamLen(t, body))
+	if got := b.Snapshot().SpentUSD; got < want-1e-9 || got > want+1e-9 {
+		t.Fatalf("a disconnect was booked at $%.8f, want the estimate $%.8f", got, want)
+	}
+	if b.Snapshot().ReservedUSD != 0 {
+		t.Fatal("the hold leaked")
+	}
+}
+
+// A forged CF-Connecting-IP from a caller that did not come through
+// Cloudflare must not mint a fresh budget bucket per request.
+func TestForgedCFHeaderDoesNotMintBuckets(t *testing.T) {
+	stub := newStubGateway(t)
+	b := gateway.NewChatBudget(gateway.DefaultChatBudgetConfig())
+	r := newChatRouter(t, stub.server.URL, "svc-token", b)
+
+	for i := 0; i < 5; i++ {
+		req := httptest.NewRequest(http.MethodPost, "/v1/chat", strings.NewReader(chatBody(100)))
+		req.Header.Set("Content-Type", "application/json")
+		// Direct hit through Caddy: Caddy replaced X-Forwarded-For with the
+		// caller's own address because the caller is not Cloudflare.
+		req.RemoteAddr = "127.0.0.1:40000"
+		req.Header.Set("X-Forwarded-For", "198.51.100.7")
+		req.Header.Set("CF-Connecting-IP", fmt.Sprintf("203.0.113.%d", i+1))
+		r.ServeHTTP(httptest.NewRecorder(), req)
+	}
+	if n := b.Snapshot().Clients; n != 1 {
+		t.Fatalf("%d buckets from one forging caller, want 1", n)
+	}
+	if b.ClientSpentUSD("198.51.100.7") == 0 {
+		t.Fatal("the spend was not booked to the caller's own address")
 	}
 }
 
@@ -459,5 +663,50 @@ func TestHealthReportsVersionAndCommit(t *testing.T) {
 		if s, _ := body[k].(string); s == "" {
 			t.Errorf("%s missing or empty in %v", k, body)
 		}
+	}
+}
+
+// The server refuses the compiled-in development connection string when
+// PDI_ENV=production, and only then.
+func TestProductionRefusesDefaultDSN(t *testing.T) {
+	t.Setenv("PDI_ENV", "production")
+	if err := checkProductionDSN(defaultDB); err == nil {
+		t.Fatal("production started on the default development DSN")
+	}
+	if err := checkProductionDSN("postgres://u@db.internal:5432/pdi"); err != nil {
+		t.Fatalf("an explicit DSN was refused: %v", err)
+	}
+	t.Setenv("PDI_ENV", "")
+	if err := checkProductionDSN(defaultDB); err != nil {
+		t.Fatalf("local development must keep the default: %v", err)
+	}
+}
+
+// HEAD /health answers 200 (it used to 404, so monitors saw the site down).
+func TestHealthAnswersHEAD(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	gateway.GetHead(r, "/health", healthHandler)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodHead, "/health", nil))
+	if w.Code != http.StatusOK {
+		t.Fatalf("HEAD /health = %d", w.Code)
+	}
+}
+
+// The Dojo Gateway drops the max_tokens PDI sends and caps replies at 2048
+// tokens, so admission must never price a reply below that ceiling.
+func TestAdmissionPricesGatewayReplyCeiling(t *testing.T) {
+	for _, tc := range []struct{ maxTokens, want int }{
+		{defaultChatMaxTokens, gatewayReplyCeilingTokens},
+		{1, gatewayReplyCeilingTokens},
+		{4096, 4096},
+	} {
+		if got := admissionOutputTokens(tc.maxTokens); got != tc.want {
+			t.Errorf("admissionOutputTokens(%d) = %d, want %d", tc.maxTokens, got, tc.want)
+		}
+	}
+	if defaultChatMaxTokens >= gatewayReplyCeilingTokens {
+		t.Fatalf("test assumes the default max_tokens (%d) is below the Gateway ceiling", defaultChatMaxTokens)
 	}
 }

@@ -1,6 +1,9 @@
 /* @spine-kit tokens/theme-toggle.js · v1
    Canonical source: spine/kits/tokens/theme-toggle.js
-   Paste-verbatim. Fix the spine, then re-vendor — do not edit this copy in place. */
+   Paste-verbatim. Fix the spine, then re-vendor — do not edit this copy in place.
+   LOCAL CHANGE (PDI, 2026-11-30): the inline reset no longer sets padding or
+   line-height, so styles.css can size the button (at least 24 by 24 CSS px,
+   44 on a touch screen; WCAG 2.5.8). Carry this back to the spine. */
 
 /* ════════════════════════════════════════════════════════════════════
    THEME TOGGLE — the enhancement half of the theme layer
@@ -115,7 +118,7 @@
        is a var() with a fallback so a stack can tighten it at a narrow
        viewport — which two of them have to; see the 375px note in each
        styles.css. */
-    btn.style.cssText = 'background:none;border:0;padding:0 0 0 var(--theme-toggle-gap, 10px);font:inherit;line-height:0;cursor:pointer;vertical-align:middle';
+    btn.style.cssText = 'background:none;border:0;font:inherit;cursor:pointer;vertical-align:middle';
 
     function paint() {
       var now = effective();

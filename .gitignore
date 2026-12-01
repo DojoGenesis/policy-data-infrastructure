@@ -27,6 +27,11 @@ data/*.sqlite3
 
 # Large geospatial files — do not commit; fetch via ingest scripts
 *.geojson
+# The map page (cmd/pdi/frontend/map.html) fetches these two boundary files at
+# /static/. //go:embed bakes them into the binary, so a clean checkout must
+# carry them. A test (cmd/pdi/frontend_assets_test.go) fails if they go missing.
+!cmd/pdi/frontend/tracts.geojson
+!cmd/pdi/frontend/counties.geojson
 *.shp
 *.shx
 *.dbf

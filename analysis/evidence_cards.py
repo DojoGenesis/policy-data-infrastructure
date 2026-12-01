@@ -466,6 +466,55 @@ def _summary_stats(values: list[float]) -> dict:
 # Key finding generator
 # ---------------------------------------------------------------------------
 
+# What each ranking metric measures, in plain words. The second field says
+# whether the county's own value is a plain percentage that can be quoted next
+# to its name. Combined and inverse metrics are ranks only: their number is not
+# a percentage, so no number is quoted for them.
+_FINDING_METRICS: dict[str, tuple[str, bool]] = {
+    "poverty_rate": ("poverty rate", True),
+    "pct_cost_burdened": ("share of households that are cost-burdened", True),
+    "pct_severely_cost_burdened": ("share of households that are severely cost-burdened", True),
+    "uninsured_rate": ("uninsured rate", True),
+    "pct_poc": ("share of residents who are people of color", True),
+    "usda_lila_pct": ("share of tracts that are low-income and low-access (USDA)", True),
+    "median_hh_income_inverse": ("median household income, lowest first", False),
+    "race_poverty_interaction": ("combined Black population share and poverty rate", False),
+    "burden_poverty_interaction": ("combined housing cost burden and poverty rate", False),
+    "poverty_burden_composite": ("combined poverty rate and housing cost burden", False),
+    "health_vulnerability_composite": ("uninsured rate combined with a CDC PLACES access measure", False),
+    "cdc_physical_health_composite": ("average of CDC PLACES obesity, diabetes and poor physical health rates", False),
+}
+
+# Dimensions whose finding quotes the top county's own value and the
+# unweighted average across counties. Every other dimension ranks without a
+# number, which keeps a number from being attached to the wrong county.
+_QUOTE_VALUE_DIMENSIONS = {
+    "food_access", "childcare_access", "housing_affordability",
+    "housing_stability", "transit_access", "health_access", "environmental_health",
+}
+_QUOTE_AVERAGE_DIMENSIONS = _QUOTE_VALUE_DIMENSIONS - {"environmental_health"}
+
+# Dimensions where the ranked measure is a direct measure of the policy's
+# subject. Everywhere else the measure is a stand-in and the finding says so.
+_DIRECT_MEASURE_DIMENSIONS = {
+    "housing_affordability": "housing affordability",
+    "health_access": "health coverage",
+}
+
+# Plain names for dimensions whose key is not readable as a phrase.
+_DIMENSION_TOPIC = {
+    "immigration_rights": "immigrant communities",
+    "tribal_sovereignty": "the presence of tribal communities",
+    "environmental_governance": "communities affected by weak environmental governance",
+    "environmental_justice": "environmental justice",
+    "housing_transit": "housing near transit",
+}
+
+
+def _county_short(c: dict) -> str:
+    return c["county_name"].replace(" County", "")
+
+
 def _generate_key_finding(
     policy_title: str,
     equity_dimension: str,
@@ -474,100 +523,47 @@ def _generate_key_finding(
     stats: dict,
     dim_config: dict,
 ) -> str:
-    """Generate a one-sentence key finding for an evidence card."""
+    """Generate the key finding for an evidence card.
+
+    The sentence states the measure, names the counties that rank highest on
+    it, and says whether the measure is direct or a stand-in. When a number is
+    quoted it is the first-ranked county's own value, and the county named with
+    it is that county. The average across counties is the unweighted mean of
+    the county values, and the text says so. It is not the statewide figure,
+    which is population-weighted.
+    """
     if not top_counties:
-        return f"Insufficient ACS data to identify county-level need for {policy_title}."
+        return (
+            f"This card does not rank counties for {policy_title}: "
+            f"no county-level measure was available when it was built."
+        )
 
-    top_names = [c["county_name"].replace(" County", "") for c in top_counties[:2]]
     metric_name = dim_config["metric"]
-    quality = dim_config["data_quality"]
-    mean_val = stats.get("mean")
-    mean_str = f"{mean_val:.1f}%" if mean_val is not None else "N/A"
-
+    label, _ = _FINDING_METRICS.get(metric_name, (metric_name.replace("_", " "), False))
     top_1 = top_counties[0]
     top_val = top_1.get("display_value")
-    top_val_str = f"{top_val:.1f}%" if top_val is not None else "highest need"
+    mean_val = stats.get("mean")
 
-    # Dimension-specific phrasing
-    DIMENSION_PHRASING = {
-        "food_access": (
-            f"Wisconsin's highest-poverty counties ({', '.join(top_names)} at {top_val_str}) "
-            f"would benefit most from this food access policy "
-            f"(statewide mean poverty rate: {mean_str})."
-        ),
-        "childcare_access": (
-            f"Counties with the highest poverty rates ({', '.join(top_names)} at {top_val_str}) "
-            f"face the greatest childcare affordability burden "
-            f"(statewide mean poverty rate: {mean_str})."
-        ),
-        "education_funding": (
-            f"The lowest-income counties ({', '.join(top_names)}) "
-            f"face the highest relative property tax burden for school funding, "
-            f"making them the primary beneficiaries of income-to-property tax reform."
-        ),
-        "education_equity": (
-            f"Counties where racial and economic disadvantage compound — "
-            f"particularly {', '.join(top_names)} — show the greatest need "
-            f"for equitable education policy."
-        ),
-        "housing_affordability": (
-            f"{', '.join(top_names)} lead Wisconsin with {top_val_str} of households "
-            f"cost-burdened (statewide mean: {mean_str}), making them primary targets "
-            f"for affordable housing investment."
-        ),
-        "housing_stability": (
-            f"{', '.join(top_names)} have the highest rates of severe housing cost burden "
-            f"({top_val_str}), indicating the greatest risk of housing instability "
-            f"(statewide mean: {mean_str})."
-        ),
-        "eviction_prevention": (
-            f"Counties combining high housing cost burden with high poverty — "
-            f"led by {', '.join(top_names)} — face the greatest eviction risk "
-            f"and would benefit most from right-to-counsel protections."
-        ),
-        "transit_access": (
-            f"High-poverty counties like {', '.join(top_names)} ({top_val_str}) "
-            f"have the highest transit dependency and would benefit most from "
-            f"expanded transit options (statewide mean poverty: {mean_str})."
-        ),
-        "health_access": (
-            f"{', '.join(top_names)} have the highest uninsured rates in Wisconsin "
-            f"({top_val_str}), making them the strongest candidates for "
-            f"BadgerCare expansion (statewide mean: {mean_str})."
-        ),
-        "income_equity": (
-            f"The lowest-income counties in Wisconsin ({', '.join(top_names)}) "
-            f"would see the greatest relative benefit from a $20 minimum wage indexed to cost of living."
-        ),
-        "economic_equity": (
-            f"Counties with the highest combined poverty and housing cost burden — "
-            f"{', '.join(top_names)} — face the most acute economic disadvantage "
-            f"and stand to benefit most from structural economic equity reforms."
-        ),
-        "labor_rights": (
-            f"Lower-wage counties like {', '.join(top_names)} have the most to gain "
-            f"from stronger labor protections, collective bargaining, and wage standards."
-        ),
-        "environmental_health": (
-            f"Counties with the highest concentrations of people of color — "
-            f"{', '.join(top_names)} ({top_val_str} POC) — face disproportionate "
-            f"environmental health burdens and are the primary beneficiaries of "
-            f"environmental justice policies."
-        ),
-        "criminal_justice": (
-            f"The intersection of race and poverty is most pronounced in "
-            f"{', '.join(top_names)}, where criminal justice reform would have "
-            f"the greatest equity impact."
-        ),
-    }
+    if equity_dimension in _QUOTE_VALUE_DIMENSIONS and top_val is not None:
+        core = f"{top_1['county_name']} has the highest {label} among Wisconsin counties ({top_val:.1f}%)."
+        if equity_dimension in _QUOTE_AVERAGE_DIMENSIONS and mean_val is not None:
+            core += f" The average across Wisconsin's counties (unweighted) is {mean_val:.1f}%."
+    elif len(top_counties) >= 2:
+        names = f"{_county_short(top_counties[0])} and {_county_short(top_counties[1])} counties"
+        if metric_name == "median_hh_income_inverse":
+            core = f"{names} have the lowest median household incomes among Wisconsin counties."
+        else:
+            core = f"{names} rank highest on {label} among Wisconsin counties."
+    else:
+        core = f"{top_1['county_name']} ranks highest on {label} among Wisconsin counties."
 
-    return DIMENSION_PHRASING.get(
-        equity_dimension,
-        (
-            f"{', '.join(top_names)} show the highest need relevant to this policy "
-            f"based on ACS {dim_config['quality_note']}."
-        ),
-    )
+    if equity_dimension in _DIRECT_MEASURE_DIMENSIONS:
+        topic = _DIRECT_MEASURE_DIMENSIONS[equity_dimension]
+        tail = f"This measure relates directly to {topic}."
+    else:
+        topic = _DIMENSION_TOPIC.get(equity_dimension, equity_dimension.replace("_", " "))
+        tail = f"This card uses that measure as a stand-in for {topic}, not a direct measure of it."
+    return f"{core} {tail}"
 
 
 # ---------------------------------------------------------------------------

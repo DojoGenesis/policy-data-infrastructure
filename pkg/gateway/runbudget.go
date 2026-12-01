@@ -140,21 +140,21 @@ func (b *RunBudget) Admit(clientKey string, queuedNow int) *RunDenial {
 	if queuedNow >= b.cfg.MaxQueueDepth {
 		return &RunDenial{
 			Scope:   "queue",
-			Message: fmt.Sprintf("run queue is full (%d deep); retry when current runs finish", queuedNow),
+			Message: "The analysis queue is full. Try again when the current runs finish.",
 		}
 	}
 	if b.used >= b.cfg.GlobalDailyRuns {
 		return &RunDenial{
 			Scope:      "daily",
 			RetryAfter: nextUTCMidnight(now).Sub(now),
-			Message:    fmt.Sprintf("daily run budget (%d) exhausted; resets at UTC midnight", b.cfg.GlobalDailyRuns),
+			Message:    "Today's analysis-run budget is used up. It resets at midnight UTC.",
 		}
 	}
 	if b.clients[clientKey] >= b.cfg.PerClientDailyRuns {
 		return &RunDenial{
 			Scope:      "client",
 			RetryAfter: nextUTCMidnight(now).Sub(now),
-			Message:    fmt.Sprintf("per-client run budget (%d) exhausted; resets at UTC midnight", b.cfg.PerClientDailyRuns),
+			Message:    "You have used your analysis runs for today. They reset at midnight UTC.",
 		}
 	}
 
@@ -187,8 +187,8 @@ func (d *RunDenial) Abort(c *gin.Context) {
 		c.Header("Retry-After", strconv.Itoa(int(d.RetryAfter.Seconds())))
 	}
 	c.AbortWithStatusJSON(http.StatusTooManyRequests, ErrorResponse{
-		Error:  "run budget exceeded",
-		Detail: d.Message,
+		Error: d.Message,
+		Code:  CodeBudgetExhausted,
 	})
 }
 
@@ -213,8 +213,8 @@ func runAuthMiddleware(token string) gin.HandlerFunc {
 		}
 		c.Header("WWW-Authenticate", "Bearer")
 		c.AbortWithStatusJSON(http.StatusUnauthorized, ErrorResponse{
-			Error:  "authentication required",
-			Detail: "this deployment gates analysis runs behind a bearer token (" + envRunToken + ")",
+			Error: "Starting an analysis run needs an access token on this server.",
+			Code:  CodeAuthRequired,
 		})
 	}
 }

@@ -8,23 +8,89 @@ if(d.hidden){r.classList.add('motion-failed');}
 window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed');},2000);})(document);</script>
 <style>html.motion-failed .reveal,html.motion-failed .reveal.in{opacity:1!important;transform:none!important;transition:none!important}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PDI — Policy Data Infrastructure</title>
-<!-- Counts here are deliberately ROUNDED, not exact. This is the one place
-     the scale figures cannot be hydrated — it is read by crawlers and link
-     unfurlers before any script runs, so it is a literal by necessity. It
-     said "42 variables from 13 sources" against a live 51 and 9 until
-     2026-07-29. Hedged wording means a routine data load no longer silently
-     makes the search snippet false; revisit only when an order of magnitude
-     changes. Exact live counts are in the scale strip, which hydrates. -->
-<meta name="description" content="Policy Data Infrastructure — open-source platform making public data accessible across all 72 Wisconsin counties and 1,500+ census tracts, with 50+ indicators drawn from federal and state open-data sources.">
+<title>Policy Data Infrastructure — free data on every Wisconsin county and census tract</title>
+<meta name="description" content="Free, sourced data on every Wisconsin county and census tract: 72 counties and 1,542 census tracts, searchable, open source, and cited to public sources.">
+<meta name="pdi:title-es" content="Policy Data Infrastructure — datos gratuitos de cada condado y sección censal de Wisconsin">
+<meta name="pdi:description-es" content="Datos gratuitos y con fuentes citadas de cada condado y sección censal de Wisconsin: 72 condados y 1,542 secciones censales, con búsqueda y código abierto.">
+<link rel="canonical" href="https://policydatainfrastructure.com/">
+<link rel="alternate" hreflang="en" href="https://policydatainfrastructure.com/">
+<link rel="alternate" hreflang="es" href="https://policydatainfrastructure.com/es/">
+<link rel="alternate" hreflang="x-default" href="https://policydatainfrastructure.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Policy Data Infrastructure">
+<meta property="og:url" content="https://policydatainfrastructure.com/">
+<meta property="og:title" content="Policy Data Infrastructure — free data on every Wisconsin county and census tract">
+<meta property="og:description" content="Free, sourced data on every Wisconsin county and census tract, with search, maps and evidence cards. Open source.">
+<meta property="og:image" content="https://policydatainfrastructure.com/static/og-card.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Policy Data Infrastructure — free data on every Wisconsin county and census tract">
+<meta name="twitter:description" content="Free, sourced data on every Wisconsin county and census tract, with search, maps and evidence cards. Open source.">
+<meta name="twitter:image" content="https://policydatainfrastructure.com/static/og-card.png">
+<!-- The meta description and og tags above quote two fixed figures (72 counties,
+     1,542 census tracts) because crawlers and link previews read them before any
+     script runs. Everything people see on the page itself is counted from the API
+     at load time; no count is typed into the body. -->
 
-<!-- PWA — ADR-012 I7: offline support + installable web app -->
+<!-- PWA — offline support + installable web app -->
 <meta name="theme-color" content="#0a0a14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="PDI">
 <link rel="manifest" href="/manifest.json">
-<link rel="apple-touch-icon" href="/static/pdi-icon.svg">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/static/pdi-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+
+<!-- Structured data: the site, who runs it, and the catalog of data it publishes.
+     Only facts stated on the page and in the footer: no invented fields. The code is
+     Apache-2.0; each data source carries its own terms, which /data lists. -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://policydatainfrastructure.com/#website",
+      "url": "https://policydatainfrastructure.com/",
+      "name": "Policy Data Infrastructure",
+      "description": "Free, sourced data on every Wisconsin county and census tract.",
+      "inLanguage": ["en", "es"],
+      "publisher": { "@id": "https://policydatainfrastructure.com/#organization" },
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": {
+          "@type": "EntryPoint",
+          "urlTemplate": "https://policydatainfrastructure.com/?q={search_term_string}"
+        },
+        "query-input": "required name=search_term_string"
+      }
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://policydatainfrastructure.com/#organization",
+      "name": "TresPies LLC",
+      "url": "https://trespiesdesign.com",
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "general inquiries",
+        "url": "https://trespiesdesign.com"
+      }
+    },
+    {
+      "@type": "DataCatalog",
+      "@id": "https://policydatainfrastructure.com/#catalog",
+      "name": "Policy Data Infrastructure",
+      "description": "Public data on Wisconsin counties and census tracts, gathered from federal sources and cited to each one. The software is released under the Apache-2.0 license; each data source keeps its own terms, listed on the data page.",
+      "url": "https://policydatainfrastructure.com/",
+      "inLanguage": ["en", "es"],
+      "isAccessibleForFree": true,
+      "publisher": { "@id": "https://policydatainfrastructure.com/#organization" },
+      "license": "https://policydatainfrastructure.com/data",
+      "spatialCoverage": { "@type": "Place", "name": "Wisconsin, United States" }
+    }
+  ]
+}
+</script>
 
 <!-- Design tokens — Night Shift + Rainbow, all colors via var() -->
 <link rel="stylesheet" href="/static/tokens.css">
@@ -54,6 +120,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
      inline scripts, and the $store.i18n store is registered before deferred
      alpine.min.js can boot. -->
 <script src="/static/lang-toggle.js"></script>
+<script defer src="/static/nav.js"></script>
 <script defer src="/static/alpine.min.js"></script>
 
 <style>
@@ -100,15 +167,18 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     z-index: 1;
   }
 
+  /* The home page's one big sentence. Sized by --hero-size (styles.css), the
+     display step of the shared heading scale; every other page's title is
+     --h1-size. */
   .hero-statement {
-    font-size: clamp(1.15rem, 3.5vw, 2.25rem);
-    font-weight: 600;
-    line-height: 1.28;
-    letter-spacing: -0.01em;
+    font-size: var(--hero-size);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
     color: var(--text);
-    max-width: 34ch;
+    max-width: 22ch;
     margin-inline: auto;
-    margin-block: 0;
+    margin-block: 0.15em 0;
     text-wrap: balance;
   }
 
@@ -120,6 +190,69 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     background-clip: text;
     color: transparent;
     font-weight: 700;
+  }
+
+  /* Light theme: --grad opens on amber (#fbbf24), which is about 1.3:1 against
+     the paper ground, so the first words nearly vanished. In the light theme
+     the phrase runs from the red to the ocean "deep" tokens instead, the
+     design system's own AA-safe pair on paper (measured on the rendered page
+     in this track's check). The dark theme is untouched. */
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) .hero-statement em {
+      background: linear-gradient(100deg, var(--tp-red-deep) 0%, var(--tp-ocean-deep) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+  }
+  :root[data-theme="light"] .hero-statement em {
+    background: linear-gradient(100deg, var(--tp-red-deep) 0%, var(--tp-ocean-deep) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+
+  .hero-lede {
+    max-width: 58ch;
+    margin: clamp(10px, 1.6vw, 16px) auto 0;
+    font-size: clamp(1rem, 2.4vw, 1.15rem);
+    line-height: 1.55;
+    color: var(--muted);
+  }
+
+  /* ── Hero search — the page's main action ──────────────────────── */
+  .hero-search {
+    display: flex;
+    gap: 8px;
+    max-width: 560px;
+    margin: clamp(16px, 2.6vw, 26px) auto 0;
+    text-align: left;
+  }
+  .hero-search-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 52px;
+    padding: 0 16px;
+    font: inherit;
+    font-size: 1.05rem;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-badge);
+  }
+  .hero-search-input::placeholder { color: var(--muted); opacity: 1; }
+  .hero-search-input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .hero-search .btn { min-height: 52px; padding-inline: 22px; flex: 0 0 auto; }
+  .hero-search-hint {
+    max-width: 560px;
+    margin: 8px auto 0;
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+  .hero-search-hint a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+  @media (max-width: 420px) {
+    .hero-search { flex-direction: column; }
   }
 
   /* ── Section band — alternating section tint ────────────────────
@@ -402,9 +535,13 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   }
 
   .county-card {
+    display: block;
+    color: inherit;
+    text-decoration: none;
     cursor: pointer;
     padding: clamp(12px, 2vw, 18px);
   }
+  .county-card:hover { text-decoration: none; }
 
   .county-card-name {
     font-size: 0.9rem;
@@ -472,23 +609,37 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     height: 1.15em;
   }
 
-  /* ── Search input ───────────────────────────────────────────── */
-  .search-wrap {
-    max-width: 420px;
-    margin-bottom: clamp(16px, 2.5vw, 28px);
+  /* The search box lives in the hero (.hero-search); the county grid
+     below filters by the same text. */
+  .clear-search {
+    background: none;
+    border: 0;
+    padding: 4px 0;
+    min-height: 24px;
+    font: inherit;
+    font-size: 0.78rem;
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
   }
+
+  /* Data years under the counts. */
+  .data-years {
+    max-width: var(--wrap);
+    margin: 0 auto;
+    padding: 0 clamp(16px, 3vw, 32px) clamp(10px, 2vw, 20px);
+    text-align: center;
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  .data-years strong { color: var(--text); font-weight: 600; }
+  .data-years a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 
   /* ── Hero ───────────────────────────────────────────────────── */
   .hero {
     margin-bottom: clamp(20px, 3vw, 36px);
-  }
-
-  .hero h1 {
-    font-size: clamp(1.5rem, 4vw, 2.2rem);
-    font-weight: 700;
-    color: var(--text);
-    letter-spacing: -0.01em;
-    margin-bottom: 6px;
   }
 
   .hero-subtitle {
@@ -551,8 +702,8 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     }
 
     .stats-bar {
-      flex-direction: column;
-      align-items: center;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 16px;
     }
   }
@@ -589,22 +740,21 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 </head>
 <body>
 
-<a class="skip-link visually-hidden" href="#main" data-en="Skip to content" data-es="Saltar al contenido">Skip to content</a>
+<a class="skip-link" href="#main" data-en="Skip to content" data-es="Saltar al contenido">Skip to content</a>
 
 <!-- ═══════════════════════════ HEADER ═══════════════════════════ -->
 <header class="site-header">
   <div class="site-header-inner">
-    <a href="/" class="site-logo">
-      <span class="site-logo-accent">PDI</span> Policy Data Infrastructure
-    </a>
-    <nav class="site-nav" aria-label="Main navigation" data-en-aria-label="Main navigation" data-es-aria-label="Navegación principal">
+    <a href="/" class="site-logo"><span class="site-logo-accent">PDI</span> Policy Data Infrastructure</a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-en="Menu" data-es="Menú">Menu</button>
+    <nav class="site-nav" id="site-nav" aria-label="Main navigation" data-en-aria-label="Main navigation" data-es-aria-label="Navegación principal">
       <a href="/" aria-current="page" data-en="Explorer" data-es="Explorador">Explorer</a>
       <a href="/evidence" data-en="Evidence" data-es="Evidencia">Evidence</a>
-      <a href="/candidates" data-en="Candidates" data-es="Candidatos">Candidates</a>
+      <a href="/candidates" data-en="Policies" data-es="Políticas">Policies</a>
       <a href="/compare" data-en="Compare" data-es="Comparar">Compare</a>
       <a href="/composite" data-en="Composites" data-es="Compuestos">Composites</a>
       <a href="/map" data-en="Map" data-es="Mapa">Map</a>
-      <a href="/narrative" data-en="Narrative" data-es="Narrativa">Narrative</a>
+      <a href="/narrative" data-en="Briefs" data-es="Informes">Briefs</a>
       <a href="/chat" data-en="Chat" data-es="Chat">Chat</a>
       <a href="/about" data-en="About" data-es="Acerca de">About</a>
     </nav>
@@ -621,61 +771,79 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
   <!-- ── Return-visit banner (ADR-012 I6) ─────────────────────── -->
   <div x-show="showReturnBanner" x-cloak class="return-banner">
-    <span>👋 <span data-en="Welcome back. Since your last visit, " data-es="Bienvenido de nuevo. Desde tu última visita, ">Welcome back. Since your last visit, </span><strong x-text="returnCounty.name"></strong>'s <span data-en="data was updated." data-es="los datos fueron actualizados.">data was updated.</span></span>
-    <a :href="'/county?geoid=' + returnCounty.geoid" class="btn btn-ghost" style="font-size:0.8rem;" data-en="View changes →" data-es="Ver cambios →">View changes →</a>
+    <span>👋 <span data-en="Welcome back. You last looked at " data-es="Bienvenido de nuevo. La última vez viste ">Welcome back. You last looked at </span><strong x-text="returnCounty.name"></strong>.</span>
+    <a :href="'/county?geoid=' + returnCounty.geoid" class="btn btn-ghost" style="font-size:0.8rem;" data-en="Open county page →" data-es="Abrir la página del condado →">Open county page →</a>
     <button class="banner-dismiss" @click="showReturnBanner = false" aria-label="Dismiss" data-en-aria-label="Dismiss" data-es-aria-label="Descartar" title="Dismiss" data-en-title="Dismiss" data-es-title="Descartar">&times;</button>
   </div>
 
-  <!-- ── Hero Glow ─────────────────────────────────────────────── -->
+  <!-- ── Hero ───────────────────────────────────────────────────
+       The first screen says what this is (free, sourced data on every
+       Wisconsin county and census tract) and puts search where the eye
+       lands. The search box shares its text with the county grid below
+       (countySearch), and a single remaining match opens that county on
+       Enter. -->
   <section class="hero-glow reveal">
-    <span class="section-tag" data-en="OPEN SOURCE · APACHE-2.0" data-es="CÓDIGO ABIERTO · APACHE-2.0">OPEN SOURCE &middot; APACHE-2.0</span>
-    <h1 class="hero-statement">
-      <span data-en="Public data, privately held, " data-es="Los datos públicos, en manos privadas, ">Public data, privately held, </span><em data-en="is the quietest form of exclusion." data-es="son la forma más silenciosa de exclusión.">is the quietest form of exclusion.</em><span data-en=" We've made it public again." data-es=" Los hemos hecho públicos de nuevo."> We've made it public again.</span>
-    </h1>
+    <span class="section-tag" data-en="FREE · OPEN SOURCE · WISCONSIN" data-es="GRATIS · CÓDIGO ABIERTO · WISCONSIN">FREE &middot; OPEN SOURCE &middot; WISCONSIN</span>
+    <h1 class="hero-statement"><em data-en="Free, sourced data" data-es="Datos gratuitos y con fuentes">Free, sourced data</em><span data-en=" on every Wisconsin county and census tract" data-es=" de cada condado y sección censal de Wisconsin"> on every Wisconsin county and census tract</span></h1>
+    <p class="hero-lede" data-en="Poverty, income, health coverage, housing and more. Every figure comes from a public source, and we say which one and which year." data-es="Pobreza, ingresos, cobertura médica, vivienda y más. Cada cifra viene de una fuente pública, y te decimos cuál y de qué año.">Poverty, income, health coverage, housing and more. Every figure comes from a public source, and we say which one and which year.</p>
+
+    <form class="hero-search" role="search" action="/" method="get" @submit.prevent="submitSearch()">
+      <label class="visually-hidden" for="county-search" data-en="Search for a county" data-es="Buscar un condado">Search for a county</label>
+      <input
+        id="county-search"
+        class="hero-search-input"
+        type="search"
+        name="q"
+        autocomplete="off"
+        x-model="countySearch"
+        placeholder="Search for a county…"
+        data-en-placeholder="Search for a county…"
+        data-es-placeholder="Busca un condado…"
+      >
+      <button class="btn btn-primary" type="submit" data-en="Search" data-es="Buscar">Search</button>
+    </form>
+    <p class="hero-search-hint">
+      <span data-en="Type a county name or its five-digit code. Or " data-es="Escribe el nombre de un condado o su código de cinco dígitos. O ">Type a county name or its five-digit code. Or </span><a href="/map" data-en="open the map" data-es="abre el mapa">open the map</a><span data-en=" to see census tracts." data-es=" para ver las secciones censales."> to see census tracts.</span>
+    </p>
   </section>
 
   <!-- ── Scale strip ────────────────────────────────────────────
-       Sits inside the hero's bloom, above the first thread: the
-       statement's receipt. data-count carries the target for
-       TPMotion.counters(); the literal text is what a JS-off or
-       reduced-motion visitor reads, so the two must always agree.
-
-       The literals below are a SHIP-TIME FALLBACK, not the source of
-       truth. data-scale-key binds each figure to a live count that
-       hydrateScaleStrip() (bottom of file) fetches and writes back into
-       both data-count and the text. Two of these were wrong when the
-       hydration was added on 2026-07-29 — "42 variables" against a live
-       51, and "13 sources" against a live 9 — the same rot class as the
-       featured card's stats and chat.js's top-uninsured list before it.
-       Correcting the literal alone would only reset the clock; the
-       hydration is what stops it happening a fourth time.
-
-       Keep the literal honest anyway: it is what a JS-off visitor and
-       every crawler reads, and it is the fallback when the API is
-       unreachable. Unlike the featured card, a stale-but-close scale
-       figure is better than a dash here — this strip is the hero's
-       receipt, and an empty receipt reads as a broken page. -->
+       Every figure is read from the API at load (hydrateScale() at the
+       bottom of the file) and nothing is typed into the markup: until the
+       counts arrive, or if they cannot, each shows a dash. An absent
+       number is honest; a stale one is not. -->
   <div class="stats-bar reveal" style="--d:120">
     <div class="stats-bar-item">
-      <div class="stats-bar-val" data-scale-key="counties" data-count="72" data-duration="900" data-locale="en-US">72</div>
+      <div class="stats-bar-val" data-scale-key="counties">&mdash;</div>
       <div class="stats-bar-label" data-en="Counties" data-es="Condados">Counties</div>
     </div>
     <div class="stats-bar-sep"></div>
     <div class="stats-bar-item">
-      <div class="stats-bar-val" data-scale-key="tracts" data-count="1542" data-duration="900" data-locale="en-US">1,542</div>
-      <div class="stats-bar-label" data-en="Tracts" data-es="Secciones">Tracts</div>
+      <div class="stats-bar-val" data-scale-key="tracts">&mdash;</div>
+      <div class="stats-bar-label" data-en="Census tracts" data-es="Secciones censales">Census tracts</div>
     </div>
     <div class="stats-bar-sep"></div>
     <div class="stats-bar-item">
-      <div class="stats-bar-val" data-scale-key="variables" data-count="51" data-duration="900" data-locale="en-US">51</div>
-      <div class="stats-bar-label" data-en="Variables" data-es="Variables">Variables</div>
+      <div class="stats-bar-val" data-scale-key="variables">&mdash;</div>
+      <div class="stats-bar-label" data-scale-label="variables" data-en="Variables" data-es="Variables">Variables</div>
     </div>
     <div class="stats-bar-sep"></div>
     <div class="stats-bar-item">
-      <div class="stats-bar-val" data-scale-key="sources" data-count="9" data-duration="900" data-locale="en-US">9</div>
-      <div class="stats-bar-label" data-en="Sources" data-es="Fuentes">Sources</div>
+      <div class="stats-bar-val" data-scale-key="sources">&mdash;</div>
+      <div class="stats-bar-label" data-en="Sources with data" data-es="Fuentes con datos">Sources with data</div>
     </div>
   </div>
+
+  <!-- ── Data years ─────────────────────────────────────────────
+       Vintages as the API stores them: ACS 2020-2024 (the API id is
+       ACS-2024-5yr), CDC PLACES 2025 release / 2023 survey data (stored
+       key CDC-PLACES-2023), CDC SVI 2022 and USDA FARA 2019 (read from the
+       vintage field of a county's indicators on the reference API). -->
+  <p class="data-years">
+    <strong data-en="Data years:" data-es="Años de los datos:">Data years:</strong>
+    <span data-en="ACS 2020–2024 5-year estimates · CDC PLACES, 2025 release (2023 survey data) · CDC Social Vulnerability Index, 2022 · USDA Food Access Research Atlas, 2019." data-es="ACS 2020–2024, estimaciones de 5 años · CDC PLACES, edición 2025 (datos de encuesta de 2023) · Índice de Vulnerabilidad Social del CDC, 2022 · Atlas de Acceso a Alimentos del USDA, 2019.">ACS 2020–2024 5-year estimates · CDC PLACES, 2025 release (2023 survey data) · CDC Social Vulnerability Index, 2022 · USDA Food Access Research Atlas, 2019.</span>
+    <a href="/data" data-en="Sources and how to cite" data-es="Fuentes y cómo citar">Sources and how to cite</a>
+  </p>
 
   <!-- ── Thread ─────────────────────────────────────────────────── -->
   <div class="thread thread--tight" style="margin-bottom:0">
@@ -698,7 +866,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             </svg>
           </div>
           <span class="nav-card-title" data-en="Understand your county" data-es="Comprende tu condado">Understand your county</span>
-          <span class="nav-card-desc" data-en="Explore indicators, equity dimensions, and narrative summaries for any Wisconsin county." data-es="Explora indicadores, dimensiones de equidad y resúmenes narrativos para cualquier condado de Wisconsin.">Explore indicators, equity dimensions, and narrative summaries for any Wisconsin county.</span>
+          <span class="nav-card-desc" data-en="Indicators, evidence cards and a short brief for any Wisconsin county." data-es="Indicadores, tarjetas de evidencia y un informe breve de cualquier condado de Wisconsin.">Indicators, evidence cards and a short brief for any Wisconsin county.</span>
           <span class="nav-card-link" data-en="Browse counties →" data-es="Explorar condados →">Browse counties →</span>
         </a>
 
@@ -709,7 +877,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             </svg>
           </div>
           <span class="nav-card-title" data-en="Compare places" data-es="Comparar lugares">Compare places</span>
-          <span class="nav-card-desc" data-en="Side-by-side comparison of counties with delta highlighting — spot the gaps that matter." data-es="Comparación lado a lado de condados con resaltado de diferencias — detecta las brechas que importan.">Side-by-side comparison of counties with delta highlighting — spot the gaps that matter.</span>
+          <span class="nav-card-desc" data-en="Put two counties side by side and see where the numbers differ." data-es="Pon dos condados lado a lado y mira dónde difieren las cifras.">Put two counties side by side and see where the numbers differ.</span>
           <span class="nav-card-link" data-en="Compare counties →" data-es="Comparar condados →">Compare counties →</span>
         </a>
 
@@ -720,7 +888,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             </svg>
           </div>
           <span class="nav-card-title" data-en="See patterns on a map" data-es="Ver patrones en un mapa">See patterns on a map</span>
-          <span class="nav-card-desc" data-en="Spatial choropleth at census-tract resolution — see where inequity clusters geographically." data-es="Coropletas espaciales a resolución de sección censal — ve dónde se agrupa la inequidad geográficamente.">Spatial choropleth at census-tract resolution — see where inequity clusters geographically.</span>
+          <span class="nav-card-desc" data-en="Shaded maps down to the census tract, so you can see how a measure varies from one neighborhood to the next." data-es="Mapas sombreados hasta la sección censal, para ver cómo cambia una medida de un vecindario a otro.">Shaded maps down to the census tract, so you can see how a measure varies from one neighborhood to the next.</span>
           <span class="nav-card-link" data-en="Open map →" data-es="Abrir mapa →">Open map →</span>
         </a>
       </div>
@@ -790,8 +958,8 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
       <!-- Empty state — designed, never blank -->
       <div class="card featured-card featured-card--empty" x-show="!featuredCounty" x-cloak>
         <div class="featured-empty-title" data-en="No county is featured right now" data-es="Ningún condado destacado por ahora">No county is featured right now</div>
-        <p class="featured-empty-note" data-en="The rotating spotlight is unavailable, but all 72 counties are still open below — every indicator, every tract, every source." data-es="El destacado rotativo no está disponible, pero los 72 condados siguen abiertos abajo — cada indicador, cada sección censal, cada fuente.">The rotating spotlight is unavailable, but all 72 counties are still open below — every indicator, every tract, every source.</p>
-        <a href="#counties" class="btn btn-ghost" @click.prevent="scrollToCounties()" data-en="Browse all 72 counties →" data-es="Explorar los 72 condados →">Browse all 72 counties →</a>
+        <p class="featured-empty-note" data-en="The featured county is unavailable, but every county is still open below, with every indicator and every source." data-es="El condado destacado no está disponible, pero todos los condados siguen abiertos abajo, con cada indicador y cada fuente.">The featured county is unavailable, but every county is still open below, with every indicator and every source.</p>
+        <a href="#counties" class="btn btn-ghost" @click.prevent="scrollToCounties()" data-en="Browse all counties →" data-es="Explorar todos los condados →">Browse all counties →</a>
       </div>
     </div>
   </section>
@@ -820,12 +988,12 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     .insight-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 22px; text-align: left; }
     .insight-card { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
     .insight-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .insight-provenance { font-size: .68rem; letter-spacing: .04em; text-transform: uppercase; opacity: .62; white-space: nowrap; }
+    .insight-provenance { font-size: .68rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
     .insight-title { font-size: 1rem; margin: 0; line-height: 1.3; }
     .insight-dir { font-size: .72rem; opacity: .7; margin: -6px 0 0; }
     .insight-rows { display: flex; flex-direction: column; gap: 7px; margin-top: 2px; }
     .insight-row { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 8px; }
-    .insight-row-label { font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; opacity: .6; }
+    .insight-row-label { font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
     .insight-row-county { font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .insight-row-val { font-variant-numeric: tabular-nums; font-weight: 600; }
     .insight-row--gap { border-top: 1px solid currentColor; border-top-color: color-mix(in srgb, currentColor 14%, transparent); padding-top: 7px; margin-top: 2px; }
@@ -834,18 +1002,18 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
   <section class="section-band reveal" id="insights">
     <div class="section-band-inner">
-      <span class="section-tag" data-en="WHAT THE SNAPSHOT SHOWS" data-es="LO QUE MUESTRA LA INSTANTÁNEA">WHAT THE SNAPSHOT SHOWS</span>
+      <span class="section-tag" data-en="THE SPREAD" data-es="LA DIFERENCIA">THE SPREAD</span>
       <h2 class="section-band-heading" data-en="The spread between counties" data-es="La brecha entre condados">The spread between counties</h2>
-      <p class="section-band-subtitle" data-en="Wisconsin's counties are not one place. These gaps are computed live from the embedded ACS snapshot covering all 72 counties — no figure below is typed by hand." data-es="Los condados de Wisconsin no son un solo lugar. Estas brechas se calculan en vivo desde la instantánea ACS incorporada que cubre los 72 condados — ninguna cifra de abajo está escrita a mano.">Wisconsin's counties are not one place. These gaps are computed live from the embedded ACS snapshot covering all 72 counties — no figure below is typed by hand.</p>
+      <p class="section-band-subtitle" data-en="Wisconsin's counties differ a lot. For each measure below, the highest and lowest county are computed in the page from the county table embedded in this site (ACS 2020–2024 5-year estimates); no figure here is typed by hand." data-es="Los condados de Wisconsin son muy distintos. Para cada medida de abajo, el condado más alto y el más bajo se calculan en la página a partir de la tabla de condados incluida en este sitio (estimaciones ACS de 5 años, 2020–2024); ninguna cifra está escrita a mano.">Wisconsin's counties differ a lot. For each measure below, the highest and lowest county are computed in the page from the county table embedded in this site (ACS 2020–2024 5-year estimates); no figure here is typed by hand.</p>
 
       <div class="insight-grid" id="insight-grid">
         <article class="card insight-card reveal" style="--d:0" data-insight-field="poverty_rate">
           <div class="insight-card-head">
             <span class="section-tag" data-en="Poverty" data-es="Pobreza">Poverty</span>
-            <span class="insight-provenance" data-en="ACS snapshot" data-es="Instantánea ACS">ACS snapshot</span>
+            <span class="insight-provenance" data-en="ACS 2020–2024" data-es="ACS 2020–2024">ACS 2020–2024</span>
           </div>
           <h3 class="insight-title" data-en="Poverty rate" data-es="Tasa de pobreza">Poverty rate</h3>
-          <p class="insight-dir" data-en="Higher is worse" data-es="Más alto es peor">Higher is worse</p>
+          <p class="insight-dir" data-en="Share of people with income below the federal poverty level" data-es="Porcentaje de personas con ingresos por debajo del nivel federal de pobreza">Share of people with income below the federal poverty level</p>
           <div class="insight-rows">
             <div class="insight-row"><span class="insight-row-label" data-en="Highest" data-es="Más alta">Highest</span><span class="insight-row-county" data-slot="max-name">—</span><span class="insight-row-val" data-slot="max-val">—</span></div>
             <div class="insight-row"><span class="insight-row-label" data-en="Lowest" data-es="Más baja">Lowest</span><span class="insight-row-county" data-slot="min-name">—</span><span class="insight-row-val" data-slot="min-val">—</span></div>
@@ -856,10 +1024,10 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         <article class="card insight-card reveal" style="--d:80" data-insight-field="uninsured_rate">
           <div class="insight-card-head">
             <span class="section-tag" data-en="Health coverage" data-es="Cobertura médica">Health coverage</span>
-            <span class="insight-provenance" data-en="ACS snapshot" data-es="Instantánea ACS">ACS snapshot</span>
+            <span class="insight-provenance" data-en="ACS 2020–2024" data-es="ACS 2020–2024">ACS 2020–2024</span>
           </div>
           <h3 class="insight-title" data-en="Uninsured rate" data-es="Tasa de personas sin seguro">Uninsured rate</h3>
-          <p class="insight-dir" data-en="Higher is worse" data-es="Más alto es peor">Higher is worse</p>
+          <p class="insight-dir" data-en="Share of people without health insurance" data-es="Porcentaje de personas sin seguro médico">Share of people without health insurance</p>
           <div class="insight-rows">
             <div class="insight-row"><span class="insight-row-label" data-en="Highest" data-es="Más alta">Highest</span><span class="insight-row-county" data-slot="max-name">—</span><span class="insight-row-val" data-slot="max-val">—</span></div>
             <div class="insight-row"><span class="insight-row-label" data-en="Lowest" data-es="Más baja">Lowest</span><span class="insight-row-county" data-slot="min-name">—</span><span class="insight-row-val" data-slot="min-val">—</span></div>
@@ -870,10 +1038,10 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         <article class="card insight-card reveal" style="--d:160" data-insight-field="pct_cost_burdened">
           <div class="insight-card-head">
             <span class="section-tag" data-en="Housing" data-es="Vivienda">Housing</span>
-            <span class="insight-provenance" data-en="ACS snapshot" data-es="Instantánea ACS">ACS snapshot</span>
+            <span class="insight-provenance" data-en="ACS 2020–2024" data-es="ACS 2020–2024">ACS 2020–2024</span>
           </div>
-          <h3 class="insight-title" data-en="Cost-burdened households" data-es="Hogares con carga de costos">Cost-burdened households</h3>
-          <p class="insight-dir" data-en="Higher is worse" data-es="Más alto es peor">Higher is worse</p>
+          <h3 class="insight-title" data-en="Cost-burdened households" data-es="Hogares con carga del costo de vivienda">Cost-burdened households</h3>
+          <p class="insight-dir" data-en="Share of households spending 30% or more of income on housing" data-es="Porcentaje de hogares que gastan 30% o más de sus ingresos en vivienda">Share of households spending 30% or more of income on housing</p>
           <div class="insight-rows">
             <div class="insight-row"><span class="insight-row-label" data-en="Highest" data-es="Más alta">Highest</span><span class="insight-row-county" data-slot="max-name">—</span><span class="insight-row-val" data-slot="max-val">—</span></div>
             <div class="insight-row"><span class="insight-row-label" data-en="Lowest" data-es="Más baja">Lowest</span><span class="insight-row-county" data-slot="min-name">—</span><span class="insight-row-val" data-slot="min-val">—</span></div>
@@ -884,10 +1052,10 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         <article class="card insight-card reveal" style="--d:240" data-insight-field="pct_bachelors_or_higher">
           <div class="insight-card-head">
             <span class="section-tag" data-en="Education" data-es="Educación">Education</span>
-            <span class="insight-provenance" data-en="ACS snapshot" data-es="Instantánea ACS">ACS snapshot</span>
+            <span class="insight-provenance" data-en="ACS 2020–2024" data-es="ACS 2020–2024">ACS 2020–2024</span>
           </div>
           <h3 class="insight-title" data-en="Bachelor's degree or higher" data-es="Licenciatura o superior">Bachelor's degree or higher</h3>
-          <p class="insight-dir" data-en="Higher is better" data-es="Más alto es mejor">Higher is better</p>
+          <p class="insight-dir" data-en="Share of adults 25 and older with a bachelor&#39;s degree or higher" data-es="Porcentaje de adultos de 25 años o más con licenciatura o superior">Share of adults 25 and older with a bachelor&#39;s degree or higher</p>
           <div class="insight-rows">
             <div class="insight-row"><span class="insight-row-label" data-en="Highest" data-es="Más alta">Highest</span><span class="insight-row-county" data-slot="max-name">—</span><span class="insight-row-val" data-slot="max-val">—</span></div>
             <div class="insight-row"><span class="insight-row-label" data-en="Lowest" data-es="Más baja">Lowest</span><span class="insight-row-county" data-slot="min-name">—</span><span class="insight-row-val" data-slot="min-val">—</span></div>
@@ -896,7 +1064,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         </article>
       </div>
 
-      <p class="section-band-subtitle" style="margin-top:18px;font-size:.82rem;opacity:.72" data-en="Source: American Community Survey 5-year estimates, embedded snapshot. Live platform indicators are shown on each county page." data-es="Fuente: estimaciones de 5 años de la American Community Survey, instantánea incorporada. Los indicadores en vivo de la plataforma se muestran en cada página de condado.">Source: American Community Survey 5-year estimates, embedded snapshot. Live platform indicators are shown on each county page.</p>
+      <p class="section-band-subtitle" style="margin-top:18px;font-size:.82rem;opacity:.72" data-en="Source: U.S. Census Bureau, American Community Survey, ACS 2020–2024 5-year estimates. Each county page shows every indicator with its source." data-es="Fuente: Oficina del Censo de EE. UU., American Community Survey, ACS 2020–2024, estimaciones de 5 años. Cada página de condado muestra todos los indicadores con su fuente.">Source: U.S. Census Bureau, American Community Survey, ACS 2020–2024 5-year estimates. Each county page shows every indicator with its source.</p>
     </div>
   </section>
 
@@ -936,30 +1104,22 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   })();
   </script>
 
-  <!-- ── County Grid Section ────────────────────────────────────── -->
+  <!-- ── County Grid Section ────────────────────────────────────
+       Cards are real links, so Tab, Enter and the browser's own
+       open-in-new-tab all work. Arrow keys move between cards (roving
+       tabindex: one card is a tab stop, so a keyboard user is not made to
+       Tab through every county to get past the grid). Hrefs are written
+       in English form; nav.js adds /es on Spanish pages. -->
   <section class="section-band section-band--alt reveal" id="counties">
     <div class="section-band-inner">
       <span class="section-tag" data-en="EXPLORE" data-es="EXPLORAR">EXPLORE</span>
-      <h2 class="section-band-heading" data-en="All 72 Wisconsin Counties" data-es="Los 72 Condados de Wisconsin">All 72 Wisconsin Counties</h2>
-      <p class="section-band-subtitle" data-en="Select a county to view detailed indicators, evidence cards, and narrative summaries." data-es="Selecciona un condado para ver indicadores detallados, fichas de evidencia y resúmenes narrativos.">Select a county to view detailed indicators, evidence cards, and narrative summaries.</p>
-
-      <!-- ── Search ──────────────────────────────────────────────── -->
-      <div class="search-wrap">
-        <input
-          type="search"
-          x-model="countySearch"
-          placeholder="Search counties by name…"
-          data-en-placeholder="Search counties by name…"
-          data-es-placeholder="Buscar condados por nombre…"
-          aria-label="Search counties by name"
-          data-en-aria-label="Search counties by name"
-          data-es-aria-label="Buscar condados por nombre"
-        >
-      </div>
+      <h2 class="section-band-heading" data-en="Wisconsin counties" data-es="Condados de Wisconsin">Wisconsin counties</h2>
+      <p class="section-band-subtitle" data-en="Choose a county to see its indicators, evidence cards and brief." data-es="Elige un condado para ver sus indicadores, tarjetas de evidencia e informe.">Choose a county to see its indicators, evidence cards and brief.</p>
 
       <!-- ── Grid header ────────────────────────────────────────── -->
       <div class="county-grid-header" x-show="!countiesLoading && !countiesError">
-        <span class="county-grid-count" x-text="gridCount()"></span>
+        <span class="county-grid-count" role="status" x-text="gridCount()"></span>
+        <button type="button" class="clear-search" x-show="countySearch" x-cloak @click="clearSearch()" data-en="Clear search" data-es="Borrar búsqueda">Clear search</button>
       </div>
 
       <!-- ── Skeleton loading ────────────────────────────────────── -->
@@ -981,15 +1141,19 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         <button class="btn btn-ghost" @click="loadCounties()" style="margin-left:1em" data-en="Retry" data-es="Reintentar">Retry</button>
       </div>
 
+      <noscript>
+        <p class="state-empty"><span data-en="The county list needs JavaScript. You can still " data-es="La lista de condados necesita JavaScript. Aun así puedes ">The county list needs JavaScript. You can still </span><a href="/map" data-en="open the map" data-es="abrir el mapa">open the map</a><span data-en=" or " data-es=" o "> or </span><a href="/compare" data-en="compare two counties" data-es="comparar dos condados">compare two counties</a>.</p>
+      </noscript>
+
       <!-- ── County grid ─────────────────────────────────────────── -->
       <div x-show="!countiesLoading && !countiesError && filteredCounties.length > 0" x-cloak>
-        <div class="county-grid" @keydown="handleGridKeydown($event)">
-          <template x-for="c in filteredCounties" :key="c.geoid">
-            <div
+        <div class="county-grid" @keydown="handleGridKeydown($event)" @focusin="noteGridFocus($event)">
+          <template x-for="(c, i) in filteredCounties" :key="c.geoid">
+            <a
               class="card card-hover county-card"
-              tabindex="0"
-              @keydown="handleGridKeydown($event)"
-              @click="window.location = '/county?geoid=' + c.geoid"
+              :href="'/county?geoid=' + c.geoid"
+              :tabindex="i === gridActive ? 0 : -1"
+              :data-index="i"
             >
               <div class="county-card-name" x-text="c.name"></div>
               <div class="county-card-geoid" x-text="c.geoid"></div>
@@ -997,7 +1161,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                 <span class="county-card-pop-val" x-text="fmtPop(c.population)"></span>
                 <span class="county-card-pop-label" data-en="pop." data-es="pob.">pop.</span>
               </div>
-            </div>
+            </a>
           </template>
         </div>
       </div>
@@ -1017,9 +1181,15 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
 <!-- ═══════════════════════════ FOOTER ═══════════════════════════ -->
 <footer class="site-footer">
-  Policy Data Infrastructure &middot;
-  <a href="https://github.com/DojoGenesis/policy-data-infrastructure" target="_blank" rel="noopener">DojoGenesis</a>
-  &middot; Apache-2.0
+  <p><span data-en="Policy Data Infrastructure · a TresPies LLC project · Apache-2.0" data-es="Policy Data Infrastructure · un proyecto de TresPies LLC · Apache-2.0">Policy Data Infrastructure · a TresPies LLC project · Apache-2.0</span></p>
+  <nav class="footer-links" aria-label="Footer" data-en-aria-label="Footer" data-es-aria-label="Pie de página">
+    <a href="https://github.com/DojoGenesis/policy-data-infrastructure" rel="noopener" data-en="Source" data-es="Código fuente">Source</a>
+    <a href="/data" data-en="Data &amp; citation" data-es="Datos y cómo citar">Data &amp; citation</a>
+    <a href="/privacy" data-en="Privacy" data-es="Privacidad">Privacy</a>
+    <a href="/accessibility" data-en="Accessibility" data-es="Accesibilidad">Accessibility</a>
+    <a href="https://trespiesdesign.com" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
+  </nav>
+  <p class="footer-sister"><a href="https://madisonequitydata.org" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
 </footer>
 
 <script src="/static/theme-toggle.js"></script>
@@ -1074,14 +1244,14 @@ function countyExplorer() {
            tradeoff (operator decision 2026-07-29): the vintage is rendered on
            the card so staleness is visible to a reader rather than silent.
            Re-check when the vintage shown is more than ~2 years old. */
-        story: 'Home to Wisconsin\'s largest city, Milwaukee County anchors the state\'s economy with a $78.8B county GDP — yet roughly a quarter of its census tracts are flagged for persistent poverty. The county carries the heaviest equity load in the state, with health-insurance gaps and food-access deserts concentrated in historically redlined neighborhoods.',
+        story: 'Home to Wisconsin\'s largest city, Milwaukee County anchors the state\'s economy with a $78.8B county GDP — yet about a quarter of its census tracts are flagged for persistent poverty. ',
         sources: 'GDP: U.S. Bureau of Economic Analysis, GDP by County (CAGDP2), 2024 · Persistent poverty: USDA ERS Poverty Area Measures, Sept 2025 (78 of 302 tracts)',
         /* Spanish siblings — translated prose only, same figures as the English
            original above (fact-checked 2026-07-29, see the block comment
            above this pool). No number here is new: everything present was
            already in the English story/sources; nothing from the live-derived
            stat row (population / poverty_rate / indicator_count) is restated. */
-        storyEs: 'Hogar de la ciudad más grande de Wisconsin, el condado de Milwaukee sostiene la economía del estado con un PIB de $78.8 mil millones — y, aun así, aproximadamente una cuarta parte de sus secciones censales están señaladas por pobreza persistente. El condado carga con la mayor brecha de equidad del estado, con vacíos en la cobertura de salud y desiertos de acceso alimentario concentrados en vecindarios históricamente marcados por el redlining.',
+        storyEs: 'Hogar de la ciudad más grande de Wisconsin, el condado de Milwaukee sostiene la economía del estado con un PIB de $78.8 mil millones — y, aun así, aproximadamente una cuarta parte de sus secciones censales están señaladas por pobreza persistente.',
         sourcesEs: 'PIB: Oficina de Análisis Económico de EE. UU. (BEA), PIB por Condado (CAGDP2), 2024 · Pobreza persistente: USDA ERS, Medidas de Áreas de Pobreza, sept. 2025 (78 de 302 secciones censales)'
       },
       {
@@ -1103,9 +1273,9 @@ function countyExplorer() {
            Dropped entirely: "fastest-growing county". Largest absolute gain is
            supported; "fastest" is a RATE claim nobody verified, so it is gone
            rather than hedged. Same vintage-visibility tradeoff as Milwaukee. */
-        story: 'Driven by Madison\'s tech and university sectors, Dane County added more than 73,000 residents between the 2010 and 2020 censuses — while cost burden climbed for renter households even as it eased for owners. The prosperity gap between the isthmus and the rural townships is among the widest in the state.',
+        story: 'Driven by Madison\'s tech and university sectors, Dane County added more than 73,000 residents between the 2010 and 2020 censuses — while cost burden climbed for renter households even as it eased for owners.',
         sources: 'Population: U.S. Census Bureau, 2010 & 2020 Decennial Census · Renter cost burden: HUD CHAS / ACS 2011-15 (UW–Madison IRP) and ACS 2022 (Wisconsin Policy Forum)',
-        storyEs: 'Impulsado por los sectores de tecnología y universidad de Madison, el condado de Dane sumó más de 73,000 residentes entre los censos de 2010 y 2020, mientras la carga del costo de vivienda aumentaba para los hogares inquilinos incluso cuando disminuía para los propietarios. La brecha de prosperidad entre el istmo y los municipios rurales es una de las más amplias del estado.',
+        storyEs: 'Impulsado por los sectores de tecnología y universidad de Madison, el condado de Dane sumó más de 73,000 residentes entre los censos de 2010 y 2020, mientras la carga del costo de vivienda aumentaba para los hogares inquilinos incluso cuando disminuía para los propietarios.',
         sourcesEs: 'Población: Oficina del Censo de EE. UU., Censo Decenal 2010 y 2020 · Carga de costo para inquilinos: HUD CHAS / ACS 2011-15 (IRP de UW–Madison) y ACS 2022 (Wisconsin Policy Forum)'
       },
       {
@@ -1119,12 +1289,12 @@ function countyExplorer() {
            to point at. The true and sharper fact is that Menominee has the
            HIGHEST poverty rate of all 72 counties (21.2%, ~2.0x the county
            mean), which the derived stats row now shows rather than asserts. */
-        story: 'The smallest and most rural county in Wisconsin, coextensive with the Menominee Indian Reservation. Fewer than five thousand residents live here — and they carry the highest poverty rate of any county in the state. This is why open data matters: without it, a county this small is invisible to policy.',
+        story: 'The smallest county in Wisconsin by population, coextensive with the Menominee Indian Reservation. Fewer than five thousand residents live here — and they carry the highest poverty rate of any county in the state. Open data is how a county this small gets counted.',
         /* No external citation needed: every claim here is checkable against
            PDI's own API, which is the point worth making on this card. */
-        sources: 'Poverty rank and population: PDI, ACS via /v1/policy — highest of all 72 Wisconsin counties',
-        storyEs: 'El condado más pequeño y más rural de Wisconsin, con los mismos límites que la Reserva India Menominee. Aquí viven menos de cinco mil residentes — y cargan con la tasa de pobreza más alta de cualquier condado del estado. Por eso importan los datos abiertos: sin ellos, un condado tan pequeño es invisible para la política pública.',
-        sourcesEs: 'Clasificación de pobreza y población: PDI, ACS vía /v1/policy — la más alta de los 72 condados de Wisconsin'
+        sources: 'Poverty rate and population: ACS 2020–2024 5-year estimates, as stored by PDI; the highest poverty rate of any Wisconsin county',
+        storyEs: 'El condado con menos habitantes de Wisconsin, con los mismos límites que la reserva indígena Menominee. Aquí viven menos de cinco mil residentes — y tienen la tasa de pobreza más alta de cualquier condado del estado. Gracias a los datos abiertos, un condado tan pequeño también aparece en las cifras.',
+        sourcesEs: 'Tasa de pobreza y población: ACS 2020–2024, estimaciones de 5 años, tal como las guarda PDI; la tasa de pobreza más alta de cualquier condado de Wisconsin'
       }
   ];
 
@@ -1138,6 +1308,8 @@ function countyExplorer() {
     countiesLoading: false,
     countiesError: '',
     countySearch: '',
+    /* Roving tabindex for the grid: the one card that is a tab stop. */
+    gridActive: 0,
 
     /* ── Return-visit tracking (ADR-012 I6) ──────────────────── */
     showReturnBanner: false,
@@ -1151,13 +1323,80 @@ function countyExplorer() {
        state instead of throwing eight expression errors. */
     featuredCounty: FEATURED_POOL[todayIndex] || null,
 
+    /* Matches a county name (with or without the word "County") or the start
+       of its five-digit code. The search box and the grid read this one list. */
     get filteredCounties() {
-      if (!this.countySearch.trim()) return this.allCounties;
-      const q = this.countySearch.toLowerCase();
-      return this.allCounties.filter(c => c.name.toLowerCase().includes(q));
+      const raw = (this.countySearch || '').trim().toLowerCase();
+      if (!raw) return this.allCounties;
+      const q = raw.replace(/\s+county$/, '');
+      return this.allCounties.filter(c =>
+        c.name.toLowerCase().includes(q) || String(c.geoid || '').indexOf(q) === 0
+      );
+    },
+
+    /* The page's address prefix for programmatic navigation (contract 9d). */
+    langPrefix() {
+      return (location.pathname === '/es' || location.pathname.indexOf('/es/') === 0) ? '/es' : '';
+    },
+
+    /* Enter in the search box: one match opens that county; an exact name wins
+       over longer names that contain it (Green / Green Lake); otherwise the
+       grid already shows the matches, so bring it into view. */
+    submitSearch() {
+      const list = this.filteredCounties;
+      const q = (this.countySearch || '').trim().toLowerCase().replace(/\s+county$/, '');
+      let hit = list.length === 1 ? list[0] : null;
+      if (!hit && q) {
+        const exact = list.filter(c => c.name.toLowerCase().replace(/\s+county$/, '') === q || c.geoid === q);
+        if (exact.length === 1) hit = exact[0];
+      }
+      if (hit) {
+        window.location.href = this.langPrefix() + '/county?geoid=' + encodeURIComponent(hit.geoid);
+      } else {
+        this.scrollToCounties();
+      }
+    },
+
+    clearSearch() {
+      this.countySearch = '';
+      const el = document.getElementById('county-search');
+      if (el) el.focus();
+    },
+
+    /* Keep ?q= in the address, so Back, a reload and a shared link all land on
+       the same search, and the grid and the box cannot disagree. */
+    writeSearchToUrl() {
+      try {
+        const sp = new URLSearchParams(window.location.search);
+        const q = (this.countySearch || '').trim();
+        if (q) sp.set('q', q); else sp.delete('q');
+        const qs = sp.toString();
+        const next = window.location.pathname + (qs ? '?' + qs : '') + window.location.hash;
+        if (next !== window.location.pathname + window.location.search + window.location.hash) {
+          window.history.replaceState(window.history.state, '', next);
+        }
+      } catch (e) { /* history may be unavailable */ }
+    },
+
+    /* The browser restores a form field's text after Back without telling the
+       page; pull whatever the box (or the address) says into the state. */
+    syncSearchFromPage() {
+      const el = document.getElementById('county-search');
+      let v = el ? el.value : '';
+      if (!v) {
+        try { v = new URLSearchParams(window.location.search).get('q') || ''; } catch (e) { v = ''; }
+      }
+      if (v !== this.countySearch) this.countySearch = v;
     },
 
     init() {
+      try { this.countySearch = new URLSearchParams(window.location.search).get('q') || ''; } catch (e) { /* no URL API */ }
+      this.$watch('countySearch', () => { this.gridActive = 0; this.writeSearchToUrl(); });
+      const resync = () => this.syncSearchFromPage();
+      window.addEventListener('pageshow', resync);
+      window.addEventListener('popstate', resync);
+      setTimeout(resync, 0);
+      setTimeout(resync, 300);
       this.loadCounties();
       this.checkReturnVisit();
       /* Track language for reactive dynamic strings */
@@ -1209,7 +1448,7 @@ function countyExplorer() {
       this.countiesLoading = true;
       this.countiesError = '';
       try {
-        var resp = await fetch('/v1/policy/geographies?level=county&state_fips=55&limit=72');
+        var resp = await fetch('/v1/policy/geographies?level=county&state_fips=55&limit=200');
         if (!resp.ok) throw new Error((L ? L.t('api.error') : 'API error') + ': ' + resp.status + ' ' + resp.statusText);
         var data = await resp.json();
         this.allCounties = data.items || [];
@@ -1305,47 +1544,41 @@ function countyExplorer() {
       if (el) el.scrollIntoView({ behavior: 'smooth' });
     },
 
-    /* ── Arrow-key grid navigation ──────────────────────────── */
+    /* ── Arrow-key grid navigation ──────────────────────────────
+       The cards are links, so Tab and Enter work natively. Arrow keys move
+       focus between cards, Home and End jump to the first and last. The
+       grid is found from the event (the handler is on the grid), not from
+       `this.$el`, which inside a handler is the card that was focused. */
+    noteGridFocus(e) {
+      const card = e.target && e.target.closest ? e.target.closest('.county-card') : null;
+      if (!card) return;
+      const i = parseInt(card.getAttribute('data-index'), 10);
+      if (!isNaN(i)) this.gridActive = i;
+    },
+
     handleGridKeydown(e) {
-      const grid = this.$el.querySelector('.county-grid');
-      const cards = grid ? grid.querySelectorAll('.county-card') : [];
+      const grid = e.currentTarget;
+      const cards = grid ? Array.from(grid.querySelectorAll('.county-card')) : [];
       const len = cards.length;
       if (!len) return;
-
-      const current = document.activeElement;
-      let idx = Array.from(cards).indexOf(current);
-      if (idx === -1) { cards[0].focus(); return; }
-
-      const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
-
+      const current = e.target && e.target.closest ? e.target.closest('.county-card') : null;
+      let idx = cards.indexOf(current);
+      if (idx === -1) return;
+      const cols = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').length);
+      let next = idx;
       switch (e.key) {
-        case 'ArrowRight':
-          e.preventDefault();
-          idx = Math.min(idx + 1, len - 1);
-          cards[idx].focus();
-          break;
-        case 'ArrowLeft':
-          e.preventDefault();
-          idx = Math.max(idx - 1, 0);
-          cards[idx].focus();
-          break;
-        case 'ArrowDown':
-          e.preventDefault();
-          idx = Math.min(idx + cols, len - 1);
-          cards[idx].focus();
-          break;
-        case 'ArrowUp':
-          e.preventDefault();
-          idx = Math.max(idx - cols, 0);
-          cards[idx].focus();
-          break;
-        case 'Enter':
-          if (current && current.classList.contains('county-card')) {
-            e.preventDefault();
-            current.click();
-          }
-          break;
+        case 'ArrowRight': next = Math.min(idx + 1, len - 1); break;
+        case 'ArrowLeft':  next = Math.max(idx - 1, 0); break;
+        case 'ArrowDown':  next = Math.min(idx + cols, len - 1); break;
+        case 'ArrowUp':    next = Math.max(idx - cols, 0); break;
+        case 'Home':       next = 0; break;
+        case 'End':        next = len - 1; break;
+        default: return;
       }
+      e.preventDefault();
+      this.gridActive = next;
+      cards[next].setAttribute('tabindex', '0');
+      cards[next].focus();
     }
   };
 }
@@ -1378,82 +1611,90 @@ function countyExplorer() {
 </script>
 
 <script>
-  /* ── Scale strip hydration ───────────────────────────────────────
-     The four hero figures are the platform's headline claim about its own
-     size, and they were hand-maintained literals: "42 variables from 13
-     sources" against a live 51 and 9. Same failure class as the featured
-     card's stats and the chat prompt's top-uninsured list (dc84998) — a
-     number that was true once, still asserting itself, with nothing
-     failing loudly enough to notice.
-
-     Correcting the literals alone would just restart that clock, so the
-     displayed value is now read from the API on every load and the literal
-     demoted to a ship-time fallback.
-
-     Racing the count-up is the only subtlety. counters() animates toward
-     whatever data-count holds when it fires, and it fires the moment the
-     strip reveals — well before these fetches land. So:
-       1. data-count is rewritten as soon as a value arrives. If counters()
-          has not fired yet (the common case on a cold load), it simply
-          animates to the correct number and nothing else is needed.
-       2. After the animation window has certainly closed, the text is
-          reconciled once. That covers the case where counters() already
-          finished on the stale target.
-     When the literal already matches live — which is the normal state —
-     both steps are no-ops and nothing moves on screen. The correction path
-     is invisible unless it is actually needed.
-
-     Failure is silent by design: any fetch that rejects leaves that figure
-     at its literal. A hero strip is not the place to surface an API error,
-     and unlike the featured card's per-county stats, a slightly stale
-     platform-scale number is not a false claim about a specific place. */
+  /* ── Scale strip: counts come from the API, none are typed here ────
+     Counties and census tracts: GET /v1/policy/geographies?level=...&limit=1.
+       A response that carries `count` is the current shape and its `total`
+       is the real number of matching rows. A response WITHOUT `count` is the
+       old shape, where `total` is only the size of the page that came back,
+       so the real figure is found by counting the rows of a full list
+       (following offset). Both shapes work.
+     Sources: `sources_with_data` from GET /v1/policy/sources (the number of
+       sources that actually hold rows); older responses without the field are
+       counted from each source's status.
+     Variables: GET /v1/policy/variables. When variables carry
+       `levels_with_data`, only the ones with data at some level are counted
+       and the label says so; otherwise the total is shown as "Variables".
+     Any failure leaves that figure at its dash: an absent number is honest,
+     a stale one is not. */
   (function () {
-    var SOURCES = {
-      counties:  '/v1/policy/geographies?level=county&state_fips=55&limit=1',
-      tracts:    '/v1/policy/geographies?level=tract&limit=1',
-      variables: '/v1/policy/variables',
-      sources:   '/v1/policy/sources'
-    };
-    /* `total` is authoritative on all four: verified 2026-07-29 that it
-       reports the unfiltered count, not the page size, at limit 1/5/100/1000.
-       (TODO.md carried a stale note claiming it echoed the limit — measured
-       false.) limit=1 keeps the geography payloads to a single row, since
-       only the count is wanted. */
-    function readTotal(d) {
-      if (!d || typeof d !== 'object') { return null; }
-      if (typeof d.total === 'number') { return d.total; }
-      var arr = d.variables || d.sources || d.items;
-      return Array.isArray(arr) ? arr.length : null;
+    var PAGE = 2000;
+
+    function getJSON(url) {
+      return fetch(url).then(function (r) {
+        if (!r.ok) { throw new Error('HTTP ' + r.status); }
+        return r.json();
+      });
     }
 
-    function apply(el, n, writeText) {
-      if (n == null || !isFinite(n) || n <= 0) { return; }
-      el.setAttribute('data-count', String(n));
-      if (!writeText) { return; }
-      var loc = el.getAttribute('data-locale') || 'en-US';
-      var next;
-      try { next = Number(n).toLocaleString(loc); } catch (e) { next = String(n); }
-      if (el.textContent.trim() !== next) { el.textContent = next; }
+    function countRows(base) {
+      var n = 0;
+      function next(offset, guard) {
+        return getJSON(base + '&limit=' + PAGE + '&offset=' + offset).then(function (d) {
+          var rows = (d && d.items) || [];
+          n += rows.length;
+          /* An older server may cap a page below the limit asked for, so keep
+             going until a page comes back empty. */
+          if (rows.length === 0 || guard >= 40) { return n; }
+          return next(offset + rows.length, guard + 1);
+        });
+      }
+      return next(0, 0);
+    }
+
+    function geographyTotal(base) {
+      return getJSON(base + '&limit=1').then(function (d) {
+        if (d && typeof d.count === 'number' && typeof d.total === 'number') { return d.total; }
+        return countRows(base);
+      });
+    }
+
+    function sourcesWithData() {
+      return getJSON('/v1/policy/sources').then(function (d) {
+        if (d && typeof d.sources_with_data === 'number') { return d.sources_with_data; }
+        var list = (d && d.sources) || [];
+        return list.filter(function (x) { return x && x.status === 'loaded'; }).length;
+      });
+    }
+
+    function variableCount() {
+      return getJSON('/v1/policy/variables').then(function (d) {
+        var list = (d && d.variables) || [];
+        var tagged = list.some(function (v) { return v && Array.isArray(v.levels_with_data); });
+        if (!tagged) { return { n: list.length, withData: false }; }
+        return { n: list.filter(function (v) { return v.levels_with_data.length > 0; }).length, withData: true };
+      });
+    }
+
+    function show(key, n) {
+      var el = document.querySelector('[data-scale-key="' + key + '"]');
+      if (!el || n == null || !isFinite(n)) { return; }
+      var lang = window.LangToggle ? window.LangToggle.getLang() : 'en';
+      el.textContent = Number(n).toLocaleString(lang === 'es' ? 'es-US' : 'en-US');
     }
 
     function hydrate() {
-      Object.keys(SOURCES).forEach(function (key) {
-        var el = document.querySelector('[data-scale-key="' + key + '"]');
-        if (!el) { return; }
-        fetch(SOURCES[key])
-          .then(function (r) { return r.ok ? r.json() : null; })
-          .then(function (d) {
-            var n = readTotal(d);
-            if (n == null) { return; }
-            apply(el, n, false);
-            /* Reconcile the rendered text once the count-up can no longer be
-               mid-flight. data-duration is the tween length; the padding
-               covers reveal delay (--d) and scheduling jitter. */
-            var dur = parseInt(el.getAttribute('data-duration'), 10) || 900;
-            setTimeout(function () { apply(el, n, true); }, dur + 600);
-          })
-          .catch(function () { /* keep the literal — see note above */ });
-      });
+      geographyTotal('/v1/policy/geographies?level=county&state_fips=55').then(function (n) { show('counties', n); }).catch(function () {});
+      geographyTotal('/v1/policy/geographies?level=tract&state_fips=55').then(function (n) { show('tracts', n); }).catch(function () {});
+      sourcesWithData().then(function (n) { show('sources', n); }).catch(function () {});
+      variableCount().then(function (r) {
+        show('variables', r.n);
+        var lab = document.querySelector('[data-scale-label="variables"]');
+        if (lab && r.withData) {
+          lab.setAttribute('data-en', 'Variables with data');
+          lab.setAttribute('data-es', 'Variables con datos');
+          lab.textContent = (window.LangToggle && window.LangToggle.isES()) ? 'Variables con datos' : 'Variables with data';
+        }
+      }).catch(function () {});
     }
 
     if (document.readyState === 'loading') {
@@ -1464,12 +1705,11 @@ function countyExplorer() {
   })();
 </script>
 
-<!-- Service Worker registration (ADR-012 I7: PWA offline) -->
+<!-- Service worker: offline support. Its cache version is VERSION in sw.js; changing
+     that file makes the browser fetch the new worker and drop the old caches. -->
 <script>
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js').then(function(reg) {
-    console.log('[PDI] Service Worker registered:', reg.scope);
-  }).catch(function(err) {
+  navigator.serviceWorker.register('/sw.js').catch(function (err) {
     console.warn('[PDI] Service Worker registration failed:', err.message);
   });
 }

@@ -46,10 +46,13 @@ type Geography struct {
 	Name         string  `json:"name"`
 	StateFIPS    string  `json:"state_fips,omitempty"`
 	CountyFIPS   string  `json:"county_fips,omitempty"`
-	Population   int     `json:"population"`
+	// Population, Lat and Lon are 0 when unknown (no loaded population, no
+	// stored centroid), and omitempty drops them from JSON rather than
+	// reporting a population of 0 or a point at 0,0.
+	Population   int     `json:"population,omitempty"`
 	LandAreaM2   float64 `json:"land_area_m2"`
-	Lat          float64 `json:"lat"`
-	Lon          float64 `json:"lon"`
+	Lat          float64 `json:"lat,omitempty"`
+	Lon          float64 `json:"lon,omitempty"`
 }
 
 // LevelFromString parses a level name (case-sensitive) and returns the

@@ -12,6 +12,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/DojoGenesis/policy-data-infrastructure/pkg/gateway"
 	"github.com/DojoGenesis/policy-data-infrastructure/pkg/geo"
 	"github.com/DojoGenesis/policy-data-infrastructure/pkg/stats"
 	"github.com/DojoGenesis/policy-data-infrastructure/pkg/store"
@@ -278,12 +279,20 @@ func runCompositeAnalysis(
 		return "", fmt.Errorf("composite: PutAnalysis: %w", err)
 	}
 
+	// The percentile column holds a real 0-100 rank within this run (it used
+	// to hold the raw score).
+	pcts := gateway.Percentiles100(scores)
+
 	analysisScores := make([]store.AnalysisScore, 0, len(geoids))
 	for i, geoid := range geoids {
 		sc := scores[i]
 		scoreVal := 0.0
+		pctVal := 0.0
 		if sc != nil {
 			scoreVal = *sc
+		}
+		if pcts[i] != nil {
+			pctVal = *pcts[i]
 		}
 		rank := i + 1
 		analysisScores = append(analysisScores, store.AnalysisScore{
@@ -291,7 +300,7 @@ func runCompositeAnalysis(
 			GEOID:      geoid,
 			Score:      scoreVal,
 			Rank:       &rank,
-			Percentile: scoreVal,
+			Percentile: pctVal,
 			Tier:       tierAssign[i],
 		})
 	}

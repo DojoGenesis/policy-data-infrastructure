@@ -24,6 +24,10 @@ type PolicyPlugin struct {
 	store   store.Store
 	varMeta map[string]store.VariableMeta // variable_id -> metadata, populated at startup
 
+	// coverage caches which levels hold data per variable (GET /variables,
+	// GET /sources); see sources.go.
+	coverage coverageCache
+
 	// Queued-run surface (ADR-014 D3/D10). runToken empty = open access
 	// with the budget as the only gate.
 	runBudget *RunBudget
@@ -74,12 +78,19 @@ func (p *PolicyPlugin) Health() error { return nil }
 func (p *PolicyPlugin) RegisterRoutes(group *gin.RouterGroup) {
 	geoidMW := ValidateGEOID()
 
+	// Every JSON POST body is capped (contract 9f); an over-cap body is 413
+	// request_too_large. GET routes are also registered for HEAD.
+	group.Use(BodyLimit(MaxJSONBodyBytes))
+	// NUL bytes and invalid UTF-8 in the path or query are a 400, not a
+	// database error surfacing as a 500.
+	group.Use(RejectBadText())
+
 	// Geography endpoints.
-	group.GET("/geographies", p.handleListGeographies)
-	group.GET("/geographies/:geoid", geoidMW, p.handleGetGeography)
-	group.GET("/geographies/:geoid/children", geoidMW, p.handleGetChildren)
-	group.GET("/geographies/:geoid/indicators", geoidMW, p.handleGetIndicators)
-	group.GET("/geographies/:geoid/ranks", geoidMW, p.handleGetRanks)
+	GetHead(group, "/geographies", p.handleListGeographies)
+	GetHead(group, "/geographies/:geoid", geoidMW, p.handleGetGeography)
+	GetHead(group, "/geographies/:geoid/children", geoidMW, p.handleGetChildren)
+	GetHead(group, "/geographies/:geoid/indicators", geoidMW, p.handleGetIndicators)
+	GetHead(group, "/geographies/:geoid/ranks", geoidMW, p.handleGetRanks)
 
 	// Query & comparison.
 	group.POST("/query", p.handleQuery)
@@ -87,24 +98,24 @@ func (p *PolicyPlugin) RegisterRoutes(group *gin.RouterGroup) {
 
 	// Generation.
 	group.POST("/generate/narrative", p.handleGenerateNarrative)
-	group.GET("/generate/narrative/:analysis_id", p.handleServeNarrative)
+	GetHead(group, "/generate/narrative/:analysis_id", p.handleServeNarrative)
 	group.POST("/generate/deliverable", p.handleGenerateDeliverable)
 
 	// Pipeline.
 	group.POST("/pipeline/run", p.handlePipelineRun)
-	group.GET("/pipeline/events", p.handlePipelineEvents)
+	GetHead(group, "/pipeline/events", p.handlePipelineEvents)
 
 	// Variable metadata catalog.
-	group.GET("/variables", p.handleListVariables)
+	GetHead(group, "/variables", p.handleListVariables)
 
 	// Analysis runs + detail + scores. The POST is the queued-run surface:
 	// auth (when configured) and the run budget gate it BEFORE the endpoint
 	// does any work (ADR-014 D10).
-	group.GET("/analyses", p.handleListAnalyses)
+	GetHead(group, "/analyses", p.handleListAnalyses)
 	group.POST("/analyses", runAuthMiddleware(p.runToken), p.handleCreateAnalysisRun)
-	group.GET("/analyses/runs/:id", p.handleGetAnalysisRun)
-	group.GET("/analyses/:id", p.handleGetAnalysis)
-	group.GET("/analyses/:id/scores", p.handleGetAnalysisScores)
+	GetHead(group, "/analyses/runs/:id", p.handleGetAnalysisRun)
+	GetHead(group, "/analyses/:id", p.handleGetAnalysis)
+	GetHead(group, "/analyses/:id/scores", p.handleGetAnalysisScores)
 
 	// Aggregation.
 	group.POST("/aggregate", p.handleAggregate)
@@ -113,21 +124,21 @@ func (p *PolicyPlugin) RegisterRoutes(group *gin.RouterGroup) {
 	group.POST("/composite", p.handleComposite)
 
 	// Data source info.
-	group.GET("/sources", p.handleListSources)
+	GetHead(group, "/sources", p.handleListSources)
 
 	// Policy positions.
-	group.GET("/policies", p.handleListPolicies)
-	group.GET("/policies/:id", p.handleGetPolicy)
+	GetHead(group, "/policies", p.handleListPolicies)
+	GetHead(group, "/policies/:id", p.handleGetPolicy)
 
 	// Evidence cards.
-	group.GET("/evidence-cards", p.handleListEvidenceCards)
+	GetHead(group, "/evidence-cards", p.handleListEvidenceCards)
 
 	// Factor scores.
-	group.GET("/geographies/:geoid/factors", geoidMW, p.handleGetFactors)
+	GetHead(group, "/geographies/:geoid/factors", geoidMW, p.handleGetFactors)
 
 	// LISA county profile.
-	group.GET("/geographies/:geoid/lisa-profile", geoidMW, p.handleGetLISACountyProfile)
+	GetHead(group, "/geographies/:geoid/lisa-profile", geoidMW, p.handleGetLISACountyProfile)
 
 	// Personalized video captions.
-	group.GET("/videos/:name", p.handleGetVideoCaptions)
+	GetHead(group, "/videos/:name", p.handleGetVideoCaptions)
 }

@@ -1,0 +1,21 @@
+# Keep the build context small and free of local secrets.
+# cmd/pdi/frontend (including its two .geojson files) is NOT excluded:
+# //go:embed all:frontend needs it.
+.git
+.github
+.env
+.env.*
+!.env.example
+.venv
+**/.venv
+**/__pycache__
+dist
+bin
+/pdi
+/pdi-linux
+media
+node_modules
+analysis/output
+*.test
+*.out
+coverage.*

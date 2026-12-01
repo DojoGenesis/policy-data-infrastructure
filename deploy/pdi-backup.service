@@ -1,0 +1,32 @@
+[Unit]
+Description=Back up the PDI PostgreSQL database
+Documentation=file:///opt/pdi/deploy/OPERATIONS.md
+After=postgresql.service
+Requires=postgresql.service
+
+[Service]
+Type=oneshot
+# Peer authentication over the local socket: no password anywhere.
+User=postgres
+Group=postgres
+ExecStart=/usr/local/bin/pdi-backup-native.sh
+# Set PDI_BACKUP_OFFSITE_CMD here (or in a drop-in) once an offsite target exists.
+# Environment=PDI_BACKUP_OFFSITE_CMD=...
+TimeoutStartSec=1800
+Nice=10
+IOSchedulingClass=idle
+
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectSystem=strict
+ReadWritePaths=/var/backups/pdi
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=true
+LockPersonality=true
+UMask=0077

@@ -7,135 +7,48 @@ try{var t=localStorage.getItem('tp-theme');if(t==='light'||t==='dark'){r.setAttr
 if(d.hidden){r.classList.add('motion-failed');}
 window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed');},2000);})(document);</script>
 <style>html.motion-failed .reveal,html.motion-failed .reveal.in{opacity:1!important;transform:none!important;transition:none!important}
-
-  /* ── Mobile optimization for county explorer (375px) ──────────────────── */
-  @media (max-width: 375px) {
-    .site-nav {
-      flex-wrap: wrap;
-      gap: 0.35em;
-    }
-
-    .site-nav a {
-      font-size: 0.7rem;
-      padding: 0.3em 0.5em;
-    }
-
-    .hero h1 {
-      font-size: clamp(1.25rem, 3vw, 1.8rem);
-    }
-
-    .hero-subtitle {
-      font-size: 0.75rem;
-    }
-
-    .stat-group {
-      grid-template-columns: repeat(2, 1fr);
-      gap: 0.75em;
-    }
-
-    .stat {
-      padding: 0.75em;
-    }
-
-    .stat-val {
-      font-size: 1.25rem;
-    }
-
-    .stat-label {
-      font-size: 0.65rem;
-    }
-
-    .factor-chart {
-      min-height: 250px;
-    }
-
-    .profile-table {
-      font-size: 0.75rem;
-    }
-
-    .profile-table th {
-      padding: 0.3em 0.4em;
-      font-size: 0.6rem;
-    }
-
-    .profile-table td {
-      padding: 0.25em 0.3em;
-    }
-
-    .tab-list {
-      gap: 0.5em;
-    }
-
-    .tab {
-      font-size: 0.7rem;
-      padding: 0.35em 0.6em;
-    }
-  }
-
 </style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>County Profile — PDI</title>
-<meta name="description" content="Three-act county profile: Portrait, Layers, and Levers. Indicators, ICE scores, factor analysis, LISA clusters, and composite indexing.">
+<title>County Profile | PDI</title>
+<meta name="description" content="A Wisconsin county profile: its census indicators with their rank among the 72 counties, factor scores, spatial clusters by tract, and a custom composite.">
+<meta name="pdi:title-es" content="Perfil del condado | PDI">
+<meta name="pdi:description-es" content="Perfil de un condado de Wisconsin: sus indicadores censales y su puesto entre los 72 condados, puntajes de factores, agrupamientos espaciales por sección censal y un compuesto personalizado.">
+<link rel="canonical" href="https://policydatainfrastructure.com/county">
+<link rel="alternate" hreflang="en" href="https://policydatainfrastructure.com/county">
+<link rel="alternate" hreflang="es" href="https://policydatainfrastructure.com/es/county">
+<link rel="alternate" hreflang="x-default" href="https://policydatainfrastructure.com/county">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Policy Data Infrastructure">
+<meta property="og:url" content="https://policydatainfrastructure.com/county">
+<meta property="og:title" content="County Profile | PDI">
+<meta property="og:description" content="A Wisconsin county profile: census indicators ranked among the 72 counties, factor scores, spatial clusters by tract, and a custom composite.">
+<meta property="og:image" content="https://policydatainfrastructure.com/static/og-card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/static/pdi-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 
-<!-- PWA — ADR-012 I7: offline support + installable web app -->
+<!-- Installable web app -->
 <meta name="theme-color" content="#0a0a14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="PDI County">
 <link rel="manifest" href="/manifest.json">
-<link rel="apple-touch-icon" href="/static/pdi-icon.svg">
 <link rel="stylesheet" href="/static/tokens.css">
 <link rel="stylesheet" href="/static/motion.css">
 <link rel="stylesheet" href="/static/styles.css">
-<!-- Language toggle — replaces ES twin files per ADR-011.
-     MUST load before alpine.min.js: Alpine 3.14.9 with defer starts at
-     readyState "interactive" (verified order: alpine:init -> alpine:initialized
-     -> DOMContentLoaded), so lang-toggle.js has to register the $store.i18n
-     Alpine store BEFORE Alpine's first pass. Registering later still works as
-     an API, but every $store.i18n expression in the initial render would have
-     already evaluated against an undefined store and stayed dead. Deferred
-     scripts run in document order, so this tag's position is the guarantee.
-
-     NOT deferred, deliberately. A deferred script does not execute until the
-     whole document has parsed, so window.LangToggle would not exist for any
-     inline <script> on the page — and registering page-scoped strings via
-     LangToggle.addStrings() at parse time is exactly what pages need to do,
-     before Alpine evaluates the expressions that read them. Blocking here
-     costs ~8KB parsed in <head> and buys two guarantees: the API exists for
-     inline scripts, and the $store.i18n store is registered before deferred
-     alpine.min.js can boot. -->
+<!-- Language toggle. It must load before alpine.min.js so the $store.i18n store
+     exists before Alpine's first pass. It is not deferred, so window.LangToggle
+     exists for the inline script below. -->
 <script src="/static/lang-toggle.js"></script>
-<!-- Page-scoped i18n strings for $store.i18n.t(). Registration MUST NOT run
-     until AFTER lang-toggle.js's deferred body has executed (window.LangToggle
-     must exist) and MUST complete BEFORE Alpine's first reactive pass reads
-     the store (or every $store.i18n.t() call in the initial render falls back
-     to returning its raw key — verified: this is not a hypothetical, it is
-     what happens with a naive `<script defer>addStrings(...)</script>` here).
-     `defer` on an inline script with no `src` is a no-op per the HTML spec
-     (MDN: "This attribute must not be used if the src attribute is absent...
-     it would have no effect") — confirmed empirically too: such a script
-     still runs synchronously during the initial parse, before lang-toggle.js
-     (which DOES have `src` and so genuinely defers) has executed, so
-     window.LangToggle is undefined at call time and addStrings() is silently
-     skipped. The fix mirrors lang-toggle.js's own dual-path pattern for
-     registerStore(): try immediately for the (here, always-false-until-Alpine
-     case), and otherwise wait for `alpine:init`, which fires synchronously
-     inside alpine.min.js's OWN deferred execution — guaranteed to run after
-     lang-toggle.js (document-order defer) and before Alpine's first DOM pass
-     (alpine:init fires before any component is initialized). -->
+<script defer src="/static/nav.js"></script>
+<!-- Page strings for $store.i18n.t(). Registered on alpine:init, which fires after
+     lang-toggle.js has run and before Alpine's first reactive pass. -->
 <script>
   (function registerCountyStrings() {
     var strings = {
       'county.pop_prefix': { en: '· Pop. ', es: '· Pob. ' },
-      'county.pct_prefix': { en: ' (', es: ' (percentil ' },
-      'county.pct_suffix': { en: 'th percentile). That means ', es: '). Eso significa que ' },
       'county.this_county': { en: 'this county', es: 'este condado' },
-      'county.of': { en: 'of', es: 'de' },
-      'county.tracts': { en: 'tracts', es: 'secciones censales' },
-      'county.indicators_clustering_mid': { en: ' indicator(s) with significant spatial clustering across ', es: ' indicador(es) con agrupamiento espacial significativo en ' },
-      'county.tracts_period': { en: ' tracts.', es: ' secciones censales.' },
-      'county.direction_prefix': { en: 'Direction: ', es: 'Dirección: ' },
-      'county.unknown': { en: 'unknown', es: 'desconocida' },
       'county.policy': { en: 'Policy', es: 'Política' },
       'county.vs': { en: 'vs ', es: 'vs ' },
       'county.census_tracts_within': { en: ' census tracts within ', es: ' secciones censales dentro de ' },
@@ -149,6 +62,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     }
   })();
 </script>
+<script defer src="/static/lib/var-labels.js"></script>
 <script defer src="/static/alpine.min.js"></script>
 <style>
   [x-cloak] { display: none !important; }
@@ -292,7 +206,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     align-items: center;
   }
 
-  /* ── Return-visit indicator (ADR-012 I6) ───────────────────── */
+  /* ── Return-visit indicator (the design notes) ───────────────────── */
   .last-viewed {
     display: inline-flex;
     align-items: center;
@@ -306,7 +220,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   }
   .last-viewed strong { color: var(--text); font-weight: 600; }
 
-  /* .thread — owned by /static/styles.css (ADR-013 §1D spectral ribbon); markup
+  /* .thread — owned by /static/styles.css (the design notes spectral ribbon); markup
      unchanged. Page-scoped margin only: the shared rule is
      `margin-block: var(--section-gap)`, which at 1280px resolves to 72px above
      AND below. On this page both act-break threads sit between a block that
@@ -323,7 +237,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
      ═══════════════════════════════════════════════════════════════ */
 
   .layer-inner {
-    padding: clamp(32px, 5vw, 56px) 0;
+    padding-block: clamp(32px, 5vw, 56px);
   }
 
   .layer-indicator {
@@ -454,7 +368,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     margin-bottom: clamp(12px, 2vw, 18px);
   }
 
-  /* ICE / validated feature callout cards */
+  /* Feature callout cards */
   .feature-card {
     background: var(--surface);
     border: 1px solid transparent;
@@ -646,7 +560,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   }
   .chart-bar-fill--neg { background: var(--gated); }
 
-  /* Composite panel — promoted out of a disclosure triangle into a first-class layer section (ADR-012 §3) */
+  /* Composite panel — promoted out of a disclosure triangle into a first-class layer section (the design notes) */
   .composite-toggle-btn {
     font-size: 0.8rem;
   }
@@ -810,27 +724,6 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     font-size: 0.78rem;
   }
 
-  /* Sparklines — subtle inline trend visuals */
-  .sparkline-wrap {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    vertical-align: middle;
-  }
-  .sparkline-wrap svg {
-    flex-shrink: 0;
-  }
-  .sparkline-dot {
-    /* animated dot at current value */
-  }
-  .sparkline-label {
-    font-size: 0.6rem;
-    color: var(--quiet);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    font-weight: 600;
-    white-space: nowrap;
-  }
 
   /* Tract child cards */
   .tract-grid {
@@ -975,7 +868,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   }
 
   /* ═══════════════════════════════════════════════════════════════
-     PERSONALIZED VIDEO PLAYER — ADR-012 I2
+     PERSONALIZED VIDEO PLAYER — the design notes
      ═══════════════════════════════════════════════════════════════ */
 
   .video-player {
@@ -1169,6 +1062,63 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     color: var(--muted);
     margin-bottom: 4px;
   }
+
+  /* ── Page chrome and small pieces ─────────────────────────────────────── */
+  .county-pad { padding: 0 clamp(16px, 3vw, 32px); }
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.85rem;
+    margin: 24px 0 0;
+    padding: 4px clamp(16px, 3vw, 32px);
+  }
+  .back-link:hover { color: var(--text); }
+  .county-error {
+    margin: 24px clamp(16px, 3vw, 32px) 20px;
+  }
+  .county-error .btn { margin-right: 8px; }
+  .portrait-stat-rank {
+    font-size: 0.68rem;
+    line-height: 1.3;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .stand-table th[scope="row"] { font-weight: 500; text-align: left; }
+  .stand-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  @media (max-width: 560px) {
+    .stand-table, .stand-table tbody, .stand-table tr, .stand-table th, .stand-table td { display: block; width: 100%; }
+    .stand-table thead { display: none; }
+    .stand-table tr { padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .stand-table th[scope="row"], .stand-table td { padding: 1px 0; border: 0; text-align: left; }
+    .stand-table td.num { font-size: 1.15rem; font-weight: 700; color: var(--text); text-align: left; }
+  }
+  .neighbor-link { color: var(--muted); text-decoration: none; margin-right: 10px; }
+  .neighbor-link:hover { color: var(--accent); }
+  .lisa-measure { font-size: 0.85rem; color: var(--muted); margin: 0 0 10px; }
+  .lisa-measure strong { color: var(--text); }
+  .lisa-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 0.8rem; color: var(--muted); }
+  .lisa-picker select { max-width: 100%; font-size: 0.8rem; }
+  .lisa-key { margin: 12px 0 0; font-size: 0.78rem; line-height: 1.5; }
+  .lisa-key dt { display: inline; font-weight: 600; color: var(--text); }
+  .lisa-key dt::after { content: ": "; }
+  .lisa-key dd { display: inline; margin: 0; color: var(--muted); }
+  .lisa-key > div { margin-bottom: 4px; }
+  .lisa-maplink { margin: 12px 0 0; font-size: 0.82rem; }
+  .lisa-maplink a { color: var(--accent); font-weight: 600; }
+  /* Keyboard focus on this page's own controls */
+  .detail-strip:focus-visible, .preset-chip:focus-visible, .composite-var-row:focus-within,
+  .back-link:focus-visible, .neighbor-link:focus-visible, .lisa-maplink a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  /* Section headings keep their side padding at phone width: .layer-inner used to
+     reset all four paddings and pushed headings to the screen edge. */
+  @media (max-width: 480px) {
+    .stat-label { font-size: 0.65rem; }
+  }
 </style>
 <!-- Motion engine. P0 FIX: motion.css declares `html.js:not(.no-motion) .reveal { opacity: 0 }`
      and ONLY motion.js adds the `.in` class that reverses it. Without this tag the 2000ms
@@ -1179,38 +1129,34 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 </head>
 <body>
 
-<a class="skip-link visually-hidden" href="#main" data-en="Skip to content" data-es="Saltar al contenido">Skip to content</a>
+<a class="skip-link" href="#main" data-en="Skip to content" data-es="Saltar al contenido">Skip to content</a>
 
 <header class="site-header">
   <div class="site-header-inner">
-    <a href="/" class="site-logo">
-      <span class="site-logo-accent">PDI</span> Policy Data Infrastructure
-    </a>
-    <nav class="site-nav">
+    <a href="/" class="site-logo"><span class="site-logo-accent">PDI</span> Policy Data Infrastructure</a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-en="Menu" data-es="Menú">Menu</button>
+    <nav class="site-nav" id="site-nav" aria-label="Main navigation" data-en-aria-label="Main navigation" data-es-aria-label="Navegación principal">
       <a href="/" data-en="Explorer" data-es="Explorador">Explorer</a>
       <a href="/evidence" data-en="Evidence" data-es="Evidencia">Evidence</a>
-      <a href="/candidates" data-en="Candidates" data-es="Candidatos">Candidates</a>
+      <a href="/candidates" data-en="Policies" data-es="Políticas">Policies</a>
       <a href="/compare" data-en="Compare" data-es="Comparar">Compare</a>
       <a href="/composite" data-en="Composites" data-es="Compuestos">Composites</a>
       <a href="/map" data-en="Map" data-es="Mapa">Map</a>
-      <a href="/narrative" data-en="Narrative" data-es="Narrativa">Narrative</a>
+      <a href="/narrative" data-en="Briefs" data-es="Informes">Briefs</a>
       <a href="/chat" data-en="Chat" data-es="Chat">Chat</a>
       <a href="/about" data-en="About" data-es="Acerca de">About</a>
     </nav>
   </div>
 </header>
 
-<!-- No `x-init="init()"`: Alpine already auto-calls a data object's own init().
-     Having both ran the entire component twice — measured 44 API requests where
-     22 were needed (every endpoint fetched twice), two visit-tracking writes,
-     two $watch registrations, and two "Copy Link" buttons injected into
-     .portrait-actions. Same for the five videoPlayer() components below. -->
+<!-- No `x-init="init()"`: Alpine already calls a data object's own init(); having both
+     ran the component twice. The same goes for the videoPlayer() components below. -->
 <main id="main" x-data="countyProfile()" @category-change="syncCountyURL()">
 
-  <a href="/" style="display:inline-flex;align-items:center;gap:6px;color:var(--muted);text-decoration:none;font-size:0.85rem;margin:24px 0 0;padding:0 clamp(16px,3vw,32px);" onmouseover="this.style.color='var(--text)'" onmouseout="this.style.color=''" data-en="← Back to counties" data-es="← Volver a los condados">← Back to counties</a>
+  <a href="/" class="back-link" data-en="← Back to counties" data-es="← Volver a los condados">← Back to counties</a>
 
   <!-- ══ LOADING ══ -->
-  <div x-show="loading" x-cloak style="padding:0 clamp(16px,3vw,32px);">
+  <div x-show="loading" x-cloak class="county-pad">
     <div class="loader"><div class="loader-spinner"></div></div>
     <div style="display:grid;gap:12px;max-width:600px;margin:0 auto;">
       <div class="skeleton skeleton-row"></div>
@@ -1219,29 +1165,40 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     </div>
   </div>
 
-  <!-- ══ ERROR ══ -->
-  <div x-show="error" x-cloak class="state-error" style="margin:24px clamp(16px,3vw,32px) 20px;">
-    <span x-text="error"></span>
-    <button class="btn btn-ghost" @click="init()" data-en="Retry" data-es="Reintentar">Retry</button>
+  <!-- ══ ERROR ══ plain text plus a real link back to the county list -->
+  <div x-show="error" x-cloak class="state-error county-error" role="alert">
+    <p x-text="error" style="margin:0 0 10px;"></p>
+    <a href="/" class="btn btn-secondary" data-en="Go to the county list" data-es="Ir a la lista de condados">Go to the county list</a>
+    <button class="btn btn-ghost" x-show="geoid" @click="init()" data-en="Try again" data-es="Intentar de nuevo">Try again</button>
   </div>
 
   <!-- ═══════════════════════════════════════════════════════════════
-       ACT 1 · THE PORTRAIT — above fold
+       THE PORTRAIT — above the fold
        ═══════════════════════════════════════════════════════════ -->
-  <div x-show="!loading && !error && geo" x-cloak>
+  <!-- ══ NOT A COUNTY: a tract, a retired tract or the state ══ -->
+  <div x-show="!loading && !error && geo && nonCounty" x-cloak class="state-empty county-pad" role="status">
+    <h1 class="portrait-name" x-text="nonCounty === 'state' ? geo?.name : tractLabel(geo?.name)"></h1>
+    <p x-show="nonCounty === 'tract'" data-en="This page shows counties. This address is a census tract, so the county pages and rankings do not apply to it." data-es="Esta página muestra condados. Esta dirección es una sección censal, así que las páginas y los puestos de los condados no se aplican a ella.">This page shows counties. This address is a census tract, so the county pages and rankings do not apply to it.</p>
+    <p x-show="nonCounty === 'retired'" data-en="We have no data for this area. It may be a census tract that was retired in the 2020 redistricting." data-es="No tenemos datos de esta área. Puede ser una sección censal que se retiró en la redistribución de 2020.">We have no data for this area. It may be a census tract that was retired in the 2020 redistricting.</p>
+    <p x-show="nonCounty === 'state'" data-en="This page shows counties, not the whole state. Pick a county from the list." data-es="Esta página muestra condados, no todo el estado. Elige un condado de la lista.">This page shows counties, not the whole state. Pick a county from the list.</p>
+    <p>
+      <a :href="'/county?geoid=' + geoid.slice(0, 5)" class="btn btn-secondary" x-show="nonCounty === 'tract' || nonCounty === 'retired'" data-en="Open the county page" data-es="Abrir la página del condado">Open the county page</a>
+      <a :href="'/map?geoid=' + geoid" class="btn btn-secondary" x-show="nonCounty === 'tract'" data-en="View on the map" data-es="Ver en el mapa">View on the map</a>
+      <a href="/" class="btn btn-ghost" data-en="Go to the county list" data-es="Ir a la lista de condados">Go to the county list</a>
+    </p>
+  </div>
+
+  <div x-show="!loading && !error && geo && !nonCounty" x-cloak>
 
     <section class="portrait hero-glow">
       <div class="wrap">
-        <!-- Optional chaining throughout: x-show only toggles `display`, it does
-             not stop Alpine evaluating descendants, so every `geo.*` here threw
-             on first paint while `geo` was still null. That was 6 of the 12
-             uncaught TypeErrors this page logged on a normal load. -->
+        <!-- Optional chaining throughout: x-show only toggles `display`, it does not
+             stop Alpine evaluating descendants while `geo` is still null. -->
         <h1 class="portrait-name" x-text="geo?.name"></h1>
         <div class="portrait-geoid">
           <span class="geoid-dot"></span>
           <span x-text="geo?.geoid"></span>
-          <span style="color:var(--quiet);" x-text="$store.i18n.t('county.pop_prefix') + (geo?.population ? geo.population.toLocaleString() : '—')"></span>
-          <span x-show="geo?.level" style="color:var(--quiet);" x-text="'· ' + (geo?.level || '')"></span>
+          <span style="color:var(--quiet);" x-text="$store.i18n.t('county.pop_prefix') + (populationValue != null ? populationValue.toLocaleString() : '—')"></span>
         </div>
 
         <p class="portrait-sentence" x-html="definingSentence"></p>
@@ -1251,23 +1208,22 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             <div class="portrait-stat">
               <div class="portrait-stat-val" x-text="stat.value"></div>
               <div class="portrait-stat-lbl" x-text="stat.label"></div>
-              <div x-show="stat.indicator && sparklineData[stat.indicator]" style="margin-top:4px;"
-                   x-html="sparklineSVG(sparklineData[stat.indicator], stat.rawValue, stat.indicator)"></div>
+              <div class="portrait-stat-rank" x-show="stat.rank" x-text="stat.rank"></div>
             </div>
           </template>
         </div>
 
         <div class="portrait-actions">
-          <a :href="'/narrative?geoid='+geoid" class="btn btn-primary" data-en="Generate Brief" data-es="Generar Informe">Generate Brief</a>
+          <a :href="'/narrative?geoid='+geoid" class="btn btn-primary" x-show="hasBrief" x-cloak data-en="Read the brief" data-es="Leer el informe">Read the brief</a>
           <a :href="'/compare?geoid1='+geoid" class="btn btn-secondary" data-en="Compare" data-es="Comparar">Compare</a>
-          <a :href="'/map?geoid='+geoid" class="btn btn-secondary" data-en="View on Map" data-es="Ver en el Mapa">View on Map</a>
+          <a :href="'/map?geoid='+geoid" class="btn btn-secondary" data-en="View on Map" data-es="Ver en el mapa">View on Map</a>
           <a href="/chat" class="btn btn-secondary" data-en="Ask Chat" data-es="Preguntar al Chat">Ask Chat</a>
         </div>
 
-        <!-- Return-visit indicator (ADR-012 I6) -->
+        <!-- Return visit -->
         <div class="last-viewed" x-show="lastVisitDate" x-cloak>
-          <span data-en="📅 You last viewed this county on " data-es="📅 Viste este condado por última vez el ">📅 You last viewed this county on </span><strong x-text="lastVisitDate"></strong>.
-          <span x-show="dataVintage" x-cloak><span data-en=" Data vintage: " data-es=" Año de referencia: "> Data vintage: </span><strong x-text="dataVintage"></strong>.</span>
+          <span data-en="You last viewed this county on " data-es="Viste este condado por última vez el ">You last viewed this county on </span><strong x-text="lastVisitDate"></strong>.
+          <span x-show="dataVintage" x-cloak><span data-en=" Data: " data-es=" Datos: "> Data: </span><strong x-text="dataVintage"></strong>.</span>
         </div>
       </div>
     </section>
@@ -1291,13 +1247,13 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         </div>
         <div x-show="indicatorsError" x-cloak class="state-error">
           <span x-text="indicatorsError"></span>
-          <button class="btn btn-ghost" @click="reloadIndicators()" data-en="Retry" data-es="Reintentar">Retry</button>
+          <button class="btn btn-ghost" @click="reloadIndicators()" data-en="Try again" data-es="Intentar de nuevo">Try again</button>
         </div>
 
         <div x-show="!indicatorsLoading && !indicatorsError" x-cloak>
           <div class="filter-row">
             <template x-for="(inds, cat) in groupedIndicators" :key="cat">
-              <button class="filter-chip" :class="{active: activeCategory===cat}" @click="activeCategory=cat; indSortCol=''; indSortDir=1; syncCountyURL()" x-text="categoryLabel(cat)"></button>
+              <button class="filter-chip" :class="{active: activeCategory===cat}" @click="activeCategory=cat; tabChosen=true; indSortCol=''; indSortDir=1; syncCountyURL()" x-text="categoryLabel(cat)"></button>
             </template>
           </div>
 
@@ -1309,7 +1265,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                 <tr>
                   <th @click="indSortCol='name'; indSortDir*=-1" :class="{sorted: indSortCol==='name'}" style="cursor:pointer;user-select:none;"><span data-en="Indicator" data-es="Indicador">Indicator</span> <span class="sort-arrow" x-text="indSortCol==='name' ? (indSortDir===1 ? '▲' : '▼') : '↕'"></span></th>
                   <th @click="indSortCol='value'; indSortDir*=-1" :class="{sorted: indSortCol==='value'}" class="num" style="cursor:pointer;user-select:none;"><span data-en="Value" data-es="Valor">Value</span> <span class="sort-arrow" x-text="indSortCol==='value' ? (indSortDir===1 ? '▲' : '▼') : '↕'"></span></th>
-                  <th style="text-align:center;" data-en="State Rank" data-es="Rango Estatal">State Rank</th>
+                  <th style="text-align:left;" data-en="Rank among 72 counties" data-es="Puesto entre los 72 condados">Rank among 72 counties</th>
                   <th @click="indSortCol='reliability'; indSortDir*=-1" :class="{sorted: indSortCol==='reliability'}" style="text-align:center;cursor:pointer;user-select:none;"><span data-en="Reliability" data-es="Confiabilidad">Reliability</span> <span class="sort-arrow" x-text="indSortCol==='reliability' ? (indSortDir===1 ? '▲' : '▼') : '↕'"></span></th>
                   <th class="num" data-en="MOE" data-es="M.E.">MOE</th>
                   <th style="text-align:center;" data-en="Map" data-es="Mapa">Map</th>
@@ -1319,19 +1275,19 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                 <template x-for="ind in sortedIndicators" :key="ind.variable_id">
                   <tr>
                     <td>
-                      <div style="font-weight:500;" x-text="ind.name || ind.variable_id"></div>
-                      <div style="font-size:0.7rem;color:var(--quiet);" x-text="ind.unit || ''"></div>
+                      <div style="font-weight:500;" x-text="indName(ind)"></div>
+                      <div style="font-size:0.7rem;color:var(--quiet);" x-text="unitLabel(ind.unit)"></div>
                     </td>
-                    <td class="num" x-text="fmtValue(ind.value)"></td>
+                    <td class="num" x-text="fmtTableValue(ind)"></td>
                     <td style="text-align:center;">
-                      <span style="font-size:0.7rem;color:var(--quiet);" x-text="fmtRank(getPercentile(ind))"></span>
+                      <span style="font-size:0.7rem;color:var(--quiet);" x-text="rankPhrase(ranks[ind.variable_id]) || '—'"></span>
                     </td>
                     <td style="text-align:center;">
                       <span class="badge" :class="'badge-'+(ind.reliability||'unknown')" x-text="ind.reliability || '—'"></span>
                     </td>
                     <td class="num" style="color:var(--quiet);font-style:italic;" x-text="fmtMOE(ind.margin_of_error)"></td>
                     <td style="text-align:center;">
-                      <a :href="'/map?indicator=' + encodeURIComponent(ind.variable_id)" style="font-size:0.72rem;color:var(--accent);text-decoration:none;font-weight:600;" title="View on Map" data-en-title="View on Map" data-es-title="Ver en el Mapa">🗺️</a>
+                      <a :href="'/map?indicator=' + encodeURIComponent(ind.variable_id)" style="font-size:0.72rem;color:var(--accent);text-decoration:none;font-weight:600;" title="View on Map" data-en-title="View on Map" data-es-title="Ver en el mapa" aria-label="View on Map" data-en-aria-label="View on Map" data-es-aria-label="Ver en el mapa"><span data-en="Map" data-es="Mapa">Map</span></a>
                     </td>
                   </tr>
                 </template>
@@ -1346,12 +1302,12 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
          Five 60-second explainers stacked inline accounted for roughly 2,400px
          of the old 9,214px page — weight the reader never asked for. Each is now
          a one-line strip that opens the player in place, at the exact point its
-         concept is introduced (ADR-011 §3B). The player markup, its captions,
+         concept is introduced (the design notes). The player markup, its captions,
          overlay stats and geoid personalization are untouched. -->
     <div class="wrap" style="padding-bottom:0;">
       <div x-data="videoPlayer('zscore')" x-show="geoid" x-cloak>
         <button type="button" class="detail-strip" @click="open = !open" :aria-expanded="open ? 'true' : 'false'" aria-controls="video-zscore">
-          <span class="video-label ds-label" data-en="📹 How to Read the Distribution" data-es="📹 Cómo Leer la Distribución">📹 How to Read the Distribution</span>
+          <span class="video-label ds-label" data-en="How to Read the Distribution" data-es="Cómo leer la distribución">How to Read the Distribution</span>
           <span class="ds-hint" data-en="Watch" data-es="Ver">Watch</span>
           <svg class="composite-toggle-chevron" :class="{'is-open': open}" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
         </button>
@@ -1359,11 +1315,11 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         <div class="video-player">
           <div class="video-wrapper">
             <div class="loader" x-show="loading"><div class="loader-spinner"></div></div>
-            <video x-ref="video" src="/static/videos/zscore.mp4" preload="metadata"
+            <video x-ref="video" src="/static/videos/zscore.mp4" preload="none"
               @timeupdate="updateCaption()" @loadedmetadata="onLoaded()"
               @play="playing=true" @pause="playing=false" @ended="playing=false"
               playsinline muted></video>
-            <button class="video-play-btn" x-show="!playing && loaded" @click="play()" aria-label="Play video" data-en-aria-label="Play video" data-es-aria-label="Reproducir video">
+            <button class="video-play-btn" x-show="!playing" @click="play()" aria-label="Play video" data-en-aria-label="Play video" data-es-aria-label="Reproducir video">
               <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
             </button>
             <div class="video-stats-bar" x-show="overlayStats.length > 0">
@@ -1383,11 +1339,11 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     </div>
 
     <!-- Video: Quantile Classification (Layer 1 — how the category breaks above are cut).
-         ADR-011 §3B: "Quantile Classification → appears when category breaks are shown (Layer 1)". -->
+         the design notes: "Quantile Classification → appears when category breaks are shown (Layer 1)". -->
     <div class="wrap" style="padding:0 0 clamp(16px,2vw,24px);">
       <div x-data="videoPlayer('quantile_classification')" x-show="geoid" x-cloak>
         <button type="button" class="detail-strip" @click="open = !open" :aria-expanded="open ? 'true' : 'false'" aria-controls="video-quantile">
-          <span class="video-label ds-label" data-en="📹 How the Category Breaks Are Cut" data-es="📹 Cómo se Cortan los Rangos de Categoría">📹 How the Category Breaks Are Cut</span>
+          <span class="video-label ds-label" data-en="How the Category Breaks Are Cut" data-es="Cómo se cortan los rangos de categoría">How the Category Breaks Are Cut</span>
           <span class="ds-hint" data-en="Watch" data-es="Ver">Watch</span>
           <svg class="composite-toggle-chevron" :class="{'is-open': open}" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
         </button>
@@ -1395,11 +1351,11 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         <div class="video-player">
           <div class="video-wrapper">
             <div class="loader" x-show="loading"><div class="loader-spinner"></div></div>
-            <video x-ref="video" src="/static/videos/quantile_classification.mp4" preload="metadata"
+            <video x-ref="video" src="/static/videos/quantile_classification.mp4" preload="none"
               @timeupdate="updateCaption()" @loadedmetadata="onLoaded()"
               @play="playing=true" @pause="playing=false" @ended="playing=false"
               playsinline muted></video>
-            <button class="video-play-btn" x-show="!playing && loaded" @click="play()" aria-label="Play video" data-en-aria-label="Play video" data-es-aria-label="Reproducir video">
+            <button class="video-play-btn" x-show="!playing" @click="play()" aria-label="Play video" data-en-aria-label="Play video" data-es-aria-label="Reproducir video">
               <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
             </button>
             <div class="video-stats-bar" x-show="overlayStats.length > 0">
@@ -1418,41 +1374,43 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
       </div>
     </div>
 
-    <!-- ── LAYER 2: Validated Features ───────────────────────────── -->
+    <!-- ── LAYER 2: Where this county stands ─────────────────────── -->
     <section class="section-band reveal" id="layer-2">
       <div class="wrap layer-inner">
-        <span class="layer-indicator li-2" data-en="Layer 2 · Research-Grounded Measures" data-es="Capa 2 · Medidas con Base en Investigación">Layer 2 · Research-Grounded Measures</span>
-        <h2 data-en="Validated Features" data-es="Características Validadas">Validated Features</h2>
-        <p class="layer-context" x-show="!iceError && iceScore != null">
-          <span data-en="ICE score: " data-es="Puntaje ICE: ">ICE score: </span><strong x-text="iceScore ? iceScore.toFixed(3) : '—'"></strong>
-          <span x-text="$store.i18n.t('county.pct_prefix') + (icePercentile != null ? icePercentile.toFixed(0) : '?') + $store.i18n.t('county.pct_suffix')"></span>
-          <strong x-text="geo?.name || $store.i18n.t('county.this_county')"></strong>
-          <span data-en=" is " data-es=" está "> is </span><em x-text="layer2ContextRel"></em><span data-en=". The ICE index measures the gap between concentrated privilege and concentrated deprivation — the wider the gap, the more polarized the community (Krieger et al. 2016)." data-es=". El índice ICE mide la brecha entre la concentración de privilegio y la concentración de privación — cuanto más amplia la brecha, más polarizada la comunidad (Krieger et al. 2016).">. The ICE index measures the gap between concentrated privilege and concentrated deprivation — the wider the gap, the more polarized the community (Krieger et al. 2016).</span>
-        </p>
-        <p x-show="iceScore == null && !iceError" class="layer-context"><span data-en="Computing the Index of Concentration at the Extremes for " data-es="Calculando el Índice de Concentración en los Extremos para ">Computing the Index of Concentration at the Extremes for </span><strong x-text="geo?.name || $store.i18n.t('county.this_county')"></strong>…</p>
+        <span class="layer-indicator li-2" data-en="Layer 2 · Where this county stands" data-es="Capa 2 · Dónde se ubica este condado">Layer 2 · Where this county stands</span>
+        <h2 data-en="Where this county stands" data-es="Dónde se ubica este condado">Where this county stands</h2>
+        <p class="layer-context" x-html="layer2Context"></p>
 
-        <!-- ICE Score -->
         <div class="feature-card">
-          <div class="feature-title"><span data-en="ICE — Index of Concentration at the Extremes" data-es="ICE — Índice de Concentración en los Extremos">ICE — Index of Concentration at the Extremes</span> <span style="font-weight:400;text-transform:none;letter-spacing:0;">(Krieger et al. 2016)</span></div>
-          <div x-show="iceError" x-cloak class="state-error" style="margin:12px 0;">
-            <span x-text="iceError"></span>
+          <div class="feature-title" data-en="Key measures, ranked among the 72 counties" data-es="Medidas clave, ordenadas entre los 72 condados">Key measures, ranked among the 72 counties</div>
+          <div x-show="countyTableError" x-cloak class="chart-note" data-en="The ranking against the other counties could not be loaded. The values are still shown." data-es="No se pudo cargar la clasificación frente a los demás condados. Los valores se muestran de todos modos.">The ranking against the other counties could not be loaded. The values are still shown.</div>
+          <div style="overflow-x:auto;">
+            <table class="data-table stand-table">
+              <caption class="visually-hidden" data-en="Key measures and their rank among the 72 Wisconsin counties" data-es="Medidas clave y su puesto entre los 72 condados de Wisconsin">Key measures and their rank among the 72 Wisconsin counties</caption>
+              <thead>
+                <tr>
+                  <th scope="col" data-en="Measure" data-es="Medida">Measure</th>
+                  <th scope="col" class="num" data-en="Value" data-es="Valor">Value</th>
+                  <th scope="col" data-en="Rank among counties (highest value first)" data-es="Puesto entre los condados (del valor más alto al más bajo)">Rank among counties (highest value first)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="row in standRows" :key="row.id">
+                  <tr>
+                    <th scope="row" x-text="row.name"></th>
+                    <td class="num" x-text="row.value"></td>
+                    <td x-text="row.rank || '—'"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
           </div>
-          <div x-show="!iceError">
-            <div class="feature-grid">
-              <div class="feature-stat"><div class="fs-val" x-text="fmtICE(iceScore)"></div><div class="fs-lbl" data-en="ICE Score" data-es="Puntaje ICE">ICE Score</div></div>
-              <div class="feature-stat"><div class="fs-val" x-text="icePercentile != null ? icePercentile.toFixed(1)+(lang==='es'?'':'th') : '—'"></div><div class="fs-lbl" data-en="State Percentile" data-es="Percentil Estatal">State Percentile</div></div>
-              <div class="feature-stat"><div class="fs-val" x-text="popPOC != null ? popPOC.toFixed(1)+'%' : '—'"></div><div class="fs-lbl" data-en="% People of Color" data-es="% Personas de Color">% People of Color</div></div>
-              <div class="feature-stat"><div class="fs-val" x-text="povertyRate != null ? povertyRate.toFixed(1)+'%' : '—'"></div><div class="fs-lbl" data-en="Poverty Rate" data-es="Tasa de Pobreza">Poverty Rate</div></div>
-            </div>
-            <div class="feature-interp" x-show="icePercentile != null" x-html="iceInterpretation()"></div>
-          </div>
+          <p class="feature-interp" x-show="popPOC != null" x-html="pocNote"></p>
+          <p class="chart-note" data-en="Rank 1 is the county with the highest value on that measure. A higher value is not better or worse by itself, and counties with the same value share a rank." data-es="El puesto 1 es el condado con el valor más alto en esa medida. Un valor más alto no es mejor ni peor por sí solo, y los condados con el mismo valor comparten puesto.">Rank 1 is the county with the highest value on that measure. A higher value is not better or worse by itself, and counties with the same value share a rank.</p>
         </div>
 
-        <!-- Layer 2 leads with ICE — the one number that defines the layer — and
-             holds its two supporting panels (Dissimilarity, Reliability
-             distribution) behind this strip. The reliability chart alone rendered
-             ~780px tall to communicate a single non-zero bar, which is what made
-             this layer read as a wall. Both are one click away, unchanged. -->
+        <!-- Two supporting panels sit behind this strip: the segregation index and
+             how reliable the estimates are. -->
         <button type="button" class="detail-strip" @click="l2Detail = !l2Detail" :aria-expanded="l2Detail ? 'true' : 'false'" aria-controls="layer2-detail">
           <span class="ds-label" data-en="Segregation index and estimate reliability" data-es="Índice de segregación y confiabilidad de las estimaciones">Segregation index and estimate reliability</span>
           <span class="ds-hint" x-text="l2Detail ? (lang === 'es' ? 'Ocultar' : 'Hide') : (lang === 'es' ? 'Ver' : 'Show')"></span>
@@ -1476,11 +1434,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
           </div>
         </div>
 
-        <!-- Reliability Distribution — charts.js buildBarChart.
-             Was a hand-rolled px-width div row: no axis, no gridlines, no zero
-             reference, no accessible table. buildBarChart gives all four plus the
-             value printed above each bar (DATAVIZ-RULES rule 2) and gridlines on
-             round numbers via niceMax() (rule 3). -->
+        <!-- Reliability distribution: charts.js buildBarChart plus the same data as a table. -->
         <div class="card card-spectral">
           <div class="chart-title" data-en="Indicator Reliability Distribution" data-es="Distribución de Confiabilidad de Indicadores">Indicator Reliability Distribution</div>
           <div x-show="!reliabilityCounts.any" style="font-size:0.8rem;color:var(--muted);" data-en="No reliability data available." data-es="No hay datos de confiabilidad disponibles.">No reliability data available.</div>
@@ -1488,7 +1442,6 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             <div class="pdi-chart" x-html="reliabilityChartSVG"></div>
             <p class="chart-note" data-en="Indicators grouped by the reliability of their ACS margin of error. Bars start at zero; each count is printed above its own bar, so the chart reads without color." data-es="Indicadores agrupados por la confiabilidad de su margen de error de la ACS. Las barras comienzan en cero; cada conteo se imprime sobre su propia barra, para que el gráfico se lea sin color.">Indicators grouped by the reliability of their ACS margin of error. Bars start at zero; each count is printed above its own bar, so the chart reads without color.</p>
 
-            <!-- DATAVIZ-RULES rule 4: the same data as a real table, clipped not hidden. -->
             <table class="visually-hidden">
               <caption data-en="Indicator reliability distribution" data-es="Distribución de confiabilidad de indicadores">Indicator reliability distribution</caption>
               <thead>
@@ -1512,48 +1465,13 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
       </div>
     </section>
 
-    <!-- Video: ICE (Layer 2 Validated Features) -->
-    <div class="wrap" style="padding:0 0 clamp(16px,2vw,24px);">
-      <div x-data="videoPlayer('ice')" x-show="geoid" x-cloak>
-        <button type="button" class="detail-strip" @click="open = !open" :aria-expanded="open ? 'true' : 'false'" aria-controls="video-ice">
-          <span class="video-label ds-label" data-en="📹 Understanding the ICE Score" data-es="📹 Entendiendo el Puntaje ICE">📹 Understanding the ICE Score</span>
-          <span class="ds-hint" data-en="Watch" data-es="Ver">Watch</span>
-          <svg class="composite-toggle-chevron" :class="{'is-open': open}" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-        </button>
-        <div class="detail-panel" id="video-ice" x-show="open" x-cloak>
-        <div class="video-player">
-          <div class="video-wrapper">
-            <div class="loader" x-show="loading"><div class="loader-spinner"></div></div>
-            <video x-ref="video" src="/static/videos/ice.mp4" preload="metadata"
-              @timeupdate="updateCaption()" @loadedmetadata="onLoaded()"
-              @play="playing=true" @pause="playing=false" @ended="playing=false"
-              playsinline muted></video>
-            <button class="video-play-btn" x-show="!playing && loaded" @click="play()" aria-label="Play video" data-en-aria-label="Play video" data-es-aria-label="Reproducir video">
-              <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-            </button>
-            <div class="video-stats-bar" x-show="overlayStats.length > 0">
-              <template x-for="stat in overlayStats" :key="stat.label">
-                <span class="video-stat" :class="{accent: stat.accent}">
-                  <span class="vs-label" x-text="stat.label"></span>
-                  <span class="vs-value" x-text="stat.value"></span>
-                  <span class="vs-compare" x-text="stat.comparison" x-show="stat.comparison"></span>
-                </span>
-              </template>
-            </div>
-            <div class="video-caption-bar" x-show="currentCaptionText" x-html="currentCaptionText"></div>
-          </div>
-        </div>
-        </div>
-      </div>
-    </div>
-
     <!-- Video: Bootstrap CI (Layer 2 — reliability, right after the reliability
-         distribution chart above). ADR-011 §3B: "Bootstrap CI → appears when
+         distribution chart above). the design notes: "Bootstrap CI → appears when
          reliability is discussed (Layer 2)". -->
     <div class="wrap" style="padding:0 0 clamp(16px,2vw,24px);">
       <div x-data="videoPlayer('bootstrap_ci')" x-show="geoid" x-cloak>
         <button type="button" class="detail-strip" @click="open = !open" :aria-expanded="open ? 'true' : 'false'" aria-controls="video-bootstrap">
-          <span class="video-label ds-label" data-en="📹 How Reliable Is a Single Estimate?" data-es="📹 ¿Qué Tan Confiable Es una Sola Estimación?">📹 How Reliable Is a Single Estimate?</span>
+          <span class="video-label ds-label" data-en="How Reliable Is a Single Estimate?" data-es="¿Qué tan confiable es una sola estimación?">How Reliable Is a Single Estimate?</span>
           <span class="ds-hint" data-en="Watch" data-es="Ver">Watch</span>
           <svg class="composite-toggle-chevron" :class="{'is-open': open}" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
         </button>
@@ -1561,11 +1479,11 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         <div class="video-player">
           <div class="video-wrapper">
             <div class="loader" x-show="loading"><div class="loader-spinner"></div></div>
-            <video x-ref="video" src="/static/videos/bootstrap_ci.mp4" preload="metadata"
+            <video x-ref="video" src="/static/videos/bootstrap_ci.mp4" preload="none"
               @timeupdate="updateCaption()" @loadedmetadata="onLoaded()"
               @play="playing=true" @pause="playing=false" @ended="playing=false"
               playsinline muted></video>
-            <button class="video-play-btn" x-show="!playing && loaded" @click="play()" aria-label="Play video" data-en-aria-label="Play video" data-es-aria-label="Reproducir video">
+            <button class="video-play-btn" x-show="!playing" @click="play()" aria-label="Play video" data-en-aria-label="Play video" data-es-aria-label="Reproducir video">
               <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
             </button>
             <div class="video-stats-bar" x-show="overlayStats.length > 0">
@@ -1596,10 +1514,10 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         </div>
         <div x-show="factorsError" style="display:none" class="state-error">
           <span x-text="factorsError"></span>
-          <button class="btn btn-ghost" @click="loadFactors()" data-en="Retry" data-es="Reintentar">Retry</button>
+          <button class="btn btn-ghost" @click="loadFactors()" data-en="Try again" data-es="Intentar de nuevo">Try again</button>
         </div>
         <div x-show="!factorsLoading && !factorsError && factors.length === 0" class="state-empty" style="display:none">
-          <span data-en="No published factor scores for this geography. County scores are population-weighted rollups of the tract factor model, published only when tract coverage clears the recorded threshold with a bootstrap interval (ADR-015) — a county shown empty was withheld, not forgotten." data-es="No hay puntajes de factores publicados para esta geografía. Los puntajes de condado son agregaciones ponderadas por población del modelo de factores por tracto, publicadas solo cuando la cobertura de tractos supera el umbral registrado con un intervalo bootstrap (ADR-015) — un condado vacío fue retenido, no olvidado.">No published factor scores for this geography. County scores are population-weighted rollups of the tract factor model, published only when tract coverage clears the recorded threshold with a bootstrap interval (ADR-015) — a county shown empty was withheld, not forgotten.</span>
+          <span data-en="No published factor scores for this geography. County scores are population-weighted averages of the tract-level factor model, published only when tract coverage clears the recorded threshold. A county shown empty was withheld, not forgotten." data-es="No hay puntajes de factores publicados para esta geografía. Los puntajes de condado son promedios ponderados por población del modelo de factores por sección censal, publicados solo cuando la cobertura de secciones supera el umbral registrado. Si un condado aparece vacío, es porque se omitió a propósito, no por olvido.">No published factor scores for this geography. County scores are population-weighted averages of the tract-level factor model, published only when tract coverage clears the recorded threshold. A county shown empty was withheld, not forgotten.</span>
         </div>
 
         <div x-show="!factorsLoading && !factorsError && factors.length > 0" style="display:none" class="card card-spectral">
@@ -1617,12 +1535,11 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                   </div>
                 </div>
                 <span class="factor-col-name" x-text="f.label || f.factor_name"></span>
-                <span class="factor-col-pct" x-text="f.factor_percentile != null ? 'p'+f.factor_percentile.toFixed(0) : ''"></span>
               </div>
             </template>
           </div>
-          <p class="chart-note" data-en="Each column is a z-score against the state average: the shared line is 0, columns rising above it are above average, columns hanging below are below. The signed score sits above every column and the state percentile beneath it; heights cap at |z| = 3." data-es="Cada columna es un puntaje z frente al promedio estatal: la línea compartida es 0, las columnas que suben están por encima del promedio y las que cuelgan por debajo están por debajo. El puntaje con signo aparece sobre cada columna y el percentil estatal debajo; la altura se limita a |z| = 3.">Each column is a z-score against the state average: the shared line is 0, columns rising above it are above average, columns hanging below are below. The signed score sits above every column and the state percentile beneath it; heights cap at |z| = 3.</p>
-          <p class="chart-note" x-show="factors.some(f => (f.analysis_vintage || '').endsWith('-popw'))" style="display:none" data-en="These county columns are population-weighted rollups of the tract factor model (ADR-015): each value is the county population's average tract score, published with a bootstrap interval and coverage recorded in the data." data-es="Estas columnas de condado son agregaciones ponderadas por población del modelo de factores por tracto (ADR-015): cada valor es el puntaje promedio de los tractos ponderado por población, publicado con un intervalo bootstrap y cobertura registrada en los datos.">These county columns are population-weighted rollups of the tract factor model (ADR-015): each value is the county population's average tract score, published with a bootstrap interval and coverage recorded in the data.</p>
+          <p class="chart-note" data-en="Each column is a z-score compared with the average across Wisconsin counties: the shared line is 0, columns rising above it are higher than average, and columns hanging below are lower. The score is printed above each column. Heights stop at |z| = 3." data-es="Cada columna es un puntaje z frente al promedio de los condados de Wisconsin: la línea compartida es 0, las columnas que suben están por encima del promedio y las que cuelgan están por debajo. El puntaje se imprime sobre cada columna. La altura se detiene en |z| = 3.">Each column is a z-score compared with the average across Wisconsin counties: the shared line is 0, columns rising above it are higher than average, and columns hanging below are lower. The score is printed above each column. Heights stop at |z| = 3.</p>
+          <p class="chart-note" x-show="factors.some(f => (f.analysis_vintage || '').endsWith('-popw'))" style="display:none" data-en="These county columns are population-weighted averages of the tract-level factor scores, published with a bootstrap interval and coverage recorded in the data." data-es="Estas columnas de condado son promedios ponderados por población de los puntajes de factores por sección censal, publicados con un intervalo bootstrap y una cobertura registrados en los datos.">These county columns are population-weighted averages of the tract-level factor scores, published with a bootstrap interval and coverage recorded in the data.</p>
 
           <!-- DATAVIZ-RULES rule 4: identical data, non-visual path. The bars
                themselves stay hand-rolled on purpose — see the report: they are a
@@ -1633,7 +1550,6 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
               <tr>
                 <th scope="col" data-en="Factor" data-es="Factor">Factor</th>
                 <th scope="col" data-en="Score (z)" data-es="Puntaje (z)">Score (z)</th>
-                <th scope="col" data-en="State percentile" data-es="Percentil estatal">State percentile</th>
               </tr>
             </thead>
             <tbody>
@@ -1641,7 +1557,6 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                 <tr>
                   <th scope="row" x-text="f.label || f.factor_name"></th>
                   <td x-text="f.factor_score != null ? f.factor_score.toFixed(2) : '—'"></td>
-                  <td x-text="f.factor_percentile != null ? f.factor_percentile.toFixed(0) : '—'"></td>
                 </tr>
               </template>
             </tbody>
@@ -1654,89 +1569,63 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     <section class="section-band reveal" id="layer-4">
       <div class="wrap layer-inner">
         <span class="layer-indicator li-4" data-en="Layer 4 · Geography as Signal" data-es="Capa 4 · Geografía como Señal">Layer 4 · Geography as Signal</span>
-        <h2 data-en="Spatial Clusters (LISA)" data-es="Clústeres Espaciales (LISA)">Spatial Clusters (LISA)</h2>
+        <h2 data-en="Spatial Clusters" data-es="Agrupamientos espaciales">Spatial Clusters</h2>
         <p class="layer-context" x-html="layer4Context"></p>
 
-        <!-- ── Tract cluster breakdown — GET /geographies/:geoid/lisa-profile ──
-             The county-level roll-up of every tract's LISA quadrant. Rendered with
-             charts.js buildBarChart so the five cluster types take --tp-cat-1..5 in
-             scale order (DATAVIZ-RULES rule 1), each count is printed above its own
-             bar as the color-independent encoder (rule 2), gridlines land on round
-             numbers from niceMax() (rule 3), and the same five numbers ship as a
-             clipped visually-hidden table (rule 4). A failed or empty response hides it and
-             leaves the rest of Layer 4 untouched. -->
-        <div class="card card-spectral" x-show="lisaProfileRows.length > 0" x-cloak>
-          <div class="chart-title" data-en="Tract Cluster Breakdown" data-es="Desglose de Clústeres por Sección Censal">Tract Cluster Breakdown</div>
+        <!-- One analysis at a time: GET /geographies/:geoid/lisa-profile (?analysis_id= picks one).
+             The reader can switch between the available analyses. The chart uses charts.js
+             buildBarChart, and the same numbers ship as a clipped table. A failed or empty
+             response hides the card and leaves the rest of the page alone. -->
+        <div class="card card-spectral" x-show="lisaVisible" x-cloak>
+          <div class="chart-title" data-en="Tract cluster breakdown" data-es="Desglose de agrupamientos por sección censal">Tract cluster breakdown</div>
+
+          <p class="lisa-measure" x-show="lisaMeasureName">
+            <span data-en="Measure: " data-es="Medida: ">Measure: </span><strong x-text="lisaMeasureName"></strong>
+          </p>
+          <p class="lisa-measure" x-show="!lisaMeasureName" data-en="The measure behind these clusters is not named in this response." data-es="Esta respuesta no indica la medida de estos agrupamientos.">The measure behind these clusters is not named in this response.</p>
+
+          <div class="lisa-picker" x-show="lisaAnalyses.length > 1" x-cloak>
+            <label for="lisa-analysis" data-en="Show clusters for" data-es="Mostrar agrupamientos de">Show clusters for</label>
+            <select id="lisa-analysis" x-model="lisaSelected" @change="loadLISAProfile(lisaSelected)">
+              <template x-for="a in lisaAnalyses" :key="a.id">
+                <option :value="a.id" x-text="lisaVarLabel(a.variable_id, null) || a.id" :selected="a.id === lisaSelected"></option>
+              </template>
+            </select>
+          </div>
+
           <div class="pdi-chart" x-html="lisaProfileChartSVG"></div>
           <p class="chart-note" x-html="lisaProfileNote"></p>
 
+          <dl class="lisa-key">
+            <template x-for="r in lisaProfileRows" :key="'key-' + r.code">
+              <div><dt x-text="(lang === 'es' ? r.labelEs : r.label) + ' (' + r.code + ')'"></dt><dd x-text="lang === 'es' ? r.keyEs : r.key"></dd></div>
+            </template>
+          </dl>
+          <p class="chart-note" data-en="High and low describe the measure's values, not whether a result is good or bad." data-es="Alto y bajo describen los valores de la medida, no si un resultado es bueno o malo.">High and low describe the measure's values, not whether a result is good or bad.</p>
+
+          <p class="lisa-maplink" x-show="lisaMapHref"><a :href="lisaMapHref" data-en="See this measure on the map →" data-es="Ver esta medida en el mapa →">See this measure on the map →</a></p>
+
           <table class="visually-hidden">
-            <caption data-en="LISA cluster breakdown by census tract" data-es="Desglose de clústeres LISA por sección censal">LISA cluster breakdown by census tract</caption>
+            <caption data-en="Cluster breakdown by census tract" data-es="Desglose de agrupamientos por sección censal">Cluster breakdown by census tract</caption>
             <thead>
               <tr>
-                <th scope="col" data-en="Cluster type" data-es="Tipo de clúster">Cluster type</th>
+                <th scope="col" data-en="Cluster type" data-es="Tipo de agrupamiento">Cluster type</th>
                 <th scope="col" data-en="Census tracts" data-es="Secciones censales">Census tracts</th>
               </tr>
             </thead>
             <tbody>
-              <tr><th scope="row" data-en="High-High (HH)" data-es="Alto-Alto (HH)">High-High (HH)</th><td x-text="lisaClusterCount('HH')"></td></tr>
-              <tr><th scope="row" data-en="High-Low (HL)" data-es="Alto-Bajo (HL)">High-Low (HL)</th><td x-text="lisaClusterCount('HL')"></td></tr>
-              <tr><th scope="row" data-en="Low-High (LH)" data-es="Bajo-Alto (LH)">Low-High (LH)</th><td x-text="lisaClusterCount('LH')"></td></tr>
-              <tr><th scope="row" data-en="Low-Low (LL)" data-es="Bajo-Bajo (LL)">Low-Low (LL)</th><td x-text="lisaClusterCount('LL')"></td></tr>
-              <tr><th scope="row" data-en="Not significant (NS)" data-es="No significativo (NS)">Not significant (NS)</th><td x-text="lisaClusterCount('NS')"></td></tr>
-              <tr><th scope="row" data-en="Total tracts analysed" data-es="Total de secciones censales analizadas">Total tracts analysed</th><td x-text="lisaProfileTotal"></td></tr>
+              <template x-for="r in lisaProfileRows" :key="'tbl-' + r.code">
+                <tr><th scope="row" x-text="(lang === 'es' ? r.labelEs : r.label) + ' (' + r.code + ')'"></th><td x-text="r.count"></td></tr>
+              </template>
             </tbody>
           </table>
         </div>
 
-        <p class="chart-note" x-show="lisaProfileError" x-cloak data-en="The tract cluster breakdown could not be loaded for this county. The spatial cluster list below is unaffected." data-es="No se pudo cargar el desglose de clústeres por sección censal para este condado. La lista de clústeres espaciales de abajo no se ve afectada.">The tract cluster breakdown could not be loaded for this county. The spatial cluster list below is unaffected.</p>
+        <p class="chart-note" x-show="lisaCombined" x-cloak data-en="The cluster results stored for this county combine several analyses, so no counts are shown here. The map shows each analysis on its own." data-es="Los resultados de agrupamiento guardados para este condado combinan varios análisis, así que aquí no se muestran conteos. El mapa muestra cada análisis por separado.">The cluster results stored for this county combine several analyses, so no counts are shown here. The map shows each analysis on its own.</p>
 
-        <!-- Layer 4 leads with the tract cluster chart. The per-indicator badge
-             list below it depends on /children, which returns an empty set for
-             many counties — so a full-width "Run spatial analysis to see
-             clusters →" empty state used to sit directly under a chart that had
-             just reported 738 analysed tracts. Two panels contradicting each
-             other at the same volume. The per-indicator breakdown now lives
-             behind this strip, where an empty result reads as "no per-indicator
-             detail" rather than "no analysis". -->
-        <button type="button" class="detail-strip" @click="l4Detail = !l4Detail" :aria-expanded="l4Detail ? 'true' : 'false'" aria-controls="layer4-detail">
-          <span class="ds-label" data-en="Per-indicator cluster breakdown" data-es="Desglose de clústeres por indicador">Per-indicator cluster breakdown</span>
-          <span class="ds-hint" x-text="l4Detail ? (lang === 'es' ? 'Ocultar' : 'Hide') : (lang === 'es' ? 'Ver' : 'Show')"></span>
-          <svg class="composite-toggle-chevron" :class="{'is-open': l4Detail}" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-        </button>
+        <p class="chart-note" x-show="lisaLoaded && !lisaVisible && !lisaCombined && !lisaProfileError" x-cloak data-en="No spatial cluster results have been published for this county yet." data-es="Aún no se han publicado resultados de agrupamiento espacial para este condado.">No spatial cluster results have been published for this county yet.</p>
 
-        <div class="detail-panel" id="layer4-detail" x-show="l4Detail" x-cloak>
-
-        <div x-show="lisaLoading" style="display:none">
-          <div class="loader"><div class="loader-spinner"></div></div>
-        </div>
-        <div x-show="lisaError" style="display:none" class="state-error">
-          <span x-text="lisaError"></span>
-          <button class="btn btn-ghost" @click="loadLISA()" data-en="Retry" data-es="Reintentar">Retry</button>
-        </div>
-        <div x-show="!lisaLoading && !lisaError && lisaClusters.length === 0 && !lisaEmpty" class="state-empty" style="display:none">
-          <p data-en="Run spatial analysis to see clusters →" data-es="Ejecuta el análisis espacial para ver los clústeres →">Run spatial analysis to see clusters →</p>
-          <a href="/map" style="color:var(--accent);" data-en="View methodology &amp; launch analysis" data-es="Ver metodología y lanzar análisis">View methodology &amp; launch analysis</a>
-        </div>
-        <div x-show="!lisaLoading && !lisaError && lisaEmpty" class="state-empty" style="display:none">
-          <span data-en="No LISA analyses found. " data-es="No se encontraron análisis LISA. ">No LISA analyses found. </span><a href="/map" style="color:var(--accent);" data-en="Run spatial analysis →" data-es="Ejecutar análisis espacial →">Run spatial analysis →</a>
-        </div>
-
-        <div x-show="!lisaLoading && !lisaError && lisaClusters.length > 0" style="display:none">
-          <div class="lisa-badge-list">
-            <template x-for="c in lisaClusters" :key="c.key">
-              <a :href="'/map?indicator='+c.variable" class="lisa-badge" :class="c.cluster">
-                <span x-text="c.variable"></span>
-                <span style="font-weight:400;opacity:0.8;" x-text="c.cluster + ' (' + c.count + ' ' + $store.i18n.t('county.of') + ' ' + c.total + ' ' + $store.i18n.t('county.tracts') + ')'"></span>
-              </a>
-            </template>
-          </div>
-          <div class="lisa-summary" x-show="lisaClusters.length > 0">
-            <span x-text="lisaClusters.length + $store.i18n.t('county.indicators_clustering_mid') + children.length + $store.i18n.t('county.tracts_period')"></span>
-          </div>
-        </div>
-
-        </div><!-- /#layer4-detail -->
+        <p class="chart-note" x-show="lisaProfileError" x-cloak data-en="The tract cluster breakdown could not be loaded for this county." data-es="No se pudo cargar el desglose de agrupamientos por sección censal para este condado.">The tract cluster breakdown could not be loaded for this county.</p>
       </div>
     </section>
 
@@ -1744,7 +1633,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     <div class="wrap" style="padding:0 0 clamp(16px,2vw,24px);">
       <div x-data="videoPlayer('lisa_cluster_map')" x-show="geoid" x-cloak>
         <button type="button" class="detail-strip" @click="open = !open" :aria-expanded="open ? 'true' : 'false'" aria-controls="video-lisa">
-          <span class="video-label ds-label" data-en="📹 Reading Spatial Patterns" data-es="📹 Leyendo Patrones Espaciales">📹 Reading Spatial Patterns</span>
+          <span class="video-label ds-label" data-en="Reading Spatial Patterns" data-es="Cómo leer los patrones espaciales">Reading Spatial Patterns</span>
           <span class="ds-hint" data-en="Watch" data-es="Ver">Watch</span>
           <svg class="composite-toggle-chevron" :class="{'is-open': open}" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
         </button>
@@ -1752,11 +1641,11 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         <div class="video-player">
           <div class="video-wrapper">
             <div class="loader" x-show="loading"><div class="loader-spinner"></div></div>
-            <video x-ref="video" src="/static/videos/lisa_cluster_map.mp4" preload="metadata"
+            <video x-ref="video" src="/static/videos/lisa_cluster_map.mp4" preload="none"
               @timeupdate="updateCaption()" @loadedmetadata="onLoaded()"
               @play="playing=true" @pause="playing=false" @ended="playing=false"
               playsinline muted></video>
-            <button class="video-play-btn" x-show="!playing && loaded" @click="play()" aria-label="Play video" data-en-aria-label="Play video" data-es-aria-label="Reproducir video">
+            <button class="video-play-btn" x-show="!playing" @click="play()" aria-label="Play video" data-en-aria-label="Play video" data-es-aria-label="Reproducir video">
               <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
             </button>
             <div class="video-stats-bar" x-show="overlayStats.length > 0">
@@ -1782,7 +1671,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         <div class="layer-heading">
           <h2 data-en="Custom Composite Index" data-es="Índice Compuesto Personalizado">Custom Composite Index</h2>
           <button type="button" class="btn btn-ghost composite-toggle-btn" @click="compositeOpen = !compositeOpen" :aria-expanded="compositeOpen ? 'true' : 'false'" aria-controls="composite-panel-body">
-            <span x-text="compositeOpen ? (lang === 'es' ? 'Contraer constructor' : 'Collapse builder') : (lang === 'es' ? 'Construir Índice Personalizado' : 'Build Custom Index')"></span>
+            <span x-text="compositeOpen ? (lang === 'es' ? 'Contraer constructor' : 'Collapse builder') : (lang === 'es' ? 'Construir índice personalizado' : 'Build Custom Index')"></span>
             <svg class="composite-toggle-chevron" :class="{'is-open': compositeOpen}" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
           </button>
         </div>
@@ -1791,36 +1680,37 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         <div class="composite-panel" id="composite-panel-body" x-show="compositeOpen" x-cloak>
           <div class="composite-inner">
             <div class="composite-controls">
-              <select x-model="compositeMethod">
-                <option value="geometric_mean" data-en="Geometric Mean" data-es="Media Geométrica">Geometric Mean</option>
-                <option value="weighted_zscore" data-en="Weighted Z-Score" data-es="Z-Score Ponderado">Weighted Z-Score</option>
-              </select>
-              <button class="preset-chip" @click="loadPresetNARI()" data-en="Load NARI v2" data-es="Cargar NARI v2">Load NARI v2</button>
+              <button class="preset-chip" @click="loadPresetARI()" data-en="Load the Adversity &amp; Resilience Index" data-es="Cargar el Índice de Adversidad y Resiliencia">Load the Adversity &amp; Resilience Index</button>
             </div>
-            <p style="font-size:0.8rem;color:var(--muted);margin-bottom:14px;" data-en="Select variables (minimum 2). Weights normalize to sum 1.0 automatically." data-es="Selecciona variables (mínimo 2). Los pesos se normalizan automáticamente para sumar 1.0.">Select variables (minimum 2). Weights normalize to sum 1.0 automatically.</p>
+            <p class="chart-note" x-show="presetNote" x-text="presetNote"></p>
+            <p style="font-size:0.8rem;color:var(--muted);margin-bottom:14px;" data-en="Select between 2 and 25 measures. Weights are equal and add up to 1. The score is the geometric mean of each measure's z-scores, shifted so every value is positive. It is worked out for all 72 counties together, so this county can be placed among them." data-es="Selecciona entre 2 y 25 medidas. Las ponderaciones son iguales y suman 1. El puntaje es la media geométrica de los puntajes z de cada medida, desplazados para que todos los valores sean positivos. Se calcula para los 72 condados juntos, de modo que este condado se pueda ubicar entre ellos.">Select between 2 and 25 measures. Weights are equal and add up to 1. The score is the geometric mean of each measure's z-scores, shifted so every value is positive. It is worked out for all 72 counties together, so this county can be placed among them.</p>
 
-            <div x-show="compositeVars.length === 0" style="font-size:0.8rem;color:var(--muted);" data-en="No variables with values available. Indicator data must be loaded first." data-es="No hay variables con valores disponibles. Los datos de indicadores deben cargarse primero.">No variables with values available. Indicator data must be loaded first.</div>
+            <div x-show="compositeVars.length === 0" style="font-size:0.8rem;color:var(--muted);" data-en="No measures with values are available yet." data-es="Aún no hay medidas con valores disponibles.">No measures with values are available yet.</div>
 
             <template x-for="v in compositeVars" :key="v.id">
-              <label class="composite-var-row" :title="$store.i18n.t('county.direction_prefix') + (v.direction||$store.i18n.t('county.unknown'))">
+              <label class="composite-var-row">
                 <input type="checkbox" :value="v.id" x-model="compositeSelected">
                 <span class="composite-var-name" x-text="v.name || v.id"></span>
-                <span class="composite-var-dir" x-text="v.direction==='higher_is_better' || v.direction==='higher_better' ? '↑' : '↓'"></span>
               </label>
             </template>
 
-            <button class="btn btn-primary" @click="computeComposite()" :disabled="compositeSelected.length < 2" style="margin-top:14px;" data-en="Compute Composite" data-es="Calcular Compuesto">Compute Composite</button>
+            <button class="btn btn-primary" @click="computeComposite()" :disabled="compositeSelected.length < 2 || compositeSelected.length > 25 || compositeComputing" style="margin-top:14px;" data-en="Compute Composite" data-es="Calcular compuesto">Compute Composite</button>
+            <p class="chart-note" x-show="compositeSelected.length > 25" x-cloak data-en="Choose 25 measures or fewer." data-es="Elige 25 medidas o menos.">Choose 25 measures or fewer.</p>
             <div x-show="compositeComputing" class="loader" style="padding:20px 0;"><div class="loader-spinner"></div></div>
 
-            <div x-show="compositeResult && !compositeComputing" style="display:none" class="composite-result-card">
+            <div x-show="compositeResult && !compositeComputing" style="display:none" class="composite-result-card" aria-live="polite">
               <div class="composite-score-row">
                 <div>
-                  <div class="cr-score-num" x-text="compositeResult?.score != null ? compositeResult.score.toFixed(3) : '—'"></div>
-                  <div class="cr-score-lbl" data-en="Composite Score" data-es="Puntaje Compuesto">Composite Score</div>
+                  <div class="cr-score-num" x-text="compositeRankBig"></div>
+                  <div class="cr-score-lbl" x-text="compositeRankLabel"></div>
+                </div>
+                <div>
+                  <span style="font-weight:700;font-size:1.1rem;color:var(--text);" x-text="compositeResult && compositeResult.score != null ? compositeResult.score.toFixed(3) : '—'"></span>
+                  <div class="cr-score-lbl" data-en="Composite Score" data-es="Puntaje compuesto">Composite Score</div>
                 </div>
                 <div>
                   <span style="font-weight:700;font-size:1.1rem;color:var(--text);" x-text="compositeResult?.contributing_variables ? compositeResult.contributing_variables.length : 0"></span>
-                  <div class="cr-score-lbl" data-en="Variables Used" data-es="Variables Utilizadas">Variables Used</div>
+                  <div class="cr-score-lbl" data-en="Variables Used" data-es="Variables utilizadas">Variables Used</div>
                 </div>
                 <div x-show="compositeResult?.missing_variables && compositeResult.missing_variables.length > 0">
                   <span style="font-weight:700;font-size:1.1rem;color:var(--gated);" x-text="compositeResult?.missing_variables?.length || 0"></span>
@@ -1828,14 +1718,14 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                 </div>
               </div>
 
-              <div x-show="sensitivityStability !== null" class="composite-stability">
-                <strong x-text="sensitivityLabel()"></strong>
-                <span x-show="sensitivityStability !== null"><span data-en="ranking is " data-es="la clasificación es ">ranking is </span><strong style="color:var(--accent);" x-text="(sensitivityStability*100).toFixed(0)+'%'"></strong><span data-en=" stable under ±20% weight perturbation" data-es=" estable ante una perturbación de peso del ±20%"> stable under ±20% weight perturbation</span></span>
-              </div>
+              <p class="chart-note" data-en="A higher score means higher values on the chosen measures combined. It does not mean better or worse." data-es="Un puntaje más alto significa valores más altos en las medidas elegidas, combinadas. No significa mejor ni peor.">A higher score means higher values on the chosen measures combined. It does not mean better or worse.</p>
+              <p class="chart-note" x-show="compositeMixed" x-cloak data-en="The chosen measures point in different directions, so this score has no good or bad end." data-es="Las medidas elegidas apuntan en direcciones distintas, así que este puntaje no tiene un extremo bueno ni malo.">The chosen measures point in different directions, so this score has no good or bad end.</p>
 
-              <div x-show="compositeContribRows.length > 0">
+              <div x-show="stabilityText" class="composite-stability" x-text="stabilityText"></div>
+
+              <div x-show="compositeContribRows.length > 0" style="overflow-x:auto;">
                 <table class="composite-contrib-table">
-                  <thead><tr><th data-en="Variable" data-es="Variable">Variable</th><th style="text-align:right;" data-en="Value" data-es="Valor">Value</th><th style="text-align:right;" data-en="Weight" data-es="Peso">Weight</th></tr></thead>
+                  <thead><tr><th data-en="Variable" data-es="Variable">Variable</th><th style="text-align:right;" data-en="Value" data-es="Valor">Value</th><th style="text-align:right;" data-en="Weight" data-es="Ponderación">Weight</th></tr></thead>
                   <tbody>
                     <template x-for="cv in compositeContribRows" :key="cv.id">
                       <tr>
@@ -1848,7 +1738,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                 </table>
               </div>
             </div>
-            <div x-show="compositeError" style="display:none;margin-top:14px" class="state-error">
+            <div x-show="compositeError" style="display:none;margin-top:14px" class="state-error" role="alert">
               <span x-text="compositeError"></span>
             </div>
           </div>
@@ -1857,17 +1747,14 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     </section>
 
     <!-- ═══════════════════════════════════════════════════════════════
-         Thread → Act 3
+         Thread → policy ideas
          ═══════════════════════════════════════════════════════════ -->
     <hr class="thread">
 
-    <!-- ═══════════════════════════════════════════════════════════════
-         ACT 3 · THE LEVERS — what to do
-         ═══════════════════════════════════════════════════════════ -->
     <section class="section-band reveal" id="levers">
       <div class="wrap layer-inner">
-        <span class="layer-indicator li-1" style="color:var(--tp-lime);" data-en="Act 3 · Policy Levers" data-es="Acto 3 · Palancas de Política">Act 3 · Policy Levers</span>
-        <h2 data-en="Levers" data-es="Palancas">Levers</h2>
+        <span class="layer-indicator li-1" style="color:var(--tp-lime);" data-en="Policy ideas" data-es="Ideas de política">Policy ideas</span>
+        <h2 data-en="Statewide policy ideas" data-es="Ideas de política para todo el estado">Statewide policy ideas</h2>
         <p class="layer-context" x-html="leversContext"></p>
 
         <!-- Evidence Cards -->
@@ -1876,46 +1763,45 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         </div>
         <div x-show="evidenceError" x-cloak class="state-error">
           <span x-text="evidenceError"></span>
-          <button class="btn btn-ghost" @click="loadEvidence()" data-en="Retry" data-es="Reintentar">Retry</button>
+          <button class="btn btn-ghost" @click="loadEvidence()" data-en="Try again" data-es="Intentar de nuevo">Try again</button>
         </div>
 
-        <div class="levers-grid" x-show="!evidenceLoading && !evidenceError && evidenceCards.length > 0" x-cloak>
-          <template x-for="card in evidenceCards.slice(0,6)" :key="card.policy_id + '-' + card.title">
+        <p class="chart-note" x-show="lang === 'es' && !evidenceLoading && !evidenceError && evidenceCards.length > 0" x-cloak data-en="" data-es="El texto de estas tarjetas de evidencia está solo en inglés.">El texto de estas tarjetas de evidencia está solo en inglés.</p>
+        <div class="levers-grid" lang="en" x-show="!evidenceLoading && !evidenceError && evidenceCards.length > 0" x-cloak>
+          <template x-for="card in evidenceCards.slice(0,6)" :key="card.policy_id + '-' + (card.title || card.policy_title)">
             <a :href="'/evidence?dimension=' + encodeURIComponent(card.equity_dimension || '')" class="evidence-card" style="text-decoration:none;color:inherit;">
               <div class="ev-category" x-text="card.category || $store.i18n.t('county.policy')"></div>
-              <div class="ev-title" x-text="card.title"></div>
+              <div class="ev-title" x-text="card.title || card.policy_title"></div>
               <div class="ev-finding" x-text="card.key_finding || ''"></div>
               <div class="ev-meta">
-                <span x-show="card.equity_dimension" x-text="card.equity_dimension"></span>
+                <span x-show="card.equity_dimension" x-text="(card.equity_dimension || '').replace(/_/g, ' ')"></span>
                 <span x-show="card.data_quality" class="badge" :class="'badge-'+(card.data_quality||'unknown')" x-text="card.data_quality"></span>
               </div>
             </a>
           </template>
         </div>
 
-        <div x-show="!evidenceLoading && !evidenceError && evidenceCards.length === 0" class="state-empty" x-cloak data-en="No evidence cards available yet. Cards are generated by the analysis pipeline." data-es="Aún no hay fichas de evidencia disponibles. Las fichas se generan mediante el pipeline de análisis.">
-          No evidence cards available yet. Cards are generated by the analysis pipeline.
+        <div x-show="!evidenceLoading && !evidenceError && evidenceCards.length === 0" class="state-empty" x-cloak data-en="No evidence cards are available yet." data-es="Aún no hay tarjetas de evidencia disponibles.">
+          No evidence cards are available yet.
         </div>
 
-        <!-- View all evidence link -->
         <div x-show="evidenceCards.length > 0" style="text-align:center;margin-top:clamp(16px,2.5vw,24px);" x-cloak>
-          <a href="/evidence" class="btn btn-secondary" data-en="View all evidence cards →" data-es="Ver todas las fichas de evidencia →">View all evidence cards →</a>
+          <a href="/evidence" class="btn btn-secondary" data-en="View all evidence cards →" data-es="Ver todas las tarjetas de evidencia →">View all evidence cards →</a>
         </div>
 
-        <!-- CTA: Five Mornings + Compare -->
         <div class="levers-cta">
-          <div class="levers-cta-card">
-            <h3 data-en="📖 Generate a Five Mornings Narrative" data-es="📖 Generar una Narrativa Five Mornings">📖 Generate a Five Mornings Narrative</h3>
-            <p data-en="The full narrative weaves census data into five human-centered mornings — one for each structural archetype in this county." data-es="La narrativa completa entreteje datos censales en cinco mañanas centradas en las personas — una por cada arquetipo estructural de este condado.">The full narrative weaves census data into five human-centered mornings — one for each structural archetype in this county.</p>
-            <a :href="'/narrative?geoid='+geoid" class="btn btn-primary" data-en="Generate Narrative" data-es="Generar Narrativa">Generate Narrative</a>
+          <div class="levers-cta-card" x-show="hasBrief" x-cloak>
+            <h3 data-en="Read the brief for this county" data-es="Lee el informe de este condado">Read the brief for this county</h3>
+            <p data-en="A written brief that turns this county's census data into a short story." data-es="Un informe escrito que convierte los datos censales de este condado en una historia breve.">A written brief that turns this county's census data into a short story.</p>
+            <a :href="'/narrative?geoid='+geoid" class="btn btn-primary" data-en="Read the brief" data-es="Leer el informe">Read the brief</a>
           </div>
           <div class="levers-cta-card">
-            <h3 data-en="🔍 Compare with a Neighboring County" data-es="🔍 Comparar con un Condado Vecino">🔍 Compare with a Neighboring County</h3>
-            <p data-en="See how this county's profile stacks up against its neighbors — where does it lead, and where does it lag?" data-es="Descubre cómo se compara el perfil de este condado con sus vecinos — ¿dónde lidera y dónde se queda atrás?">See how this county's profile stacks up against its neighbors — where does it lead, and where does it lag?</p>
+            <h3 data-en="Compare with another county" data-es="Comparar con otro condado">Compare with another county</h3>
+            <p data-en="See this county's measures next to another county's, side by side." data-es="Mira las medidas de este condado junto a las de otro condado.">See this county's measures next to another county's, side by side.</p>
             <a :href="'/compare?geoid1='+geoid" class="btn btn-secondary" data-en="Open Compare" data-es="Abrir Comparación">Open Compare</a>
             <div style="margin-top:10px;font-size:0.72rem;color:var(--quiet);">
               <template x-for="n in neighborSuggestions" :key="n.geoid">
-                <a :href="'/compare?geoid1='+geoid+'&geoid2='+n.geoid" style="color:var(--muted);text-decoration:none;margin-right:10px;" x-text="$store.i18n.t('county.vs') + n.name" @mouseover="$el.style.color='var(--accent)'" @mouseout="$el.style.color=''"></a>
+                <a :href="'/compare?geoid1='+geoid+'&geoid2='+n.geoid" class="neighbor-link" x-text="$store.i18n.t('county.vs') + n.name"></a>
               </template>
             </div>
           </div>
@@ -1929,17 +1815,17 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
       <div class="layer-inner">
         <span class="layer-indicator li-4" data-en="Geography Hierarchy" data-es="Jerarquía Geográfica">Geography Hierarchy</span>
         <h2 data-en="Census Tracts" data-es="Secciones Censales">Census Tracts</h2>
-        <p style="font-size:0.8rem;color:var(--muted);margin-bottom:16px;" x-text="children.length + $store.i18n.t('county.census_tracts_within') + (geo?.name || '')"></p>
+        <p style="font-size:0.8rem;color:var(--muted);margin-bottom:16px;" x-text="tractTotal + $store.i18n.t('county.census_tracts_within') + (geo?.name || '')"></p>
         <div class="tract-grid">
           <template x-for="c in children.slice(0,48)" :key="c.geoid">
             <div class="tract-chip">
-              <div class="tract-name" x-text="c.name"></div>
+              <div class="tract-name" x-text="tractLabel(c.name)"></div>
               <div class="tract-geoid" x-text="c.geoid"></div>
             </div>
           </template>
         </div>
-        <div x-show="children.length > 48" class="tract-trunc">
-          <span data-en="Showing 48 of " data-es="Mostrando 48 de ">Showing 48 of </span><span x-text="children.length"></span><span data-en=" tracts." data-es=" secciones censales."> tracts.</span>
+        <div x-show="tractTotal > 48" class="tract-trunc">
+          <span data-en="Showing 48 of " data-es="Mostrando 48 de ">Showing 48 of </span><span x-text="tractTotal"></span><span data-en=" tracts." data-es=" secciones censales."> tracts.</span>
         </div>
       </div>
     </div>
@@ -1948,7 +1834,15 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 </main>
 
 <footer class="site-footer">
-  Policy Data Infrastructure · <a href="https://github.com/DojoGenesis/policy-data-infrastructure" target="_blank" rel="noopener">DojoGenesis</a> · Apache-2.0
+  <p><span data-en="Policy Data Infrastructure · a TresPies LLC project · Apache-2.0" data-es="Policy Data Infrastructure · un proyecto de TresPies LLC · Apache-2.0">Policy Data Infrastructure · a TresPies LLC project · Apache-2.0</span></p>
+  <nav class="footer-links" aria-label="Footer" data-en-aria-label="Footer" data-es-aria-label="Pie de página">
+    <a href="https://github.com/DojoGenesis/policy-data-infrastructure" rel="noopener" data-en="Source" data-es="Código fuente">Source</a>
+    <a href="/data" data-en="Data &amp; citation" data-es="Datos y cómo citar">Data &amp; citation</a>
+    <a href="/privacy" data-en="Privacy" data-es="Privacidad">Privacy</a>
+    <a href="/accessibility" data-en="Accessibility" data-es="Accesibilidad">Accessibility</a>
+    <a href="https://trespiesdesign.com" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
+  </nav>
+  <p class="footer-sister"><a href="https://madisonequitydata.org" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
 </footer>
 
 <script src="/static/theme-toggle.js"></script>
@@ -1961,11 +1855,8 @@ function countyProfile() {
     loading: true,
     error: '',
 
-    // Per-layer progressive disclosure. Each layer shows its headline finding
-    // and holds its supporting depth here — same toggle contract as
-    // compositeOpen (button + aria-expanded + aria-controls).
+    // Supporting depth held behind a strip (button + aria-expanded + aria-controls).
     l2Detail: false,
-    l4Detail: false,
 
     // Indicators
     indicators: [],
@@ -1976,15 +1867,14 @@ function countyProfile() {
     indSortCol: '',
     indSortDir: 1,
 
-    // Validated features
-    iceScore: null,
-    icePercentile: null,
+    // Where this county stands
     popPOC: null,
-    povertyRate: null,
-    iceError: '',
+    ranks: {},            // variable_id -> {rank, of, tied}, computed from the 72 counties
+    countyList: [],       // the 72 counties, from /geographies?level=county
+    countyTableError: false,
+    hasBrief: false,
     dissimBW: null,
     dissimHW: null,
-    stateRanks: {},
     dissimError: '',
 
     // Factors
@@ -1994,16 +1884,13 @@ function countyProfile() {
 
     // Children
     children: [],
+    childrenTotal: 0,     // the county's real tract count (the response's `total`)
 
-    // LISA
-    lisaClusters: [],
-    lisaLoading: false,
-    lisaError: '',
-    lisaEmpty: false,
-
-    // LISA county profile — GET /geographies/:geoid/lisa-profile (ADR-011 §2B Layer 4)
+    // LISA county profile: GET /geographies/:geoid/lisa-profile, one analysis at a time
     lisaProfile: null,
     lisaProfileError: '',
+    lisaLoaded: false,
+    lisaSelected: '',
 
     // Reactive mirror of the current language. lang-toggle.js swaps data-en/data-es
     // attributes in the DOM, but chart SVGs are generated in JS and have no
@@ -2012,11 +1899,16 @@ function countyProfile() {
 
     // Composite
     compositeSelected: [],
-    compositeMethod: 'geometric_mean',
     compositeResult: null,
     compositeComputing: false,
     compositeError: '',
-    sensitivityStability: null,
+    stabilityValue: null,
+    scenarioCount: 0,
+    presetNote: '',
+    // Deep-link params read once at load, so a later URL sync keeps them.
+    deep: { layer: '', indicator: '', tab: '' },
+    tabChosen: false,
+    nonCounty: '',      // '', 'tract', 'retired' or 'state' when the address is not a county
     // Closed by default. The builder is a ~600px tool for a reader who has
     // decided to build something; opening it for everyone put a form in the
     // path of everyone who hadn't. `?composite=open` still opens it on load
@@ -2028,14 +1920,10 @@ function countyProfile() {
     evidenceLoading: false,
     evidenceError: '',
 
-    // ── Return-visit tracking (ADR-012 I6) ──────────────────
+    // ── Return-visit tracking ───────────────────────────────
     lastVisitDate: '',
     dataVintage: '',
 
-    // Temporal / sparkline data
-    sparklineData: {},     // {indicator_id: [{vintage, value}, ...]}
-    sparklineLoading: false,
-    availableVintages: ['2023','2022','2021','2020','2019'],
 
     // ── Derived ──────────────────────────────────────────────
 
@@ -2062,50 +1950,140 @@ function countyProfile() {
       return map[stFips] || (this.lang === 'es' ? 'el estado' : 'the state');
     },
 
+    // ── Small helpers ────────────────────────────────────────
+
+    esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    },
+
+    findInd(id) {
+      return this.indicators.find(i => i.variable_id === id) || null;
+    },
+
+    // Names and units in the page's language (lib/var-labels.js). The API's own text is English.
+    indName(ind) {
+      const L = window.PDIVarLabels;
+      if (!ind) return '';
+      if (L) return L.name(ind.variable_id, this.lang, ind.name);
+      return ind.name || ind.variable_id;
+    },
+    unitLabel(u) {
+      const L = window.PDIVarLabels;
+      return L ? L.unit(u, this.lang) : '';
+    },
+    tractLabel(n) {
+      const L = window.PDIVarLabels;
+      return L ? L.tractName(n, this.lang) : (n || '');
+    },
+    // Table cell: a 0 to 1 share reads as a percent; everything else as before.
+    fmtTableValue(ind) {
+      if (ind && ind.unit === 'percent_share' && typeof ind.value === 'number') return (ind.value * 100).toFixed(1) + '%';
+      return this.fmtValue(ind ? ind.value : null);
+    },
+
+    // English ordinals: 1st, 2nd, 3rd, 4th ... 11th, 12th, 13th ... 21st, 22nd.
+    ordinalEn(n) {
+      const v = n % 100;
+      if (v >= 11 && v <= 13) return n + 'th';
+      switch (n % 10) {
+        case 1: return n + 'st';
+        case 2: return n + 'nd';
+        case 3: return n + 'rd';
+        default: return n + 'th';
+      }
+    },
+
+    // "12th highest of 72 counties". Rank 1 is the highest value. Counties with
+    // the same value share a rank. The set is stated every time.
+    rankPhrase(r) {
+      if (!r) return '';
+      const es = this.lang === 'es';
+      const of = r.of;
+      const full = of === this.countyList.length || of === 72;
+      if (es) {
+        const set = full ? of + ' condados' : of + ' condados con datos';
+        if (r.rank === 1 && !r.tied) return 'el valor más alto de ' + set;
+        return 'puesto ' + r.rank + ' de ' + set + ', de mayor a menor' + (r.tied ? ', empatado' : '');
+      }
+      const set = full ? of + ' counties' : of + ' counties with data';
+      if (r.rank === 1 && !r.tied) return 'highest of ' + set;
+      return (r.tied ? 'tied for ' : '') + this.ordinalEn(r.rank) + ' highest of ' + set;
+    },
+
+    // Display text for one indicator value, by its unit.
+    fmtMeasure(ind) {
+      if (!ind || ind.value == null) return '—';
+      if (ind.unit === 'percent') return ind.value.toFixed(1) + '%';
+      if (ind.unit === 'dollars') return '$' + Math.round(ind.value).toLocaleString();
+      if (ind.unit === 'percent_share') return (ind.value * 100).toFixed(1) + '%';
+      return this.fmtValue(ind.value);
+    },
+
+    get populationValue() {
+      if (this.geo && this.geo.population) return this.geo.population;
+      const t = this.findInd('total_population');
+      return t && t.value != null ? t.value : null;
+    },
+
+    // The headline: facts ranked among the 72 counties. The share of people of
+    // color is stated and never ranked.
     get definingSentence() {
       if (!this.geo || !this.geo.name) return '';
-      const name = this.geo.name;
-      const state = this.stateName;
       const es = this.lang === 'es';
-
-      // Build a data-driven sentence
-      if (this.iceScore != null && this.iceScore > 0.2) {
-        return es
-          ? '<strong>' + name + '</strong> está entre los condados <em>más privilegiados</em> de ' + state + ' — pero no todos se benefician por igual.'
-          : '<strong>' + name + '</strong> is among ' + state + '\'s <em>most privileged</em> counties — but not everyone is along for the ride.';
+      const name = this.esc(this.geo.name);
+      const parts = [];
+      const pov = this.findInd('poverty_rate');
+      const inc = this.findInd('median_household_income');
+      if (pov && pov.value != null) {
+        const rp = this.rankPhrase(this.ranks.poverty_rate);
+        parts.push((es ? 'tasa de pobreza ' : 'poverty rate ') + '<strong>' + pov.value.toFixed(1) + '%</strong>' + (rp ? ' (' + rp + ')' : ''));
       }
-      if (this.iceScore != null && this.iceScore < -0.2) {
-        return es
-          ? '<strong>' + name + '</strong> enfrenta algunos de los <em>desafíos estructurales más profundos</em> de ' + state + '. Entenderlos es el primer paso hacia el cambio.'
-          : '<strong>' + name + '</strong> carries some of ' + state + '\'s <em>deepest structural challenges</em>. Understanding them is the first step toward change.';
+      if (inc && inc.value != null) {
+        const rp = this.rankPhrase(this.ranks.median_household_income);
+        parts.push((es ? 'ingreso mediano del hogar ' : 'median household income ') + '<strong>$' + Math.round(inc.value).toLocaleString() + '</strong>' + (rp ? ' (' + rp + ')' : ''));
       }
-      if (this.icePercentile != null && this.icePercentile > 70) {
-        return es
-          ? '<strong>' + name + '</strong> se ubica cerca de la <em>cima de ' + state + '</em> en ventaja económica y racial. Los datos cuentan la historia de quién se beneficia — y quién no.'
-          : '<strong>' + name + '</strong> sits near the <em>top of ' + state + '</em> in economic and racial advantage. Data tells the story of who benefits — and who doesn\'t.';
+      if (this.popPOC != null) {
+        parts.push(es
+          ? 'personas de color: <strong>' + this.popPOC.toFixed(1) + '%</strong> de los residentes'
+          : 'people of color: <strong>' + this.popPOC.toFixed(1) + '%</strong> of residents');
       }
-      if (this.icePercentile != null && this.icePercentile < 30) {
-        return es
-          ? '<strong>' + name + '</strong> está entre los condados <em>con mayor tensión estructural</em> de ' + state + '. Cada indicador a continuación es una palanca para el cambio.'
-          : '<strong>' + name + '</strong> ranks among ' + state + '\'s <em>most structurally strained</em> counties. Every indicator below is a lever for change.';
-      }
-      return es
-        ? '<strong>' + name + '</strong> — un condado de ' + state + ' donde <em>los datos revelan la forma de la oportunidad y la limitación</em>, cuadra por cuadra.'
-        : '<strong>' + name + '</strong> — a ' + state + ' county where <em>data reveals the shape of opportunity and constraint</em>, block by block.';
+      if (parts.length === 0) return '<strong>' + name + '</strong>';
+      return '<strong>' + name + '</strong>: ' + parts.join('; ') + '.';
     },
 
     get portraitStats() {
       const stats = [];
       const es = this.lang === 'es';
-      const find = id => this.indicators.find(i => i.variable_id === id);
-      const pov = find('poverty_rate');
-      if (pov && pov.value != null) stats.push({label: es ? 'Tasa de Pobreza' : 'Poverty Rate', value: pov.value.toFixed(1)+'%', indicator: 'poverty_rate', rawValue: pov.value});
-      const inc = find('median_household_income');
-      if (inc && inc.value != null) stats.push({label: es ? 'Ingreso Medio' : 'Median Income', value: '$'+Math.round(inc.value).toLocaleString(), indicator: 'median_household_income', rawValue: inc.value});
-      const uns = find('uninsured_rate');
-      if (uns && uns.value != null) stats.push({label: es ? 'Sin Seguro' : 'Uninsured', value: uns.value.toFixed(1)+'%', indicator: 'uninsured_rate', rawValue: uns.value});
-      if (this.popPOC != null) stats.push({label: es ? 'Personas de Color' : 'People of Color', value: this.popPOC.toFixed(1)+'%'});
+      const pov = this.findInd('poverty_rate');
+      if (pov && pov.value != null) stats.push({label: es ? 'Tasa de pobreza' : 'Poverty rate', value: pov.value.toFixed(1)+'%', rank: this.rankPhrase(this.ranks.poverty_rate)});
+      const inc = this.findInd('median_household_income');
+      if (inc && inc.value != null) stats.push({label: es ? 'Ingreso mediano del hogar' : 'Median household income', value: '$'+Math.round(inc.value).toLocaleString(), rank: this.rankPhrase(this.ranks.median_household_income)});
+      const uns = this.findInd('uninsured_rate');
+      if (uns && uns.value != null) stats.push({label: es ? 'Sin seguro médico' : 'Uninsured', value: uns.value.toFixed(1)+'%', rank: this.rankPhrase(this.ranks.uninsured_rate)});
+      if (this.popPOC != null) stats.push({label: es ? 'Personas de color' : 'People of color', value: this.popPOC.toFixed(1)+'%', rank: ''});
       return stats;
+    },
+
+    // Rows of the "Where this county stands" table.
+    get standRows() {
+      const es = this.lang === 'es';
+      const rows = [];
+      for (const id of ['poverty_rate', 'median_household_income', 'uninsured_rate']) {
+        const ind = this.findInd(id);
+        if (!ind || ind.value == null) continue;
+        rows.push({ id: id, name: this.indName(ind), value: this.fmtMeasure(ind), rank: this.rankPhrase(this.ranks[id]) });
+      }
+      if (this.popPOC != null) {
+        rows.push({ id: 'poc', name: es ? 'Personas de color (% de residentes)' : 'People of color (% of residents)', value: this.popPOC.toFixed(1) + '%', rank: es ? 'se informa, no se ordena' : 'stated, not ranked' });
+      }
+      return rows;
+    },
+
+    get pocNote() {
+      if (this.popPOC == null) return '';
+      return this.lang === 'es'
+        ? 'Personas de color son todas las personas que no son blancas no hispanas. Esta cifra se informa y no se ordena entre los condados.'
+        : 'People of color means everyone other than non-Hispanic white residents. This figure is stated and is not ranked among counties.';
     },
 
     // Distinct publishing sources for the indicators ACTUALLY loaded on this
@@ -2116,7 +2094,11 @@ function countyProfile() {
       const names = new Set();
       for (const ind of this.indicators) {
         const m = this.indicatorMeta[ind.variable_id];
-        if (m && m.source) names.add(m.source.split(':')[0].trim());
+        if (m && m.source) {
+          const L = window.PDIVarLabels;
+          const full = L ? L.source(m.source, this.lang) : m.source;
+          names.add(full.split(':')[0].trim());
+        }
       }
       return [...names].sort();
     },
@@ -2126,6 +2108,11 @@ function countyProfile() {
       const catCount = Object.keys(this.groupedIndicators).length;
       const indCount = this.indicators.length;
       if (indCount === 0) {
+        if (!this.indicatorsLoading && !this.loading) {
+          return es
+            ? 'No hay datos de indicadores para <strong>' + name + '</strong>.'
+            : 'There is no indicator data for <strong>' + name + '</strong>.';
+        }
         return es
           ? 'Los datos de indicadores se están cargando para <strong>' + name + '</strong>…'
           : 'Indicator data is loading for <strong>' + name + '</strong>…';
@@ -2145,34 +2132,12 @@ function countyProfile() {
         'Each value carries a reliability badge.';
     },
 
-    get layer2ContextRel() {
-      if (this.iceScore == null) return '';
-      const es = this.lang === 'es';
-      let rel = es
-        ? (this.iceScore > 0.3 ? 'entre los m\u00e1s privilegiados de ' + this.stateName :
-           this.iceScore < -0.3 ? 'entre los m\u00e1s desfavorecidos de ' + this.stateName :
-           this.iceScore > 0 ? 'moderadamente privilegiado en relaci\u00f3n con ' + this.stateName :
-           'moderadamente desfavorecido en relaci\u00f3n con ' + this.stateName)
-        : (this.iceScore > 0.3 ? 'among ' + this.stateName + '\u2019s most privileged' :
-           this.iceScore < -0.3 ? 'among ' + this.stateName + '\u2019s most deprived' :
-           this.iceScore > 0 ? 'moderately privileged relative to ' + this.stateName :
-           'moderately deprived relative to ' + this.stateName);
-      return rel;
-    },
-
     get layer2Context() {
-      if (this.iceScore == null && this.iceError) return 'ICE score data is unavailable: ' + this.iceError;
-      if (this.iceScore == null) return 'Computing the Index of Concentration at the Extremes for <strong>' + (this.geo?.name || 'this county') + '</strong>…';
-      const score = this.iceScore.toFixed(3);
-      const pct = this.icePercentile ? this.icePercentile.toFixed(0) : '?';
-      const rel = this.iceScore > 0.3 ? 'among ' + this.stateName + '\'s most privileged' :
-        this.iceScore < -0.3 ? 'among ' + this.stateName + '\'s most deprived' :
-        this.iceScore > 0 ? 'moderately privileged relative to ' + this.stateName :
-        'moderately deprived relative to ' + this.stateName;
-      return 'ICE score: <strong>' + score + '</strong> (' + pct + 'th percentile). ' +
-        'That means <strong>' + (this.geo?.name || 'this county') + '</strong> is <em>' + rel + '</em>. ' +
-        'The ICE index measures the gap between concentrated privilege and concentrated deprivation — ' +
-        'the wider the gap, the more polarized the community (Krieger et al. 2016).';
+      const es = this.lang === 'es';
+      const name = this.esc(this.geo?.name || (es ? 'este condado' : 'this county'));
+      return es
+        ? 'Aquí se ven las medidas clave de <strong>' + name + '</strong> junto al puesto que ocupa entre los 72 condados de Wisconsin. Cada puesto sale de comparar los valores reales de los condados.'
+        : 'Here are the key measures for <strong>' + name + '</strong> next to the place it holds among Wisconsin\'s 72 counties. Each place comes from comparing the counties\' actual values.';
     },
 
     get layer3Context() {
@@ -2197,55 +2162,29 @@ function countyProfile() {
 
     get layer4Context() {
       const es = this.lang === 'es';
-      const name = this.geo?.name || (es ? 'este condado' : 'this county');
-      // ADR-011 §2B Layer 4 specifies this sentence verbatim: "LISA clusters show
-      // where these patterns concentrate spatially. The map reveals High-High
-      // clusters in [X] tracts." — [X] is clusters[cluster=="HH"].count from
-      // GET /geographies/:geoid/lisa-profile. Both languages now generated here
-      // (2026-07-29 i18n pass); the bilingual copy of the same number is also in
-      // lisaProfileNote, which must never drift from this one.
-      const hasProfile = this.lisaProfileRows.length > 0;
-      const hh = hasProfile ? this.lisaClusterCount('HH') : null;
-      const hhSentence = hh == null ? '' : es
-        ? ' El mapa revela <strong>clústeres Alto-Alto en ' + hh + (hh === 1 ? ' sección censal' : ' secciones censales') + '</strong>.'
-        : ' The map reveals <strong>High-High clusters in ' + hh + ' tract' + (hh === 1 ? '' : 's') + '</strong>.';
-      if (this.lisaClusters.length === 0 && !hasProfile) {
-        return es
-          ? 'Los clústeres LISA aún no se han calculado para <strong>' + name + '</strong>. Ejecuta el análisis espacial desde la página del mapa para ver dónde se concentran los patrones geográficamente.'
-          : 'LISA clusters haven\'t been computed for <strong>' + name + '</strong> yet. Run spatial analysis from the map page to see where patterns concentrate geographically.';
-      }
-      if (es) {
-        return 'Los clústeres LISA muestran <em>dónde se concentran estos patrones</em> espacialmente en <strong>' + name + '</strong>.' + hhSentence + ' ' +
-          'Los Indicadores Locales de Asociación Espacial (Anselin 1995) clasifican cada sección censal según su relación con sus vecinas: ' +
-          'los clústeres Alto-Alto señalan ventaja o desventaja concentrada, Alto-Bajo señala un valor atípico.';
-      }
-      return 'LISA clusters show <em>where these patterns concentrate</em> spatially in <strong>' + name + '</strong>.' + hhSentence + ' ' +
-        'Local Indicators of Spatial Association (Anselin 1995) classify each census tract by its relationship to neighbors: ' +
-        'High-High clusters signal concentrated advantage or disadvantage, High-Low signals an outlier.';
+      const name = this.esc(this.geo?.name || (es ? 'este condado' : 'this county'));
+      return es
+        ? 'Los agrupamientos espaciales (LISA, Anselin 1995) muestran <em>dónde se juntan valores parecidos</em> entre las secciones censales de <strong>' + name + '</strong>. Cada resultado es de una sola medida; elige la medida abajo. Un agrupamiento de valores altos junto a altos son secciones vecinas con valores altos en esa medida, no un juicio sobre la zona.'
+        : 'Spatial clusters (LISA, Anselin 1995) show <em>where similar values sit next to each other</em> across the census tracts of <strong>' + name + '</strong>. Each result is for one measure; pick the measure below. A cluster of high next to high is a group of neighboring tracts with high values on that measure, not a verdict on the area.';
     },
 
     get layer5Context() {
       if (this.lang === 'es') {
         return '<strong>Construye tu propio índice</strong> para ponderar lo que más importa. ' +
-          'Selecciona cualquier combinación de indicadores, asigna direcciones y obtén un puntaje compuesto calculado en el momento de la consulta — ' +
-          'nunca almacenado como verdad absoluta. Cada resultado incluye un análisis de estabilidad bajo una perturbación de peso de ±20% para que sepas qué tan frágil es la clasificación.';
+          'Elige medidas, y el puntaje se calcula en el momento de la consulta para los 72 condados a la vez; así puedes ver el puesto de este condado. ' +
+          'Cuando el servidor lo informa, también ves cuántas veces cambió su puesto al mover la ponderación de cada medida un 20%.';
       }
       return '<strong>Build your own index</strong> to weigh what matters most. ' +
-        'Select any combination of indicators, assign directions, and get a composite score computed at query time — ' +
-        'never stored as truth. Every result includes stability analysis under ±20% weight perturbation so you know how fragile the ranking is.';
+        'Choose measures and the score is worked out when you ask, for all 72 counties at once, so you can see where this county stands. ' +
+        'When the server reports it, you also see how often its place changed when each measure\'s weight was moved by 20%.';
     },
 
     get leversContext() {
       const es = this.lang === 'es';
-      const name = this.geo?.name || (es ? 'este condado' : 'this county');
-      if (es) {
-        return '¿Qué <em>hacemos</em> con lo que vemos en <strong>' + name + '</strong>? ' +
-          'A continuación hay fichas de evidencia de la literatura de políticas públicas — cada una vinculada a al menos un estudio revisado por pares — ' +
-          'más dos caminos hacia la acción: una narrativa Five Mornings y una comparación con condados vecinos.';
-      }
-      return 'What do we <em>do</em> with what we see in <strong>' + name + '</strong>? ' +
-        'Below are evidence cards from the policy literature — each linked to at least one peer-reviewed study — ' +
-        'plus two pathways to action: a Five Mornings narrative and a neighbor comparison.';
+      const name = this.esc(this.geo?.name || (es ? 'este condado' : 'this county'));
+      return es
+        ? 'Estas tarjetas de evidencia son de todo el estado: <strong>todos los condados ven las mismas</strong>, incluido ' + name + '. No se eligieron para este condado.'
+        : 'These evidence cards are statewide: <strong>every county sees the same ones</strong>, including ' + name + '. They were not chosen for this county.';
     },
 
     get quickStats() {
@@ -2278,8 +2217,8 @@ function countyProfile() {
       return list.sort((a, b) => {
         let va, vb;
         if (this.indSortCol === 'name') {
-          va = (a.name || a.variable_id).toLowerCase();
-          vb = (b.name || b.variable_id).toLowerCase();
+          va = this.indName(a).toLowerCase();
+          vb = this.indName(b).toLowerCase();
           return dir * va.localeCompare(vb);
         }
         if (this.indSortCol === 'value') {
@@ -2297,10 +2236,11 @@ function countyProfile() {
       });
     },
 
+    // Counts are left out, as they are in the rank table: a bigger county has bigger counts.
     get compositeVars() {
-      return this.indicators.filter(i => i.value != null).map(i => ({
+      return this.indicators.filter(i => i.value != null && i.unit !== 'count').map(i => ({
         id: i.variable_id,
-        name: i.name || i.variable_id,
+        name: this.indName(i),
         unit: i.unit || '',
         direction: i.direction || '',
       }));
@@ -2343,10 +2283,10 @@ function countyProfile() {
       });
     },
 
-    /* Always five rows, always in HH/HL/LH/LL/NS order even when a count
-       is zero — buildBarChart assigns --tp-cat-1..5 by index, so a fixed
-       order is what keeps a colour meaning the same cluster type from one
-       county to the next (DATAVIZ-RULES rule 1). */
+    /* LISA cluster rows. Always five rows in HH/HL/LH/LL/NS order, even when a
+       count is zero: buildBarChart gives colours by index, so a fixed order
+       keeps one colour meaning one cluster type from county to county. Labels
+       describe the values plainly; the code stays in parentheses. */
     get lisaProfileRows() {
       const p = this.lisaProfile;
       if (!p || !Array.isArray(p.clusters)) return [];
@@ -2354,14 +2294,29 @@ function countyProfile() {
       for (const c of p.clusters) {
         if (c && c.cluster) byCode[String(c.cluster).toUpperCase()] = c.count || 0;
       }
-      const EN = { HH: 'High-High', HL: 'High-Low', LH: 'Low-High', LL: 'Low-Low', NS: 'Not significant' };
-      const ES = { HH: 'Alto-Alto', HL: 'Alto-Bajo', LH: 'Bajo-Alto', LL: 'Bajo-Bajo', NS: 'No significativo' };
+      const DEF = {
+        HH: { label: 'High next to high', labelEs: 'Alto junto a alto',
+              key: 'A tract with a high value whose neighbors also have high values.',
+              keyEs: 'Una sección censal con un valor alto cuyas vecinas también tienen valores altos.' },
+        HL: { label: 'High among low', labelEs: 'Alto entre bajos',
+              key: 'A tract with a high value surrounded by neighbors with low values.',
+              keyEs: 'Una sección censal con un valor alto rodeada de vecinas con valores bajos.' },
+        LH: { label: 'Low among high', labelEs: 'Bajo entre altos',
+              key: 'A tract with a low value surrounded by neighbors with high values.',
+              keyEs: 'Una sección censal con un valor bajo rodeada de vecinas con valores altos.' },
+        LL: { label: 'Low next to low', labelEs: 'Bajo junto a bajo',
+              key: 'A tract with a low value whose neighbors also have low values.',
+              keyEs: 'Una sección censal con un valor bajo cuyas vecinas también tienen valores bajos.' },
+        NS: { label: 'Not significant', labelEs: 'Sin agrupamiento significativo',
+              key: 'The tract\'s value is not unusual compared with its neighbors.',
+              keyEs: 'El valor de la sección censal no es inusual frente al de sus vecinas.' },
+      };
       const rows = [];
       let any = false;
       for (const code of ['HH', 'HL', 'LH', 'LL', 'NS']) {
         const n = byCode[code] || 0;
         if (n > 0) any = true;
-        rows.push({ code: code, label: EN[code], labelEs: ES[code], count: n });
+        rows.push({ code: code, label: DEF[code].label, labelEs: DEF[code].labelEs, key: DEF[code].key, keyEs: DEF[code].keyEs, count: n });
       }
       return any ? rows : [];
     },
@@ -2371,15 +2326,58 @@ function countyProfile() {
       return r ? r.count : 0;
     },
 
-    get lisaProfileTotal() {
-      if (this.lisaProfile && this.lisaProfile.total_tracts != null) return this.lisaProfile.total_tracts;
-      return this.lisaProfileRows.reduce((s, r) => s + r.count, 0);
+    // New shape: the server names the analysis and counts distinct tracts.
+    get lisaIsNewShape() {
+      return !!(this.lisaProfile && this.lisaProfile.analysis_id);
+    },
+
+    // Only analyses that name their measure (an entry with no variable_id would repeat another one).
+    get lisaAnalyses() {
+      const a = this.lisaProfile && this.lisaProfile.analyses_available;
+      return Array.isArray(a) ? a.filter(x => x && x.variable_id) : [];
+    },
+
+    // Plain-language name of the measure behind an analysis, in the page's language.
+    lisaVarLabel(id, serverName) {
+      const L = window.PDIVarLabels;
+      if (!L || !id) return '';
+      const meta = this.indicatorMeta[id];
+      const given = serverName && serverName !== id ? serverName : (meta && meta.name) || null;
+      return L.name(id, this.lang, given);
+    },
+
+    get lisaMeasureName() {
+      const p = this.lisaProfile;
+      if (!p || !this.lisaIsNewShape) return '';
+      return this.lisaVarLabel(p.variable_id, p.variable_name);
+    },
+
+    get lisaMapHref() {
+      const p = this.lisaProfile;
+      if (!p || !this.lisaIsNewShape || !p.variable_id) return '';
+      return '/map?indicator=' + encodeURIComponent(p.variable_id);
+    },
+
+    // Counts in the old response can add up to more tracts than the county has,
+    // because they were summed across several analyses. Then no number is shown.
+    get tractTotal() {
+      return this.childrenTotal || this.children.length;
+    },
+
+    get lisaCombined() {
+      if (this.lisaProfileRows.length === 0 || this.tractTotal === 0) return false;
+      const sum = this.lisaProfileRows.reduce((s, r) => s + r.count, 0);
+      return sum > this.tractTotal;
+    },
+
+    get lisaVisible() {
+      return this.lisaProfileRows.length > 0 && !this.lisaCombined;
     },
 
     get lisaProfileChartSVG() {
       const C = window.CasaDatosCharts;
       const rows = this.lisaProfileRows;
-      if (!C || rows.length === 0) return '';
+      if (!C || rows.length === 0 || this.lisaCombined) return '';
       const es = this.lang === 'es';
       return C.buildBarChart(
         rows.map(r => ({ label: es ? r.labelEs : r.label, value: r.count })),
@@ -2388,28 +2386,34 @@ function countyProfile() {
           height: 300,
           decimals: 0,
           ariaId: 'lisa-cluster-profile',
-          title: es ? 'Secciones censales por tipo de clúster LISA' : 'Census tracts by LISA cluster type',
+          title: es ? 'Secciones censales por tipo de agrupamiento' : 'Census tracts by cluster type',
         }
       );
     },
 
-    /* Prints every count in prose as well as in the chart, so a narrow
-       viewport that has to scroll the plot horizontally still gets the
-       numbers, and so an ES reader gets the High-High figure in Spanish. */
+    /* The same numbers in prose, so a narrow screen that has to scroll the plot
+       still gets them. The tract total is shown only in the new shape, where it
+       counts distinct tracts; the old shape's total counted rows. */
     get lisaProfileNote() {
-      if (this.lisaProfileRows.length === 0) return '';
-      const hh = this.lisaClusterCount('HH');
-      const total = this.lisaProfileTotal;
-      if (this.lang === 'es') {
-        return 'De <strong>' + total + '</strong> secciones censales, <strong>' + hh + '</strong> forman clústeres Alto-Alto, ' +
-          this.lisaClusterCount('LL') + ' Bajo-Bajo, ' + this.lisaClusterCount('HL') + ' Alto-Bajo y ' +
-          this.lisaClusterCount('LH') + ' Bajo-Alto; ' + this.lisaClusterCount('NS') + ' no muestran agrupamiento significativo. ' +
-          'Las barras comienzan en cero y cada conteo se imprime sobre su propia barra.';
+      if (this.lisaProfileRows.length === 0 || this.lisaCombined) return '';
+      const es = this.lang === 'es';
+      const n = c => this.lisaClusterCount(c);
+      let totalEn = '', totalEs = '';
+      if (this.lisaIsNewShape && this.lisaProfile.total_tracts) {
+        const t = this.lisaProfile.total_tracts;
+        const known = this.tractTotal > 0 && t <= this.tractTotal;
+        totalEn = ' ' + t + ' census tracts were analysed' + (known ? ' (this county has ' + this.tractTotal + ')' : '') + '.';
+        totalEs = ' Se analizaron ' + t + ' secciones censales' + (known ? ' (este condado tiene ' + this.tractTotal + ')' : '') + '.';
       }
-      return 'Of <strong>' + total + '</strong> census tracts, <strong>' + hh + '</strong> form High-High clusters, ' +
-        this.lisaClusterCount('LL') + ' Low-Low, ' + this.lisaClusterCount('HL') + ' High-Low and ' +
-        this.lisaClusterCount('LH') + ' Low-High; ' + this.lisaClusterCount('NS') + ' show no significant clustering. ' +
-        'Bars start at zero and each count is printed above its own bar.';
+      const hh = n('HH'), ns = n('NS');
+      if (es) {
+        return '<strong>' + hh + '</strong>' + (hh === 1 ? ' sección forma' : ' secciones forman') + ' agrupamientos de alto junto a alto, ' + n('LL') + ' de bajo junto a bajo, ' +
+          n('HL') + ' de alto entre bajos y ' + n('LH') + ' de bajo entre altos; ' + ns + (ns === 1 ? ' no muestra' : ' no muestran') + ' agrupamiento significativo.' + totalEs +
+          ' Las barras comienzan en cero y cada conteo se imprime sobre su propia barra.';
+      }
+      return '<strong>' + hh + '</strong>' + (hh === 1 ? ' tract forms' : ' tracts form') + ' high-next-to-high clusters, ' + n('LL') + ' low-next-to-low, ' +
+        n('HL') + ' high-among-low and ' + n('LH') + ' low-among-high; ' + ns + (ns === 1 ? ' shows' : ' show') + ' no significant clustering.' + totalEn +
+        ' Bars start at zero and each count is printed above its own bar.';
     },
 
     get factorList() {
@@ -2425,7 +2429,7 @@ function countyProfile() {
         'environmental_burden': 'Carga Ambiental',
         'labor_market': 'Fortaleza del Mercado Laboral',
         'cardiovascular_metabolic': 'Cardiovascular y Metabólico',
-        'mental_health_economic_deprivation': 'Salud Mental y Privación Económica',
+        'mental_health_economic_deprivation': 'Salud Mental y Dificultad Económica',
         'mental_health_health_access': 'Salud Mental y Acceso a Salud',
       } : {
         'economic_distress': 'Economic Distress',
@@ -2439,7 +2443,7 @@ function countyProfile() {
         'environmental_burden': 'Environmental Burden',
         'labor_market': 'Labor Market Strength',
         'cardiovascular_metabolic': 'Cardiovascular & Metabolic',
-        'mental_health_economic_deprivation': 'Mental Health & Economic Deprivation',
+        'mental_health_economic_deprivation': 'Mental Health & Economic Hardship',
         'mental_health_health_access': 'Mental Health & Health Access',
       };
       return this.factors.map(f => ({...f, label: labelMap[f.factor_name] || f.factor_name}));
@@ -2468,7 +2472,7 @@ function countyProfile() {
 
     api(path) {
       return fetch('/v1/policy' + path).then(r => {
-        if (!r.ok) throw new Error(r.status + ' ' + r.statusText);
+        if (!r.ok) { const err = new Error(r.status + ' ' + r.statusText); err.status = r.status; throw err; }
         return r.json();
       });
     },
@@ -2483,42 +2487,54 @@ function countyProfile() {
       });
 
       this.geoid = PDIDeepLink.getParam('geoid', '');
+      this.deep = {
+        layer: PDIDeepLink.getParam('layer', ''),
+        indicator: PDIDeepLink.getParam('indicator', ''),
+        tab: PDIDeepLink.getParam('tab', ''),
+      };
+      this.nonCounty = '';
       if (!this.geoid) {
+        // No county in the address: say so in plain text with a real link, and send
+        // the reader to the county list on the home page.
         this.loading = false;
         this.error = this.lang === 'es'
-          ? 'No se proporcionó un GEOID. Vuelve al <a href="/" style="color:var(--accent);">Explorador de Condados</a> para seleccionar un condado.'
-          : 'No GEOID provided. Go back to the <a href="/" style="color:var(--accent);">County Explorer</a> to select a county.';
+          ? 'No se indicó ningún condado. Elige uno en la lista de condados.'
+          : 'No county was chosen. Pick one from the county list.';
         return;
       }
 
       // Inject Copy Link button
       PDIDeepLink.autoInjectCopyButton();
 
-      // Watch composite panel toggle for URL sync (ADR-012 I4 deep links)
+      // Watch composite panel toggle for URL sync (the design notes deep links)
       this.$watch('compositeOpen', (isOpen) => {
         if (isOpen) {
-          PDIDeepLink.syncURL({ geoid: this.geoid, tab: this.activeCategory, composite: 'open' });
+          PDIDeepLink.syncURL(this.urlParams({ composite: 'open' }));
         } else {
-          PDIDeepLink.syncURL({ geoid: this.geoid, tab: this.activeCategory });
+          PDIDeepLink.syncURL(this.urlParams({}));
         }
       });
 
       this.loading = true;
       this.error = '';
       try {
-        const [geoData, indData, varData, rankData] = await Promise.all([
+        const [geoData, indData, varData] = await Promise.all([
           this.api('/geographies/' + this.geoid),
           this.api('/geographies/' + this.geoid + '/indicators'),
           this.api('/variables'),
-          // State Rank column — real percentile ranks computed by the DB
-          // (percent_rank over same-level peers). A failed call degrades to
-          // "—" cells, never to an invented number.
-          this.api('/geographies/' + this.geoid + '/ranks').catch(() => ({ranks: {}})),
         ]);
 
         this.geo = geoData;
         this.indicators = indData.indicators || [];
-        this.stateRanks = (rankData && rankData.ranks) || {};
+
+        // This page is for counties. A tract, a retired tract or the state gets its own short notice
+        // instead of county wording, empty ranks and a message that says "loading" forever.
+        const lvl = geoData.level || (this.geoid.length === 5 ? 'county' : (this.geoid.length === 2 ? 'state' : 'tract'));
+        if (lvl !== 'county') {
+          this.nonCounty = lvl === 'state' ? 'state' : (this.indicators.length > 0 ? 'tract' : 'retired');
+          this.loading = false;
+          return;
+        }
 
         // Tell the chat adapter which county we're viewing
         if (window.ChatAdapter) {
@@ -2549,17 +2565,22 @@ function countyProfile() {
           }
         }
 
-        // Kick off derived loads
-        this.computeICE();
-        this.loadFactors();
-        this.loadChildren();
-        this.loadDissimilarity();
-        this.loadLISA();
-        this.loadLISAProfile();
-        this.loadEvidence();
-        this.loadSparklines();
+        // One population everywhere: the geography's own figure, in the table too.
+        if (this.geo.population) {
+          const tp = this.indicators.find(i => i.variable_id === 'total_population');
+          if (tp) tp.value = this.geo.population;
+        }
 
-        // ── Return-visit tracking (ADR-012 I6) ───────────────
+        // Kick off derived loads
+        this.computePOC();
+        this.loadCountyTable();
+        this.loadBrief();
+        this.loadFactors();
+        this.loadChildren().then(() => this.loadLISAProfile());
+        this.loadDissimilarity();
+        this.loadEvidence();
+
+        // ── Return-visit tracking ────────────────────────────
         this.lookupLastVisit();
         this.trackVisit();
         this.deriveDataVintage();
@@ -2567,10 +2588,16 @@ function countyProfile() {
         // This is the whole page for anyone who arrives while the API is down,
         // so it says what happened and what to do, in the reader's language,
         // and keeps the raw status in parentheses for anyone diagnosing it.
-        this.error = (this.lang === 'es'
-          ? 'Los datos de este condado no están disponibles en este momento. Vuelve a intentarlo en un momento.'
-          : "This county's data is unavailable right now. Try again in a moment.")
-          + ' (' + e.message + ')';
+        if (e && (e.status === 404 || e.status === 400)) {
+          this.error = this.lang === 'es'
+            ? 'Ese no es un código de condado. Elige uno en la lista de condados.'
+            : 'That is not a county code. Pick one from the county list.';
+        } else {
+          this.error = (this.lang === 'es'
+            ? 'Los datos de este condado no están disponibles en este momento. Vuelve a intentarlo en un momento.'
+            : "This county's data is unavailable right now. Try again in a moment.")
+            + ' (' + e.message + ')';
+        }
       }
       this.loading = false;
       this.activeCategory = '';
@@ -2630,10 +2657,17 @@ function countyProfile() {
 
     // ── Deep-link URL sync ─────────────────────────────────
     syncCountyURL() {
-      PDIDeepLink.syncURL({
-        geoid: this.geoid,
-        tab: this.activeCategory,
-      });
+      PDIDeepLink.syncURL(this.urlParams({}));
+    },
+
+    // The address always keeps what the reader arrived with (layer, indicator, tab). The tab is added
+    // only once the reader has chosen one, so a copied link opens where the original did.
+    urlParams(extra) {
+      const o = { geoid: this.geoid };
+      if (this.deep.layer) o.layer = this.deep.layer;
+      if (this.deep.indicator) o.indicator = this.deep.indicator;
+      if (this.deep.tab || this.tabChosen) o.tab = this.activeCategory || this.deep.tab;
+      return Object.assign(o, extra || {});
     },
 
     reloadIndicators() {
@@ -2642,7 +2676,7 @@ function countyProfile() {
       this.api('/geographies/' + this.geoid + '/indicators')
         .then(d => {
           this.indicators = d.indicators || [];
-          this.computeICE();
+          this.computePOC();
         })
         .catch(e => { this.indicatorsError = e.message; })
         .finally(() => { this.indicatorsLoading = false; });
@@ -2693,7 +2727,6 @@ function countyProfile() {
       }
       return v;
     },
-    fmtICE(v) { return v != null ? v.toFixed(3) : '—'; },
     // Census annotation sentinels (≤ -111111111) are missing data, not
     // margins; migration 018 repaired stored rows and the adapter now drops
     // them at ingest — this is the display-layer belt.
@@ -2705,79 +2738,88 @@ function countyProfile() {
       return sqmi >= 1 ? sqmi.toFixed(0) + ' mi²' : sqmi.toFixed(1) + ' mi²';
     },
 
-    getPercentile(ind) {
-      // Real statewide percentile from /ranks (percent_rank over same-level
-      // peers, value-ascending). null when the variable has no rank — the
-      // cell renders "—" rather than the old hardcoded 50%.
-      const r = this.stateRanks ? this.stateRanks[ind.variable_id] : null;
-      return (r === undefined || r === null) ? null : r;
-    },
-    fmtRank(r) {
-      return r === null ? '—' : r.toFixed(0) + '%';
-    },
+    // ── Rank among the 72 counties ──────────────────────────
+    // Computed here from the actual county values (POST /query, level county).
+    // Rank 1 = highest value; counties with the same value share a rank.
+    // Count variables are not ranked: a bigger county has bigger counts.
 
-    // ── ICE ─────────────────────────────────────────────────
-
-    computeICE() {
-      const findVal = id => { const i = this.indicators.find(x => x.variable_id === id); return i?.value; };
-      const popTotal = findVal('total_population');
-      const poverty = findVal('poverty_rate');
-
-      // Compute POC %
-      const popWhite = findVal('pop_white_non_hispanic');
-      if (popTotal && popWhite != null && popTotal > 0) {
-        this.popPOC = ((popTotal - popWhite) / popTotal) * 100;
-      } else {
-        const popNHWhite = findVal('pop_non_hispanic_white');
-        if (popTotal && popNHWhite != null) {
-          this.popPOC = Math.max(0, ((popTotal - popNHWhite) / popTotal) * 100);
-        } else {
-          this.popPOC = null;
+    buildRanks(items) {
+      const ids = new Set(this.rankVarIds());
+      const byVar = {};
+      for (const it of items) {
+        for (const ind of (it.indicators || [])) {
+          if (!ids.has(ind.variable_id) || typeof ind.value !== 'number') continue;
+          (byVar[ind.variable_id] = byVar[ind.variable_id] || []).push({ geoid: it.geoid, value: ind.value });
         }
       }
+      const out = {};
+      for (const v of Object.keys(byVar)) {
+        const list = byVar[v];
+        const mine = list.find(x => x.geoid === this.geoid);
+        if (!mine) continue;
+        const greater = list.filter(x => x.value > mine.value).length;
+        const same = list.filter(x => x.value === mine.value).length - 1;
+        out[v] = { rank: greater + 1, of: list.length, tied: same > 0 };
+      }
+      return out;
+    },
 
-      if (popTotal && this.popPOC != null && poverty != null && popTotal > 0) {
-        const poc = this.popPOC / 100;
-        const pov = poverty / 100;
-        const priv = (1 - poc) * (1 - pov) * popTotal;
-        const dep = poc * pov * popTotal;
-        if (priv + dep > 0) {
-          this.iceScore = (priv - dep) / (priv + dep);
-          this.icePercentile = this.iceScore > 0 ? 50 + this.iceScore * 35 : 50 + this.iceScore * 25;
-          this.icePercentile = Math.max(1, Math.min(99, this.icePercentile));
-        }
-        this.povertyRate = poverty;
+    rankVarIds() {
+      return this.indicators.filter(i => i.value != null && i.unit !== 'count').map(i => i.variable_id);
+    },
+
+    async loadCountyTable() {
+      this.countyTableError = false;
+      try {
+        const g = await this.api('/geographies?level=county&limit=100');
+        this.countyList = (g.items || []).filter(x => x && x.geoid && x.geoid.length === 5);
+      } catch (e) { this.countyList = []; }
+      const ids = this.rankVarIds();
+      if (ids.length === 0) return;
+      try {
+        const r = await fetch('/v1/policy/query', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ level: 'county', variable_ids: ids, limit: 100 }),
+        });
+        if (!r.ok) throw new Error(String(r.status));
+        const data = await r.json();
+        this.ranks = this.buildRanks(data.items || []);
+      } catch (e) { this.countyTableError = true; }
+    },
+
+    // People of color: everyone other than non-Hispanic white residents.
+    // Stated for display and never ranked.
+    computePOC() {
+      const popTotal = (this.findInd('total_population') || {}).value || (this.geo && this.geo.population) || null;
+      const white = this.findInd('pop_white_non_hispanic') || this.findInd('pop_non_hispanic_white');
+      if (popTotal && white && white.value != null && popTotal > 0) {
+        this.popPOC = Math.max(0, ((popTotal - white.value) / popTotal) * 100);
       } else {
-        this.iceError = this.lang === 'es'
-          ? (!popTotal ? 'Datos de población no disponibles' :
-             this.popPOC == null ? 'Datos de composición racial no disponibles' :
-             poverty == null ? 'Tasa de pobreza no disponible' : '')
-          : (!popTotal ? 'Population data unavailable' :
-             this.popPOC == null ? 'Racial composition data unavailable' :
-             poverty == null ? 'Poverty rate unavailable' : '');
+        this.popPOC = null;
       }
     },
 
-    iceInterpretation() {
-      if (this.iceScore == null) return '';
-      const pct = this.icePercentile;
-      const es = this.lang === 'es';
-      if (es) {
-        const rel = this.iceScore > 0.3 ? 'altamente privilegiado — mayor concentración de ventaja económica y racial' :
-          this.iceScore < -0.3 ? 'altamente desfavorecido — desventaja económica y racial concentrada' :
-          this.iceScore > 0 ? 'moderadamente privilegiado' : 'moderadamente desfavorecido';
-        const stateRel = pct > 75 ? 'más polarizado que la mediana estatal' :
-          pct < 25 ? 'menos polarizado que la mediana estatal' :
-          'cerca de la mediana estatal en polarización';
-        return '<strong>' + this.iceScore.toFixed(3) + '</strong> — Este condado está en el <strong>percentil ' + pct.toFixed(0) + '</strong> de ' + this.stateName + ', lo que indica un perfil <strong>' + rel + '</strong>. Está ' + stateRel + '.';
+    // Programmatic navigation prefix (contract 9d).
+    langPrefix() {
+      return (location.pathname === '/es' || location.pathname.indexOf('/es/') === 0) ? '/es' : '';
+    },
+
+    // One analyses fetch shared by the brief check and the dissimilarity panel.
+    getAnalyses() {
+      if (!this._analyses) {
+        this._analyses = this.api('/analyses').then(d => d.analyses || []);
       }
-      const rel = this.iceScore > 0.3 ? 'highly privileged — more concentrated economic and racial advantage' :
-        this.iceScore < -0.3 ? 'highly deprived — concentrated economic and racial disadvantage' :
-        this.iceScore > 0 ? 'moderately privileged' : 'moderately deprived';
-      const stateRel = pct > 75 ? 'more polarized than the state median' :
-        pct < 25 ? 'less polarized than the state median' :
-        'near the state median in polarization';
-      return '<strong>' + this.iceScore.toFixed(3) + '</strong> — This county is in the <strong>' + pct.toFixed(0) + 'th percentile</strong> for ' + this.stateName + ', indicating a <strong>' + rel + '</strong> profile. It is ' + stateRel + '.';
+      return this._analyses;
+    },
+
+    // A brief exists exactly when /analyses holds an entry with
+    // scope_level == "county" and scope_geoid == this county (contract 9b).
+    async loadBrief() {
+      try {
+        const list = await this.getAnalyses();
+        this.hasBrief = list.some(a => a.scope_level === 'county' && a.scope_geoid === this.geoid);
+      } catch (e) { this.hasBrief = false; }
     },
 
     // ── Dissimilarity ───────────────────────────────────────
@@ -2790,8 +2832,7 @@ function countyProfile() {
       // No positional fallback: an unlabeled score stays unshown rather
       // than being assigned to whichever pair happens to be null.
       try {
-        const data = await this.api('/analyses');
-        const dissimAnalyses = (data.analyses || []).filter(a => a.type === 'dissimilarity');
+        const dissimAnalyses = (await this.getAnalyses()).filter(a => a.type === 'dissimilarity');
         if (dissimAnalyses.length === 0) return;
         for (const a of dissimAnalyses) {
           const scores = await this.api('/analyses/' + a.id + '/scores');
@@ -2831,7 +2872,7 @@ function countyProfile() {
       this.factorsError = '';
       try {
         const data = await this.api('/geographies/' + this.geoid + '/factors');
-        this.factors = data.factors || [];
+        this.factors = data.factors || data.items || [];
       } catch (e) { this.factorsError = e.message; }
       this.factorsLoading = false;
     },
@@ -2846,121 +2887,132 @@ function countyProfile() {
 
     async loadChildren() {
       try {
-        const data = await this.api('/geographies/' + this.geoid + '/children');
+        if (this.children.length > 0) return;
+        // limit=2000: without it the server stops at 200 and Milwaukee County (302 tracts) is cut short.
+        const data = await this.api('/geographies/' + this.geoid + '/children?limit=2000');
         this.children = data.items || [];
+        // `total` is the real count in the new response shape (it carries `count`); in the old shape it is only the page size.
+        this.childrenTotal = (typeof data.total === 'number' && data.count != null) ? Math.max(data.total, this.children.length) : this.children.length;
       } catch (e) { /* silent */ }
     },
 
-    // ── LISA ────────────────────────────────────────────────
-
-    async loadLISA() {
-      this.lisaLoading = true; this.lisaError = ''; this.lisaEmpty = false;
-      try {
-        const data = await this.api('/analyses');
-        const lisaAnalyses = (data.analyses || []).filter(a => a.type === 'lisa');
-        if (lisaAnalyses.length === 0) { this.lisaEmpty = true; this.lisaLoading = false; return; }
-
-        if (this.children.length === 0) await this.loadChildren();
-        const childGeoids = new Set(this.children.map(c => c.geoid));
-
-        const clusters = [];
-        for (const a of lisaAnalyses) {
-          try {
-            const scores = await this.api('/analyses/' + a.id + '/scores');
-            const items = scores.scores || [];
-            const quadrants = {HH: 0, HL: 0, LH: 0, LL: 0};
-            let total = 0;
-            let variableId = a.id;
-
-            for (const s of items) {
-              if (!childGeoids.has(s.geoid)) continue;
-              total++;
-              const q = (s.tier || '').toUpperCase();
-              if (q in quadrants) quadrants[q]++;
-              if (!variableId || variableId === a.id) {
-                const vid = s.details?.variable_id;
-                if (vid) variableId = vid;
-              }
-            }
-
-            for (const [q, count] of Object.entries(quadrants)) {
-              if (count > 0 && q !== 'NS') {
-                clusters.push({
-                  key: a.id + '-' + q,
-                  variable: variableId,
-                  cluster: q,
-                  count: count,
-                  total: total || this.children.length,
-                });
-              }
-            }
-          } catch (e) { /* skip failed analyses */ }
-        }
-
-        this.lisaClusters = clusters;
-      } catch (e) { this.lisaError = (this.lang === 'es' ? 'Error al cargar datos LISA: ' : 'Failed to load LISA data: ') + e.message; }
-      this.lisaLoading = false;
-    },
-
-    /* GET /geographies/:geoid/lisa-profile — the county-level roll-up of every
-       tract's LISA quadrant (ADR-011 §2B Layer 4). Deliberately NOT fatal: on a
-       404/500/timeout the card hides itself, layer4Context drops the High-High
-       sentence, and everything else in Layer 4 renders exactly as before. */
-    async loadLISAProfile() {
+    /* GET /geographies/:geoid/lisa-profile describes ONE analysis. Pass an
+       analysis id to switch; with none the server picks the most recent. Not
+       fatal: on failure the card hides and the rest of the page is untouched. */
+    async loadLISAProfile(analysisId) {
       this.lisaProfileError = '';
-      // The endpoint 400s on anything that is not a 5-char county FIPS.
-      if (!this.geoid || this.geoid.length !== 5) return;
+      // The endpoint only takes a 5-digit county code.
+      if (!this.geoid || this.geoid.length !== 5) { this.lisaLoaded = true; return; }
       try {
-        const data = await this.api('/geographies/' + this.geoid + '/lisa-profile');
+        const q = analysisId ? '?analysis_id=' + encodeURIComponent(analysisId) : '';
+        const data = await this.api('/geographies/' + this.geoid + '/lisa-profile' + q);
         this.lisaProfile = (data && Array.isArray(data.clusters)) ? data : null;
+        this.lisaSelected = (data && data.analysis_id) || '';
       } catch (e) {
         this.lisaProfile = null;
-        this.lisaProfileError = e.message || (this.lang === 'es' ? 'no disponible' : 'unavailable');
+        this.lisaProfileError = e.message || 'unavailable';
       }
+      this.lisaLoaded = true;
     },
 
-    // ── Composite ───────────────────────────────────────────
-
-    loadPresetNARI() {
+    loadPresetARI() {
+      // The Adversity & Resilience Index measures. Only measures this county has values for are used.
       const preset = ['poverty_rate', 'median_household_income', 'uninsured_rate',
         'pct_bachelors_or_higher', 'pct_cost_burdened', 'unemployment_rate'];
-      this.compositeSelected = preset.filter(id => this.indicators.some(i => i.variable_id === id && i.value != null));
-      this.compositeMethod = 'geometric_mean';
+      const have = preset.filter(id => this.compositeVars.some(v => v.id === id));
+      this.compositeSelected = have;
+      const es = this.lang === 'es';
+      this.presetNote = have.length < 2
+        ? (es ? 'Este condado no tiene suficientes de las medidas del índice para calcularlo.' : 'This county does not have enough of the index measures to compute it.')
+        : (es ? 'Se cargaron ' + have.length + ' de las ' + preset.length + ' medidas del índice que tienen datos para este condado.' : 'Loaded ' + have.length + ' of the index\'s ' + preset.length + ' measures that have data for this county.');
     },
 
+    // The server compares places, so it needs all 72 counties, never one alone.
     async computeComposite() {
-      if (this.compositeSelected.length < 2) return;
+      if (this.compositeSelected.length < 2 || this.compositeSelected.length > 25) return;
+      const es = this.lang === 'es';
       this.compositeComputing = true;
       this.compositeError = '';
+      this.compositeResult = null;
+      this.stabilityValue = null;
+      this.scenarioCount = 0;
       try {
-        const body = {
-          geoids: [this.geoid],
-          variable_ids: this.compositeSelected,
-          method: this.compositeMethod,
-        };
+        const geoids = this.countyList.map(c => c.geoid);
+        if (geoids.length < 2) throw new Error(es ? 'No se pudo cargar la lista de condados.' : 'The county list could not be loaded.');
         const r = await fetch('/v1/policy/composite', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify(body),
+          body: JSON.stringify({ geoids: geoids, variable_ids: this.compositeSelected, method: 'geometric_mean' }),
         });
-        if (!r.ok) throw new Error(r.status + ' ' + r.statusText);
-        const data = await r.json();
-        if (data.scores && data.scores[0]) this.compositeResult = data.scores[0];
-        if (data.sensitivity?.stability) {
-          this.sensitivityStability = data.sensitivity.stability[this.geoid];
+        let data = null;
+        try { data = await r.json(); } catch (e2) { data = null; }
+        if (!r.ok) {
+          // Spanish never shows the server's English message: each known code has its own text.
+          const CODES = {
+            too_few_geographies: ['Choose at least two different counties.', 'Elige al menos dos condados distintos.'],
+            too_many_geographies: ['Choose 100 counties or fewer.', 'Elige 100 condados o menos.'],
+            too_few_variables: ['Choose at least two measures.', 'Elige al menos dos medidas.'],
+            too_many_variables: ['Choose 25 measures or fewer.', 'Elige 25 medidas o menos.'],
+            unknown_weight_variable: ['A weight does not match any of the chosen measures.', 'Una ponderación no corresponde a ninguna de las medidas elegidas.'],
+            request_too_large: ['The request is too large.', 'La solicitud es demasiado grande.']
+          };
+          const known = data && data.code && CODES[data.code];
+          if (known) throw new Error(es ? known[1] : known[0]);
+          throw new Error(es ? 'No se pudo calcular el compuesto.' : ((data && data.error) || 'The composite could not be computed.'));
+        }
+        const all = (data && data.scores) || [];
+        const mine = all.find(s => s && s.geoid === this.geoid);
+        if (!mine || typeof mine.score !== 'number') {
+          throw new Error(es ? 'Este condado no tiene puntaje con las medidas elegidas.' : 'This county has no score for the chosen measures.');
+        }
+        const nums = all.filter(s => s && typeof s.score === 'number');
+        const greater = nums.filter(s => s.score > mine.score).length;
+        const same = nums.filter(s => s.score === mine.score).length - 1;
+        this.compositeResult = Object.assign({}, mine, { rank: greater + 1, of: nums.length, tied: same > 0 });
+        // Stability is keyed by county. Shown only when the server sends this county's entry.
+        const st = data.sensitivity && data.sensitivity.stability;
+        if (st && st[this.geoid] != null) {
+          this.stabilityValue = st[this.geoid];
+          this.scenarioCount = ((data.sensitivity.scenarios) || []).length;
         }
       } catch (e) { this.compositeError = e.message; }
       this.compositeComputing = false;
     },
 
-    sensitivityLabel() {
-      if (this.sensitivityStability == null) return '';
-      const pct = (this.sensitivityStability * 100).toFixed(0);
-      const es = this.lang === 'es';
-      if (pct >= 90) return es ? 'Muy robusto:' : 'Highly robust:';
-      if (pct >= 70) return es ? 'Estable:' : 'Stable:';
-      if (pct >= 50) return es ? 'Moderadamente estable:' : 'Moderately stable:';
-      return es ? 'Sensible:' : 'Sensitive:';
+    get compositeRankBig() {
+      const r = this.compositeResult;
+      if (!r) return '—';
+      return this.lang === 'es' ? r.rank + ' de ' + r.of : this.ordinalEn(r.rank);
+    },
+    get compositeRankLabel() {
+      const r = this.compositeResult;
+      if (!r) return '';
+      const tied = r.tied ? (this.lang === 'es' ? ' (empate)' : ' (tied)') : '';
+      return this.lang === 'es'
+        ? 'puntaje compuesto, de mayor a menor, entre ' + r.of + ' condados' + tied
+        : 'highest composite score among ' + r.of + ' counties' + tied;
+    },
+
+    // Measures that point in different directions give a score with no good or bad end.
+    get compositeMixed() {
+      const dirs = new Set();
+      for (const id of this.compositeSelected) {
+        const v = this.compositeVars.find(x => x.id === id);
+        const d = v && v.direction;
+        if (d === 'higher_is_better' || d === 'higher_better') dirs.add('up');
+        else if (d === 'lower_is_better' || d === 'lower_better') dirs.add('down');
+      }
+      return dirs.size > 1;
+    },
+
+    // K of Y reweighting checks: stability x number of checks. Counts, not a percent.
+    get stabilityText() {
+      if (this.stabilityValue == null || !this.scenarioCount) return '';
+      const y = this.scenarioCount;
+      const k = Math.round(this.stabilityValue * y);
+      return this.lang === 'es'
+        ? 'En ' + k + ' de ' + y + ' comprobaciones de ponderación (la ponderación de cada medida subió o bajó un 20%), el puesto de este condado cambió en uno o menos.'
+        : 'In ' + k + ' of ' + y + ' reweighting checks (each measure\'s weight moved up or down 20%), this county\'s place changed by one or less.';
     },
 
     /* POST /composite returns `contributing_variables` as an array of plain
@@ -2986,81 +3038,18 @@ function countyProfile() {
         const ind = this.indicators.find(i => i.variable_id === id);
         const value = (obj && obj.value != null) ? obj.value
                     : (ind && ind.value != null) ? ind.value : null;
+        const shown = (ind && ind.value != null && !(obj && obj.value != null)) ? this.fmtMeasure(ind) : (value != null ? this.fmtValue(value) : '—');
         const weight = (obj && obj.weight != null) ? obj.weight : equalWeight;
         return {
           id: id,
-          name: (ind && ind.name) || id,
-          value: value != null ? this.fmtValue(value) : '—',
+          name: ind ? this.indName(ind) : this.indName({ variable_id: id }),
+          value: shown,
           weight: weight != null ? weight.toFixed(2) : '—',
         };
       });
     },
 
-    // ── Sparklines ──────────────────────────────────────────
-
-    // Render an inline SVG sparkline for an array of {vintage, value} points.
-    // Color: --accent (amber) for upward trend, --live (green) for downward (improving).
-    sparklineSVG(points, currentVal, indicatorId) {
-      if (!points || points.length < 2) return '';
-      const sorted = [...points].sort((a,b) => a.vintage.localeCompare(b.vintage));
-      const values = sorted.map(p => p.value).filter(v => v != null);
-      if (values.length < 2) return '';
-
-      const w = 68, h = 22, pad = 3;
-      const min = Math.min(...values);
-      const max = Math.max(...values);
-      const range = max - min || 1;
-
-      // Determine trend direction: up = worse for poverty/uninsured, better for income
-      const firstVal = values[0], lastVal = values[values.length - 1];
-      const isUp = lastVal > firstVal;
-      const isDown = lastVal < firstVal;
-      // For income: up is good. For poverty/uninsured: down is good.
-      const incomeIds = ['median_household_income', 'median_hh_income'];
-      const improving = incomeIds.includes(indicatorId) ? isUp : isDown;
-      const color = improving ? 'var(--live)' : 'var(--accent)';
-
-      // Build polyline points
-      const xStep = (w - 2*pad) / (values.length - 1);
-      let pts = '';
-      for (let i = 0; i < values.length; i++) {
-        const x = pad + i * xStep;
-        const y = h - pad - ((values[i] - min) / range) * (h - 2*pad);
-        pts += `${x.toFixed(1)},${y.toFixed(1)} `;
-      }
-
-      // Dot at current value position
-      const lastX = pad + (values.length - 1) * xStep;
-      const lastY = h - pad - ((lastVal - min) / range) * (h - 2*pad);
-
-      const sparkLabel = this.lang === 'es' ? 'Minigráfico de tendencia' : 'Trend sparkline';
-      return `<span class="sparkline-wrap"><svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-label="${sparkLabel}"><polyline points="${pts.trim()}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/><circle cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="2.5" fill="${color}"/></svg><span class="sparkline-label">${sorted[0].vintage}–${sorted[sorted.length-1].vintage}</span></span>`;
-    },
-
-    // Fetch multi-vintage data for sparkline indicators.
-    async loadSparklines() {
-      const indicators = ['poverty_rate', 'median_household_income', 'uninsured_rate'];
-      this.sparklineLoading = true;
-      try {
-        const vintageParam = this.availableVintages.join(',');
-        const url = `/v1/policy/geographies/${this.geoid}/indicators?variable_id=${indicators.join('&variable_id=')}&vintage=${vintageParam}`;
-        const r = await fetch(url);
-        if (!r.ok) throw new Error(r.status + ' ' + r.statusText);
-        const data = await r.json();
-        const items = data.indicators || [];
-
-        // Group by variable_id
-        const byVar = {};
-        for (const item of items) {
-          if (!byVar[item.variable_id]) byVar[item.variable_id] = [];
-          byVar[item.variable_id].push({vintage: item.vintage, value: item.value});
-        }
-        this.sparklineData = byVar;
-      } catch (e) {
-        console.warn('Sparkline data fetch failed:', e.message);
-      }
-      this.sparklineLoading = false;
-    },
+    // (Trend sparklines were removed: only one data vintage is loaded, so there is no trend to draw.)
 
     // ── Evidence Cards (Act 3) ──────────────────────────────
 
@@ -3069,14 +3058,20 @@ function countyProfile() {
       this.evidenceError = '';
       try {
         const data = await this.api('/evidence-cards?limit=12');
-        this.evidenceCards = data.cards || [];
+        const seen = new Set();
+        this.evidenceCards = (data.cards || []).filter(c => {
+          const k = c.policy_id || c.title || c.policy_title;
+          if (seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        });
       } catch (e) {
-        this.evidenceError = (this.lang === 'es' ? 'Fichas de evidencia no disponibles: ' : 'Evidence cards unavailable: ') + e.message;
+        this.evidenceError = this.lang === 'es' ? 'Las tarjetas de evidencia no están disponibles en este momento.' : 'Evidence cards are unavailable right now.';
       }
       this.evidenceLoading = false;
     },
 
-    // ── Return-visit tracking (ADR-012 I6) ──────────────────
+    // ── Return-visit tracking (the design notes) ──────────────────
 
     trackVisit() {
       try {
@@ -3118,7 +3113,8 @@ function countyProfile() {
       var counts = {};
       for (var i = 0; i < this.indicators.length; i++) {
         var v = this.indicators[i].vintage || this.indicators[i].year;
-        if (v) {
+        // Only ACS vintages are named here ("ACS-2024-5yr" = 2020-2024 5-year estimates).
+        if (v && /ACS/i.test(String(v))) {
           // vintage arrives as "ACS-2023-5yr", so substring(0,4) produced the
           // literal string "ACS-" and the hero chip rendered "Data vintage:
           // ACS-." on every county. Take the first 4-digit run instead.
@@ -3132,7 +3128,12 @@ function countyProfile() {
       for (var yr in counts) {
         if (counts[yr] > bestCount) { best = yr; bestCount = counts[yr]; }
       }
-      if (best) this.dataVintage = best;
+      if (best) {
+        const end = parseInt(best, 10);
+        this.dataVintage = this.lang === 'es'
+          ? 'ACS ' + (end - 4) + '–' + end + ', estimaciones de 5 años'
+          : 'ACS ' + (end - 4) + '–' + end + ' 5-year estimates';
+      }
     },
   };
 }
@@ -3155,7 +3156,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
 <script>
 // ═══════════════════════════════════════════════════════════════════
-// Personalized Video Player Component — ADR-012 I2
+// Personalized Video Player Component — the design notes
 // Fetches county-specific captions from /v1/policy/videos/:name?geoid=X
 // and overlays them as HTML/CSS captions over pre-rendered MP4s.
 // ═══════════════════════════════════════════════════════════════════
@@ -3163,8 +3164,9 @@ function videoPlayer(videoName) {
   return {
     videoName: videoName,
     open: false,      // disclosure state for the strip that wraps the player
-    loading: true,
-    loaded: false,
+    loading: false,
+    loaded: true,     // preload="none": there is no metadata event to wait for
+    fetched: false,
     playing: false,
     geoid: '',
     captions: [],
@@ -3182,15 +3184,13 @@ function videoPlayer(videoName) {
     init() {
       // Read geoid from URL — same as countyProfile
       this.geoid = PDIDeepLink ? PDIDeepLink.getParam('geoid', '') : '';
-      if (!this.geoid) {
-        this.loading = false;
-        this.loaded = true;
-        return;
-      }
-      this.fetchCaptions();
+      if (!this.geoid) return;
+      // The captions are fetched when the reader opens the strip, not on page load.
+      this.$watch('open', (isOpen) => { if (isOpen && !this.fetched) this.fetchCaptions(); });
     },
 
     async fetchCaptions() {
+      this.fetched = true;
       this.loading = true;
       try {
         var data = await this.api('/videos/' + this.videoName + '?geoid=' + this.geoid);
@@ -3250,7 +3250,7 @@ function videoPlayer(videoName) {
 }
 </script>
 
-<!-- Service Worker registration (ADR-012 I7: PWA offline) -->
+<!-- Service Worker registration (the design notes: PWA offline) -->
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').then(function(reg) {

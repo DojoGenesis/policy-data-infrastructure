@@ -1,0 +1,44 @@
+# govulncheck.yml - fails when the code can reach a known vulnerability in a
+# dependency or in the Go standard library it is built with.
+#
+# Separate from ci.yml on purpose: a newly published advisory can turn this red
+# with no change in the repository, and that should not hide a real build or
+# test failure in the main CI check. The weekly run catches advisories that
+# land between pushes. The Go version comes from go.mod (go and toolchain
+# lines), so a stale toolchain shows up here too.
+
+name: Vulnerability check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "17 6 * * 1"   # Mondays 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: govulncheck-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  govulncheck:
+    name: govulncheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Run govulncheck
+        # Pinned release. Dependabot does not track `go run ...@version`;
+        # bump it by hand when a newer x/vuln is out.
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...

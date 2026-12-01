@@ -8,8 +8,24 @@ if(d.hidden){r.classList.add('motion-failed');}
 window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed');},2000);})(document);</script>
 <style>html.motion-failed .reveal,html.motion-failed .reveal.in{opacity:1!important;transform:none!important;transition:none!important}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Evidence Card Gallery — PDI</title>
-<meta name="description" content="Evidence Card Gallery — 70 policy evidence cards with indicators, county-level variation, and key findings from the Policy Data Infrastructure platform.">
+<title>Evidence cards for 2026 campaign positions — PDI</title>
+<meta name="description" content="Evidence cards that set positions from the 2026 Wisconsin governor campaign beside county-level data: indicators, variation across the 72 counties, and key findings.">
+<meta name="pdi:title-es" content="Tarjetas de evidencia de las posiciones de la campaña de 2026 — PDI">
+<meta name="pdi:description-es" content="Tarjetas de evidencia que ponen las posiciones de la campaña de 2026 para gobernador de Wisconsin junto a datos por condado: indicadores, variación entre los 72 condados y hallazgos clave.">
+<link rel="canonical" href="https://policydatainfrastructure.com/evidence">
+<link rel="alternate" hreflang="en" href="https://policydatainfrastructure.com/evidence">
+<link rel="alternate" hreflang="es" href="https://policydatainfrastructure.com/es/evidence">
+<link rel="alternate" hreflang="x-default" href="https://policydatainfrastructure.com/evidence">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Policy Data Infrastructure">
+<meta property="og:url" content="https://policydatainfrastructure.com/evidence">
+<meta property="og:title" content="Evidence cards for 2026 campaign positions — PDI">
+<meta property="og:description" content="Positions from the 2026 Wisconsin governor campaign beside county-level data.">
+<meta property="og:image" content="https://policydatainfrastructure.com/static/og-card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/static/pdi-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 
 <!-- Design tokens — Night Shift + Rainbow, all colors via var() -->
 <link rel="stylesheet" href="/static/tokens.css">
@@ -50,10 +66,19 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 <script>
   document.addEventListener('alpine:init', function () {
     window.LangToggle.addStrings({
-      'evidence.failed_load_cards': { en: 'Failed to load evidence cards', es: 'No se pudieron cargar las tarjetas de evidencia' }
+      'evidence.failed_load_cards': { en: 'Failed to load evidence cards', es: 'No se pudieron cargar las tarjetas de evidencia' },
+      'evidence.avg_short': { en: 'avg', es: 'prom.' },
+      'evidence.avg_title': { en: 'Unweighted average across counties', es: 'Promedio sin ponderar entre condados' },
+      'evidence.avg_stat': { en: 'unweighted average across', es: 'promedio sin ponderar entre' },
+      'evidence.counties': { en: 'counties', es: 'condados' },
+      'evidence.range': { en: 'range', es: 'rango' },
+      'evidence.avg_of': { en: 'Unweighted average of', es: 'Promedio sin ponderar de' },
+      'evidence.across': { en: 'across counties', es: 'entre condados' },
+      'evidence.county_link': { en: 'Go to the county page', es: 'Ir a la página del condado' }
     });
   });
 </script>
+<script defer src="/static/nav.js"></script>
 <script defer src="/static/alpine.min.js"></script>
 
 <style>
@@ -83,6 +108,11 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     margin: 0;
   }
 
+  .county-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .county-row { cursor: pointer; }
+  .county-row:hover { background-color: var(--plane-1); }
+  .show-more { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: clamp(16px, 3vw, 28px) 0; }
+  .hero-subtitle a { color: var(--accent); text-decoration: underline; }
   .hero-count {
     font-size: 0.75rem;
     color: var(--quiet);
@@ -592,16 +622,6 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
       font-size: clamp(1.25rem, 3vw, 1.8rem);
     }
 
-    .site-nav {
-      flex-wrap: wrap;
-      gap: 0.35em;
-    }
-
-    .site-nav a {
-      font-size: 0.75rem;
-      padding: 0.4em 0.6em;
-    }
-
     .filter-bar {
       flex-direction: column;
       align-items: stretch;
@@ -687,21 +707,20 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 </head>
 <body>
 
-<a class="skip-link visually-hidden" href="#main" data-en="Skip to content" data-es="Saltar al contenido">Skip to content</a>
+<a class="skip-link" href="#main" data-en="Skip to content" data-es="Saltar al contenido">Skip to content</a>
 
 <header class="site-header">
   <div class="site-header-inner">
-    <a href="/" class="site-logo">
-      <span class="site-logo-accent">PDI</span> Policy Data Infrastructure
-    </a>
-    <nav class="site-nav" aria-label="Main navigation" data-en-aria-label="Main navigation" data-es-aria-label="Navegación principal">
+    <a href="/" class="site-logo"><span class="site-logo-accent">PDI</span> Policy Data Infrastructure</a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-en="Menu" data-es="Menú">Menu</button>
+    <nav class="site-nav" id="site-nav" aria-label="Main navigation" data-en-aria-label="Main navigation" data-es-aria-label="Navegación principal">
       <a href="/" data-en="Explorer" data-es="Explorador">Explorer</a>
       <a href="/evidence" aria-current="page" data-en="Evidence" data-es="Evidencia">Evidence</a>
-      <a href="/candidates" data-en="Candidates" data-es="Candidatos">Candidates</a>
+      <a href="/candidates" data-en="Policies" data-es="Políticas">Policies</a>
       <a href="/compare" data-en="Compare" data-es="Comparar">Compare</a>
       <a href="/composite" data-en="Composites" data-es="Compuestos">Composites</a>
       <a href="/map" data-en="Map" data-es="Mapa">Map</a>
-      <a href="/narrative" data-en="Narrative" data-es="Narrativa">Narrative</a>
+      <a href="/narrative" data-en="Briefs" data-es="Informes">Briefs</a>
       <a href="/chat" data-en="Chat" data-es="Chat">Chat</a>
       <a href="/about" data-en="About" data-es="Acerca de">About</a>
     </nav>
@@ -721,18 +740,18 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M19 12H5M12 19l-7-7 7-7"/>
     </svg>
-    <span data-en="Back to County Explorer" data-es="Volver al Explorador de Condados">Back to County Explorer</span>
+    <span data-en="Back to counties" data-es="Volver a los condados">Back to counties</span>
   </a>
 
   <!-- ── Hero ─────────────────────────────────────────────────── -->
   <div class="hero reveal">
     <span class="section-tag" data-en="Evidence" data-es="Evidencia">Evidence</span>
-    <h1 data-en="Evidence Card Gallery" data-es="Galería de Tarjetas de Evidencia">Evidence Card Gallery</h1>
+    <h1 data-en="Evidence cards for 2026 campaign positions" data-es="Tarjetas de evidencia de las posiciones de la campaña de 2026">Evidence cards for 2026 campaign positions</h1>
     <p class="hero-subtitle">
-      <span data-en="Data-backed policy positions · " data-es="Posiciones de política respaldadas por datos · ">Data-backed policy positions · </span><span x-text="allCards.length"></span> <span data-en="cards" data-es="tarjetas">cards</span>
+      <span data-en="These cards set positions from the 2026 Wisconsin governor campaign beside county data. The race ended on November 3, 2026. " data-es="Estas tarjetas ponen las posiciones de la campaña de 2026 para gobernador de Wisconsin junto a datos por condado. La elección terminó el 3 de noviembre de 2026. ">These cards set positions from the 2026 Wisconsin governor campaign beside county data. The race ended on November 3, 2026. </span><a href="/candidates" data-en="See the positions and the result." data-es="Ve las posiciones y el resultado.">See the positions and the result.</a>
     </p>
-    <p class="hero-count" data-en="Explore 70 evidence cards with county-level variation, key findings, and linked indicators. Click any county in a card to dive deeper into its full profile." data-es="Explora 70 tarjetas de evidencia con variación a nivel de condado, hallazgos clave e indicadores vinculados. Haz clic en cualquier condado en una tarjeta para profundizar en su perfil completo.">
-      Explore 70 evidence cards with county-level variation, key findings, and linked indicators. Click any county in a card to dive deeper into its full profile.
+    <p class="hero-count">
+      <span x-text="allCards.length"></span> <span data-en="cards. Most rank the counties on one measure, and each gives a key finding. Click a county in a card to open its profile." data-es="tarjetas. La mayoría ordena los condados según una medida, y cada una da un hallazgo clave. Haz clic en un condado de una tarjeta para abrir su perfil.">cards. Most rank the counties on one measure, and each gives a key finding. Click a county in a card to open its profile.</span>
     </p>
   </div>
 
@@ -825,7 +844,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
            this grid's column count (auto-fill, minmax(260px,1fr)) at any realistic
            viewport, so every on-screen row still staggers in relative to itself;
            it just stops the delay from compounding across the whole list. -->
-      <template x-for="(card, idx) in filteredCards" :key="card.policy_id">
+      <template x-for="(card, idx) in visibleCards" :key="card.policy_id">
         <div
           class="card card-hover evidence-card reveal"
           :class="{ expanded: expandedCard === card.policy_id }"
@@ -836,7 +855,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
           <!-- ── Card header ──────────────────────────────────── -->
           <div class="evidence-card-header">
             <span class="evidence-card-id" x-text="card.policy_id"></span>
-            <h3 class="evidence-card-title" x-text="card.policy_title"></h3>
+            <h2 class="evidence-card-title" x-text="card.policy_title"></h2>
             <span class="expand-icon">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M6 9l6 6 6-6"/>
@@ -852,7 +871,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             <template x-for="(stats, indicator) in card.statewide_context" :key="indicator">
               <span class="indicator-chip">
                 <span x-text="fmtLabel(indicator)"></span>
-                <span class="indicator-chip-val" x-text="fmtNum(stats.mean)"></span>
+                <span class="indicator-chip-val" :title="$store.i18n.t('evidence.avg_title')" x-text="$store.i18n.t('evidence.avg_short') + ' ' + fmtNum(stats.mean)"></span>
               </span>
             </template>
           </div>
@@ -899,7 +918,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                 <template x-for="(v, ind) in (cardExtras[card.policy_id] ? cardExtras[card.policy_id].live : {})" :key="'live-'+ind">
                   <div class="detail-stat">
                     <div class="detail-stat-val" x-text="fmtNum(v.avg)"></div>
-                    <div class="detail-stat-label" x-text="fmtLabel(ind) + ' · mean of ' + v.count + ' counties (range ' + fmtNum(v.min) + '–' + fmtNum(v.max) + ')'"></div>
+                    <div class="detail-stat-label" x-text="fmtLabel(ind) + ' · ' + $store.i18n.t('evidence.avg_stat') + ' ' + v.count + ' ' + $store.i18n.t('evidence.counties') + ' (' + $store.i18n.t('evidence.range') + ' ' + fmtNum(v.min) + '–' + fmtNum(v.max) + ')'"></div>
                   </div>
                 </template>
               </div>
@@ -915,7 +934,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                     <tr>
                       <th data-en="Analysis" data-es="Análisis">Analysis</th>
                       <th data-en="Scope" data-es="Alcance">Scope</th>
-                      <th data-en="Vintage" data-es="Vintage">Vintage</th>
+                      <th data-en="Data release" data-es="Edición de datos">Data release</th>
                       <th class="county-val" data-en="Scores" data-es="Puntajes">Scores</th>
                     </tr>
                   </thead>
@@ -935,12 +954,12 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
             <!-- Statewide context -->
             <div class="detail-section" x-show="Object.keys(card.statewide_context || {}).length">
-              <div class="detail-heading" data-en="Statewide Indicator Values (as generated)" data-es="Valores de Indicadores Estatales (al generar)">Statewide Indicator Values (as generated)</div>
+              <div class="detail-heading" data-en="Unweighted average across counties (as generated)" data-es="Promedio sin ponderar entre condados (al generar)">Unweighted average across counties (as generated)</div>
               <div class="detail-stats">
                 <template x-for="(stats, indicator) in card.statewide_context" :key="indicator">
                   <div class="detail-stat">
                     <div class="detail-stat-val" x-text="fmtNum(stats.mean)"></div>
-                    <div class="detail-stat-label" x-text="'Mean ' + fmtLabel(indicator)"></div>
+                    <div class="detail-stat-label" x-text="$store.i18n.t('evidence.avg_of') + ' ' + fmtLabel(indicator).toLowerCase() + ' ' + $store.i18n.t('evidence.across')"></div>
                   </div>
                 </template>
               </div>
@@ -974,7 +993,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             <!-- Top need counties -->
             <div class="detail-section" x-show="card.top_need_counties && card.top_need_counties.length">
               <div class="detail-heading" data-en="Counties With Highest Need" data-es="Condados con Mayor Necesidad">Counties With Highest Need</div>
-              <p style="font-size:0.78rem;color:var(--muted);margin-bottom:1em;">Click any county to explore its full profile in the County Explorer.</p>
+              <p style="font-size:0.78rem;color:var(--muted);margin-bottom:1em;" data-en="Click any county to explore its full profile on its county page." data-es="Haz clic en un condado para ver su perfil completo en su página de condado.">Click any county to explore its full profile on its county page.</p>
               <div class="table-wrapper" style="overflow-x:auto;">
                 <table class="county-mini-table">
                   <thead>
@@ -986,10 +1005,10 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                   </thead>
                   <tbody>
                     <template x-for="c in card.top_need_counties" :key="c.geoid">
-                      <tr style="cursor:pointer;transition:background-color 160ms ease;" @mouseover="$el.style.backgroundColor='var(--plane-1)'" @mouseout="$el.style.backgroundColor='transparent'" @click="window.location.href='/county?geoid=' + c.geoid">
+                      <tr class="county-row" tabindex="0" role="link" :aria-label="c.county_name + ' — ' + $store.i18n.t('evidence.county_link')" @click="goCounty(c.geoid)" @keydown.enter="goCounty(c.geoid)">
                         <td style="font-weight:500;color:var(--accent);" x-text="c.county_name"></td>
                         <td class="county-geoid" x-text="c.geoid"></td>
-                        <td class="county-val" x-text="fmtNum(c.display_value)"></td>
+                        <td class="county-val" x-text="fmtNum(countyVal(c))"></td>
                       </tr>
                     </template>
                   </tbody>
@@ -1008,7 +1027,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             <!-- Bottom need counties -->
             <div class="detail-section" x-show="card.bottom_need_counties && card.bottom_need_counties.length">
               <div class="detail-heading" data-en="Counties With Lowest Need" data-es="Condados con Menor Necesidad">Counties With Lowest Need</div>
-              <p style="font-size:0.78rem;color:var(--muted);margin-bottom:1em;">Click any county to explore its full profile in the County Explorer.</p>
+              <p style="font-size:0.78rem;color:var(--muted);margin-bottom:1em;" data-en="Click any county to explore its full profile on its county page." data-es="Haz clic en un condado para ver su perfil completo en su página de condado.">Click any county to explore its full profile on its county page.</p>
               <div class="table-wrapper" style="overflow-x:auto;">
                 <table class="county-mini-table">
                   <thead>
@@ -1020,10 +1039,10 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                   </thead>
                   <tbody>
                     <template x-for="c in card.bottom_need_counties" :key="c.geoid">
-                      <tr style="cursor:pointer;transition:background-color 160ms ease;" @mouseover="$el.style.backgroundColor='var(--plane-1)'" @mouseout="$el.style.backgroundColor='transparent'" @click="window.location.href='/county?geoid=' + c.geoid">
+                      <tr class="county-row" tabindex="0" role="link" :aria-label="c.county_name + ' — ' + $store.i18n.t('evidence.county_link')" @click="goCounty(c.geoid)" @keydown.enter="goCounty(c.geoid)">
                         <td style="font-weight:500;color:var(--accent);" x-text="c.county_name"></td>
                         <td class="county-geoid" x-text="c.geoid"></td>
-                        <td class="county-val" x-text="fmtNum(c.display_value)"></td>
+                        <td class="county-val" x-text="fmtNum(countyVal(c))"></td>
                       </tr>
                     </template>
                   </tbody>
@@ -1058,6 +1077,12 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         </div>
       </template>
     </div><!-- /card-grid -->
+    <div class="show-more" x-show="filteredCards.length > visibleCards.length">
+      <p class="results-info" role="status">
+        <span data-en="Showing " data-es="Mostrando ">Showing </span><strong x-text="visibleCards.length"></strong><span data-en=" of " data-es=" de "> of </span><strong x-text="filteredCards.length"></strong><span data-en=" evidence cards" data-es=" tarjetas de evidencia"> evidence cards</span>
+      </p>
+      <button type="button" class="btn btn-ghost" @click="showMore()" data-en="Show more" data-es="Mostrar más">Show more</button>
+    </div>
   </div>
 
   <!-- ── Empty state ──────────────────────────────────────────── -->
@@ -1074,11 +1099,16 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
 </main>
 
-<!-- ═══════════════════════════ FOOTER ═══════════════════════════ -->
 <footer class="site-footer">
-  Policy Data Infrastructure ·
-  <a href="https://github.com/DojoGenesis/policy-data-infrastructure" target="_blank" rel="noopener">DojoGenesis</a>
-  · Apache-2.0
+  <p><span data-en="Policy Data Infrastructure · a TresPies LLC project · Apache-2.0" data-es="Policy Data Infrastructure · un proyecto de TresPies LLC · Apache-2.0">Policy Data Infrastructure · a TresPies LLC project · Apache-2.0</span></p>
+  <nav class="footer-links" aria-label="Footer" data-en-aria-label="Footer" data-es-aria-label="Pie de página">
+    <a href="https://github.com/DojoGenesis/policy-data-infrastructure" rel="noopener" data-en="Source" data-es="Código fuente">Source</a>
+    <a href="/data" data-en="Data &amp; citation" data-es="Datos y cómo citar">Data &amp; citation</a>
+    <a href="/privacy" data-en="Privacy" data-es="Privacidad">Privacy</a>
+    <a href="/accessibility" data-en="Accessibility" data-es="Accesibilidad">Accessibility</a>
+    <a href="https://trespiesdesign.com" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
+  </nav>
+  <p class="footer-sister"><a href="https://madisonequitydata.org" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
 </footer>
 
 <script src="/static/theme-toggle.js"></script>
@@ -1095,6 +1125,8 @@ function evidenceGallery() {
     categoryFilter: '',
     equityFilter: PDIDeepLink.getParam('dimension', ''),
     expandedCard: null,
+    pageSize: 12,
+    visibleCount: 12,
 
     /* ── Derived ──────────────────────────────────────────────── */
     get categories() {
@@ -1107,6 +1139,19 @@ function evidenceGallery() {
       const dims = new Set();
       this.allCards.forEach(c => { if (c.equity_dimension) dims.add(c.equity_dimension); });
       return Array.from(dims).sort();
+    },
+
+    // Cards are drawn in batches so the page stays short and the main thread free.
+    get visibleCards() {
+      return this.filteredCards.slice(0, this.visibleCount);
+    },
+
+    showMore() {
+      this.visibleCount += this.pageSize;
+      this.$nextTick(() => {
+        if (window.TPMotion) { window.TPMotion.reveals('.reveal'); }
+        if (window.LangToggle) { window.LangToggle.refresh(); }
+      });
     },
 
     get filteredCards() {
@@ -1153,6 +1198,11 @@ function evidenceGallery() {
 
       this.loadCards();
 
+      // Any filter change starts the list over at the first batch.
+      this.$watch('searchQuery', () => { this.visibleCount = this.pageSize; });
+      this.$watch('categoryFilter', () => { this.visibleCount = this.pageSize; });
+      this.$watch('equityFilter', () => { this.visibleCount = this.pageSize; });
+
       // Watch equity filter changes to sync URL
       var self = this;
       this.$watch('equityFilter', function (val) {
@@ -1173,7 +1223,7 @@ function evidenceGallery() {
       this.cardsLoading = true;
       this.cardsError = '';
       try {
-        const resp = await fetch('/v1/policy/evidence-cards?limit=100');
+        const resp = await fetch('/v1/policy/evidence-cards?limit=1000');
         if (!resp.ok) throw new Error(`HTTP ${resp.status} ${resp.statusText}`);
         const data = await resp.json();
         this.allCards = data.cards || [];
@@ -1296,7 +1346,7 @@ function evidenceGallery() {
         tract_rollup: 'County rollup', dissimilarity: 'Segregation index',
         correlation_matrix: 'Correlation matrix', composite_index: 'Composite index',
         spearman: 'Rank correlation', factor_rollup: 'County factor rollup',
-        lisa: 'LISA spatial clusters', ols_regression: 'OLS regression',
+        lisa: 'Spatial cluster map', ols_regression: 'Regression',
       };
       const p = a.parameters || {};
       const subject = p.variable_id || (Array.isArray(p.variables) ? p.variables.join(', ') : (p.group_pair || ''));
@@ -1304,6 +1354,18 @@ function evidenceGallery() {
     },
 
     /* ── Filters ──────────────────────────────────────────────── */
+    // display_value is null on four cards; metric_value is then the county's own
+    // number, unless it is a negated rank key (negative), which is never shown.
+    countyVal(c) {
+      if (c.display_value != null) return c.display_value;
+      return (typeof c.metric_value === 'number' && c.metric_value >= 0) ? c.metric_value : null;
+    },
+
+    // Programmatic navigation: the one inline Spanish-prefix expression (contract 9d).
+    goCounty(geoid) {
+      window.location.href = ((location.pathname === "/es" || location.pathname.indexOf("/es/") === 0) ? "/es" : "") + '/county?geoid=' + encodeURIComponent(geoid);
+    },
+
     clearFilters() {
       this.searchQuery = '';
       this.categoryFilter = '';

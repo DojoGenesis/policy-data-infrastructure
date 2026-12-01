@@ -55,7 +55,7 @@ serve:
 docker-build:
 	docker compose build
 
-## deploy: start all services in production mode (detached)
+## deploy: start the Docker Compose stack, detached (production runs the native binary under systemd)
 deploy:
 	docker compose up -d
 
@@ -63,7 +63,7 @@ deploy:
 deploy-logs:
 	docker compose logs -f pdi
 
-## backup: dump and compress the PostgreSQL database
+## backup: dump the Docker Compose PostgreSQL database (production uses deploy/backup-native.sh)
 backup:
 	bash deploy/backup.sh
 

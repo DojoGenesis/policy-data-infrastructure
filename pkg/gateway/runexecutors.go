@@ -870,19 +870,22 @@ func executeCompositeIndex(ctx context.Context, s store.Store, run *store.Analys
 	}
 	tiers := stats.AssignTiers(scores, compositeTiers)
 
+	pcts := Percentiles100(scores)
+
 	type ranked struct {
 		geoid string
 		score float64
+		pct   float64
 		tier  string
 	}
 	var rows []ranked
 	missing := 0
 	for i, g := range tracts {
-		if scores[i] == nil {
+		if scores[i] == nil || pcts[i] == nil {
 			missing++
 			continue
 		}
-		rows = append(rows, ranked{g, *scores[i], tiers[i]})
+		rows = append(rows, ranked{g, *scores[i], *pcts[i], tiers[i]})
 	}
 	if len(rows) == 0 {
 		return zero, nil, fmt.Errorf("composite produced no scores in scope")
@@ -896,7 +899,7 @@ func executeCompositeIndex(ctx context.Context, s store.Store, run *store.Analys
 			GEOID:      r.geoid,
 			Score:      r.score,
 			Rank:       &rank,
-			Percentile: r.score,
+			Percentile: r.pct, // a real 0-100 rank within this run, not the score
 			Tier:       r.tier,
 		})
 	}

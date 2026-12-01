@@ -4,9 +4,10 @@ services:
     environment:
       POSTGRES_DB: pdi
       POSTGRES_USER: pdi
-      POSTGRES_PASSWORD: ${PDI_DB_PASSWORD:-pdi}
+      POSTGRES_PASSWORD: ${PDI_DB_PASSWORD:?set PDI_DB_PASSWORD in .env (no default password)}
     ports:
-      - "${PDI_DB_PORT:-5432}:5432"
+      # Loopback only. Publishing the database on every interface would expose it.
+      - "127.0.0.1:${PDI_DB_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -22,10 +23,11 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      PDI_DATABASE_URL: postgres://pdi:${PDI_DB_PASSWORD:-pdi}@postgres:5432/pdi?sslmode=disable
+      PDI_DATABASE_URL: postgres://pdi:${PDI_DB_PASSWORD:?set PDI_DB_PASSWORD in .env}@postgres:5432/pdi?sslmode=disable
       CENSUS_API_KEY: ${CENSUS_API_KEY:-}
     ports:
-      - "${PDI_PORT:-8340}:8340"
+      # Loopback only: put Caddy (deploy/Caddyfile.example) in front of it.
+      - "127.0.0.1:${PDI_PORT:-8340}:8340"
     command: ["serve", "--port", "8340"]
     restart: unless-stopped
 

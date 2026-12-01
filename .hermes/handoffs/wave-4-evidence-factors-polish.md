@@ -8,7 +8,7 @@
 
 Three waves completed in this session:
 
-- **Wave 1:** Reconciled dual frontend directories (`frontend/` vs `cmd/pdi/frontend/`), synced richer versions, verified static assets (1,542 tracts GeoJSON, 70 evidence cards, 72 counties), rebuilt + deployed binary to VPS (root@5.161.84.125, key `~/.ssh/hetzner_deploy_ed25519`). All 10 pages serving live at `https://api.policydatainfrastructure.com`.
+- **Wave 1:** Reconciled dual frontend directories (`frontend/` vs `cmd/pdi/frontend/`), synced richer versions, verified static assets (1,542 tracts GeoJSON, 70 evidence cards, 72 counties), rebuilt + deployed binary to VPS (the production host, over SSH with the deploy key). All 10 pages serving live at `https://api.policydatainfrastructure.com`.
 
 - **Wave 2:** Added 3 new data sources via parallel dispatch (deleg_3fe9e1c5): CDC SVI, FBI NIBRS, FCC Broadband. 15 new files, 9 new indicator variables, 3 migrations (009-011). Post-dispatch fixes applied: FCC registration in pipeline.go, FBI in seed_sources.sql, migrations renumbered. All gates green.
 
@@ -61,8 +61,8 @@ Three waves completed in this session:
 
 ## Deploy
 - Cross-compile: `GOOS=linux GOARCH=amd64 go build -ldflags "..." -o pdi-linux ./cmd/pdi`
-- SCP: `scp -i ~/.ssh/hetzner_deploy_ed25519 pdi-linux root@5.161.84.125:/usr/local/bin/pdi.new`
-- SSH: `ssh -i ~/.ssh/hetzner_deploy_ed25519 root@5.161.84.125 "mv /usr/local/bin/pdi.new /usr/local/bin/pdi && chown dojo:dojo /usr/local/bin/pdi && systemctl restart pdi"`
+- SCP: `scp -i <deploy key> pdi-linux <user>@<production host>:/usr/local/bin/pdi.new`
+- SSH: `ssh -i <deploy key> <user>@<production host> "mv /usr/local/bin/pdi.new /usr/local/bin/pdi && chown dojo:dojo /usr/local/bin/pdi && systemctl restart pdi"`
 
 ## Gates (before marking done)
 - `make build` ✅
