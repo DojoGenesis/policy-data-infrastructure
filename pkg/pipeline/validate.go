@@ -24,7 +24,7 @@ type ValidateStage struct {
 	MaxNullRate float64
 }
 
-func (v *ValidateStage) Name() string          { return "validate" }
+func (v *ValidateStage) Name() string           { return "validate" }
 func (v *ValidateStage) Dependencies() []string { return []string{"fetch"} }
 
 func (v *ValidateStage) Run(ctx context.Context, s store.Store, cfg *Config) error {

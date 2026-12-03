@@ -41,19 +41,19 @@ var levelIndex = func() map[Level]int {
 
 // Geography holds metadata for a single geographic unit.
 type Geography struct {
-	GEOID        string  `json:"geoid"`
-	Level        Level   `json:"level"`
-	ParentGEOID  string  `json:"parent_geoid,omitempty"`
-	Name         string  `json:"name"`
-	StateFIPS    string  `json:"state_fips,omitempty"`
-	CountyFIPS   string  `json:"county_fips,omitempty"`
+	GEOID       string `json:"geoid"`
+	Level       Level  `json:"level"`
+	ParentGEOID string `json:"parent_geoid,omitempty"`
+	Name        string `json:"name"`
+	StateFIPS   string `json:"state_fips,omitempty"`
+	CountyFIPS  string `json:"county_fips,omitempty"`
 	// Population, Lat and Lon are 0 when unknown (no loaded population, no
 	// stored centroid), and omitempty drops them from JSON rather than
 	// reporting a population of 0 or a point at 0,0.
-	Population   int     `json:"population,omitempty"`
-	LandAreaM2   float64 `json:"land_area_m2"`
-	Lat          float64 `json:"lat,omitempty"`
-	Lon          float64 `json:"lon,omitempty"`
+	Population int     `json:"population,omitempty"`
+	LandAreaM2 float64 `json:"land_area_m2"`
+	Lat        float64 `json:"lat,omitempty"`
+	Lon        float64 `json:"lon,omitempty"`
 	// RetiredAt is when the row was retired (geographies.retired_at), nil
 	// for a current geography. The API exposes it as retired/retired_at.
 	RetiredAt *time.Time `json:"-"`

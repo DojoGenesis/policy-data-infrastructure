@@ -25,6 +25,8 @@ How to read the numbers:
 - [Privacy](https://policydatainfrastructure.com/privacy)
 - [Accessibility](https://policydatainfrastructure.com/accessibility)
 
+County pages take a 5-digit FIPS code: `/county?geoid=<5-digit FIPS>` (Wisconsin's 72 counties, 55001 to 55141), for example [Dane County](https://policydatainfrastructure.com/county?geoid=55025). The machine-readable list of counties is at https://policydatainfrastructure.com/v1/policy/geographies?level=county&limit=100 .
+
 ## API
 
 Base URL: https://policydatainfrastructure.com/v1/policy . The read endpoints are GET and return JSON. A few POST routes exist as well (`query`, `compare`, `aggregate` and `composite` under this base, and `/v1/chat`); they take a JSON body. The full reference, with parameters, paging defaults and error codes, is [docs/API.md](https://github.com/DojoGenesis/policy-data-infrastructure/blob/main/docs/API.md).
@@ -49,6 +51,9 @@ Base URL: https://policydatainfrastructure.com/v1/policy . The read endpoints ar
 - [Informes](https://policydatainfrastructure.com/es/narrative)
 - [Acerca de](https://policydatainfrastructure.com/es/about)
 - [Datos y cómo citar](https://policydatainfrastructure.com/es/data)
+- [Chat](https://policydatainfrastructure.com/es/chat)
+- [Privacidad](https://policydatainfrastructure.com/es/privacy)
+- [Accesibilidad](https://policydatainfrastructure.com/es/accessibility)
 
 ## Optional
 

@@ -14,9 +14,9 @@ import (
 
 // mockStage is a test double that records when it ran and can simulate errors.
 type mockStage struct {
-	name    string
-	deps    []string
-	runErr  error
+	name   string
+	deps   []string
+	runErr error
 
 	mu       sync.Mutex
 	ranAt    time.Time

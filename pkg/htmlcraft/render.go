@@ -127,7 +127,7 @@ func RenderFull(title string, head string, body string, scripts string) string {
 		"<head>\n" +
 		"    <meta charset=\"UTF-8\">\n" +
 		"    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n" +
-		"    <title>" + title + "</title>\n" +
+		"    <title>" + htmlEscape(title) + "</title>\n" +
 		"    <link rel=\"stylesheet\" href=\"https://unpkg.com/leaflet@1.9.4/dist/leaflet.css\" />\n" +
 		"    <style>\n" + css + "\n    </style>\n" +
 		"    " + head + "\n" +

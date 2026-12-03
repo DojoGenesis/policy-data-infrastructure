@@ -11,7 +11,7 @@ import (
 // deliverable export. Currently a no-op stub.
 type DeliverStage struct{}
 
-func (d *DeliverStage) Name() string          { return "deliver" }
+func (d *DeliverStage) Name() string           { return "deliver" }
 func (d *DeliverStage) Dependencies() []string { return []string{"synthesize"} }
 
 func (d *DeliverStage) Run(_ context.Context, _ store.Store, cfg *Config) error {

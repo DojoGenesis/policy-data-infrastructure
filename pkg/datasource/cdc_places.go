@@ -110,7 +110,7 @@ type cdcPlacesRow struct {
 	StateName    string `json:"statename"`
 	LocationName string `json:"locationname"` // 11-digit tract GEOID
 	MeasureID    string `json:"measureid"`
-	Data_Value   string `json:"data_value"`   // crude prevalence
+	Data_Value   string `json:"data_value"` // crude prevalence
 	Year         string `json:"year"`
 	Datasource   string `json:"datasource"`
 }

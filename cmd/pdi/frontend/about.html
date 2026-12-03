@@ -10,9 +10,9 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
 <style>html.motion-failed .reveal,html.motion-failed .reveal.in{opacity:1!important;transform:none!important;transition:none!important}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>About — Policy Data Infrastructure</title>
-<meta name="description" content="About PDI: an open-source policy data platform. The public site holds Wisconsin data. Architecture, methodology, data sources, variables, and research references.">
+<meta name="description" content="About PDI: an open-source policy data platform. The public site holds Wisconsin data. Architecture, methods, data sources, variables, and research references.">
 <meta name="pdi:title-es" content="Acerca de — Policy Data Infrastructure">
-<meta name="pdi:description-es" content="Acerca de PDI: una plataforma de datos de políticas de código abierto. El sitio público contiene datos de Wisconsin. Arquitectura, metodología, fuentes de datos, variables y referencias de investigación.">
+<meta name="pdi:description-es" content="PDI: plataforma de datos de políticas de código abierto; el sitio público tiene datos de Wisconsin. Arquitectura, métodos, fuentes, variables y referencias.">
 <link rel="canonical" href="https://policydatainfrastructure.com/about">
 <link rel="alternate" hreflang="en" href="https://policydatainfrastructure.com/about">
 <link rel="alternate" hreflang="es" href="https://policydatainfrastructure.com/es/about">
@@ -21,9 +21,16 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
 <meta property="og:site_name" content="Policy Data Infrastructure">
 <meta property="og:url" content="https://policydatainfrastructure.com/about">
 <meta property="og:title" content="About — Policy Data Infrastructure">
-<meta property="og:description" content="About PDI: an open-source policy data platform. The public site holds Wisconsin data. Architecture, methodology, data sources, variables, and research references.">
+<meta property="og:description" content="About PDI: an open-source policy data platform. The public site holds Wisconsin data. Architecture, methods, data sources, variables, and research references.">
 <meta property="og:image" content="https://policydatainfrastructure.com/static/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Policy Data Infrastructure: open data on Wisconsin counties and census tracts, in English and Spanish.">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="es_US">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="About — Policy Data Infrastructure">
+<meta name="twitter:description" content="About PDI: an open-source policy data platform. The public site holds Wisconsin data. Architecture, methods, data sources, variables, and research references.">
 <meta name="theme-color" content="#0a0a14">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/static/pdi-icon.svg" type="image/svg+xml">
@@ -353,7 +360,7 @@ main .thread { margin-block: calc(var(--section-gap) * 0.1); }
 .var-item:last-child { border-bottom: none; }
 .var-name { color: var(--text); font-weight: 500; }
 .var-unit { color: var(--quiet); font-size: 0.75rem; margin-left: 0.5em; }
-.var-desc { color: var(--muted); font-size: 0.75rem; max-width: 38em; text-align: right; margin-left: auto; }
+.var-desc { color: var(--muted); font-size: 0.75rem; max-width: 38em; text-align: right; margin-left: auto; min-width: 0; overflow-wrap: break-word; }
 @media (max-width: 699px) {
   .var-desc { flex-basis: 100%; text-align: left; max-width: none; }
 }
@@ -479,7 +486,10 @@ main .thread { margin-block: calc(var(--section-gap) * 0.1); }
   gap: clamp(10px, 2vw, 18px);
   margin-top: 1em;
 }
+.section-tag { overflow-wrap: break-word; }
+@media (max-width: 359px) { .section-tag { letter-spacing: 0.08em; } }
 .acks-link {
+  overflow-wrap: anywhere;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -600,7 +610,7 @@ main .thread { margin-block: calc(var(--section-gap) * 0.1); }
       <div class="arch-layer" style="background:var(--plane-1, var(--raised));">
         <div class="arch-layer-num" data-en="Layer 5" data-es="Capa 5">Layer 5</div>
         <div class="arch-layer-name" data-en="Composite Views" data-es="Vistas compuestas">Composite Views</div>
-        <div class="arch-layer-desc" data-en="Query-time only. Geometric mean aggregation with automated sensitivity analysis (±20% weight perturbation). Never persisted. Multiple composite specifications can coexist for different policy questions." data-es="Solo en tiempo de consulta. Agregación por media geométrica con análisis de sensibilidad automatizado (perturbación de peso ±20%). Nunca se almacena de forma persistente. Pueden coexistir múltiples especificaciones de compuestos para distintas preguntas de política.">Query-time only. Geometric mean aggregation with automated sensitivity analysis (&plusmn;20% weight perturbation). Never persisted. Multiple composite specifications can coexist for different policy questions.</div>
+        <div class="arch-layer-desc" data-en="Query-time only. Geometric mean aggregation with automated sensitivity analysis (±20% weight perturbation). Never persisted. Multiple composite specifications can coexist for different policy questions." data-es="Solo en tiempo de consulta. Agregación por media geométrica con análisis de sensibilidad automatizado (perturbación de las ponderaciones ±20%). Nunca se almacena de forma persistente. Pueden coexistir múltiples especificaciones de compuestos para distintas preguntas de política.">Query-time only. Geometric mean aggregation with automated sensitivity analysis (&plusmn;20% weight perturbation). Never persisted. Multiple composite specifications can coexist for different policy questions.</div>
       </div>
       <div class="arch-layer">
         <div class="arch-layer-num" data-en="Layer 4" data-es="Capa 4">Layer 4</div>
@@ -609,8 +619,8 @@ main .thread { margin-block: calc(var(--section-gap) * 0.1); }
       </div>
       <div class="arch-layer" style="background:var(--plane-1, var(--raised));">
         <div class="arch-layer-num" data-en="Layer 3" data-es="Capa 3">Layer 3</div>
-        <div class="arch-layer-name" data-en="Factor Scores" data-es="Puntuaciones factoriales">Factor Scores</div>
-        <div class="arch-layer-desc" data-en="Exploratory Factor Analysis with oblimin rotation, run on the Wisconsin data. Dimensions named by loading profile; variable loadings documented. Per-tract factor scores, with percentile ranks among the tracts loaded." data-es="Análisis Factorial Exploratorio con rotación oblimin, aplicado a los datos de Wisconsin. Las dimensiones se nombran según su perfil de cargas; las cargas de las variables están documentadas. Puntuaciones factoriales por sección censal, con puestos percentiles entre las secciones censales cargadas.">Exploratory Factor Analysis with oblimin rotation, run on the Wisconsin data. Dimensions named by loading profile; variable loadings documented. Per-tract factor scores, with percentile ranks among the tracts loaded.</div>
+        <div class="arch-layer-name" data-en="Factor Scores" data-es="Puntajes factoriales">Factor Scores</div>
+        <div class="arch-layer-desc" data-en="Exploratory Factor Analysis with oblimin rotation, run on the Wisconsin data. Dimensions named by loading profile; variable loadings documented. Per-tract factor scores, with percentile ranks among the tracts loaded." data-es="Análisis factorial exploratorio con rotación oblimin, aplicado a los datos de Wisconsin. Las dimensiones se nombran según su perfil de cargas; las cargas de las variables están documentadas. Puntajes factoriales por sección censal, con puestos percentiles entre las secciones censales cargadas.">Exploratory Factor Analysis with oblimin rotation, run on the Wisconsin data. Dimensions named by loading profile; variable loadings documented. Per-tract factor scores, with percentile ranks among the tracts loaded.</div>
       </div>
       <div class="arch-layer">
         <div class="arch-layer-num" data-en="Layer 2" data-es="Capa 2">Layer 2</div>
@@ -660,6 +670,7 @@ main .thread { margin-block: calc(var(--section-gap) * 0.1); }
         <template x-if="rows.length > 0">
           <div class="table-wrapper" tabindex="0" role="region" aria-label="Sources with data" data-en-aria-label="Sources with data" data-es-aria-label="Fuentes con datos">
             <table class="data-table">
+              <caption class="visually-hidden" data-en="Sources with data" data-es="Fuentes con datos">Sources with data</caption>
               <thead>
                 <tr>
                   <th data-en="Source" data-es="Fuente">Source</th>
@@ -722,7 +733,7 @@ main .thread { margin-block: calc(var(--section-gap) * 0.1); }
       <div class="method-card">
         <div class="method-card-name" data-en="Query-Time Composites" data-es="Compuestos en tiempo de consulta">Query-Time Composites</div>
         <div class="method-card-cite" lang="en">Stiglitz-Sen-Fitoussi, 2009; PMC, 2022&ndash;2025</div>
-        <div class="method-card-desc" data-en="Geometric mean aggregation with mandatory sensitivity analysis. Weight perturbation (±20%) and alternative normalization documented per query." data-es="Agregación por media geométrica con análisis de sensibilidad obligatorio. La perturbación de peso (±20%) y la normalización alternativa se documentan por consulta.">Geometric mean aggregation with mandatory sensitivity analysis. Weight perturbation (&plusmn;20%) and alternative normalization documented per query.</div>
+        <div class="method-card-desc" data-en="Geometric mean aggregation with mandatory sensitivity analysis. Weight perturbation (±20%) and alternative normalization documented per query." data-es="Agregación por media geométrica con análisis de sensibilidad obligatorio. La perturbación de las ponderaciones (±20%) y la normalización alternativa se documentan por consulta.">Geometric mean aggregation with mandatory sensitivity analysis. Weight perturbation (&plusmn;20%) and alternative normalization documented per query.</div>
       </div>
     </div>
 
@@ -738,7 +749,7 @@ main .thread { margin-block: calc(var(--section-gap) * 0.1); }
   <section class="about-section section-band reveal" id="variables" x-data="variablesData()">
     <span class="section-tag" data-en="Variables" data-es="Variables">Variables</span>
     <h2 class="about-section-title" data-en="Variable Catalog" data-es="Catálogo de variables">Variable Catalog</h2>
-    <p class="about-section-subtitle" data-en="The variables in the catalog, grouped by source. A variable marked &quot;No data yet&quot; is defined but holds no values in the public instance." data-es="Las variables del catálogo, agrupadas por fuente. Una variable marcada &quot;Sin datos aún&quot; está definida pero no tiene valores en la instancia pública.">The variables in the catalog, grouped by source. A variable marked "No data yet" is defined but holds no values in the public instance.</p>
+    <p class="about-section-subtitle" data-en="The variables in the catalog, grouped by source. A variable marked &quot;No data yet&quot; is defined but holds no values in the public instance." data-es="Las variables del catálogo, agrupadas por fuente. Una variable marcada «Sin datos aún» está definida pero no tiene valores en la instancia pública.">The variables in the catalog, grouped by source. A variable marked "No data yet" is defined but holds no values in the public instance.</p>
     <p class="about-section-subtitle" x-show="$store.i18n.lang === 'es'" x-cloak data-en="" data-es="Las descripciones de las variables están solo en inglés.">Las descripciones de las variables están solo en inglés.</p>
 
     <div x-show="loading" x-cloak class="loading-row" data-en="Loading variable catalog&hellip;" data-es="Cargando catálogo de variables&hellip;">Loading variable catalog&hellip;</div>
@@ -875,6 +886,7 @@ main .thread { margin-block: calc(var(--section-gap) * 0.1); }
       <div>
         <div class="table-wrapper" tabindex="0" role="region" aria-label="Research references" data-en-aria-label="Research references" data-es-aria-label="Referencias de investigación">
           <table class="data-table ref-table">
+            <caption class="visually-hidden" data-en="Research references" data-es="Referencias de investigación">Research references</caption>
             <thead>
               <tr><th>#</th><th data-en="Title" data-es="Título">Title</th><th data-en="Authors" data-es="Autores">Authors</th><th data-en="Year" data-es="Año">Year</th><th data-en="Type" data-es="Tipo">Type</th><th data-en="Key Finding" data-es="Hallazgo clave">Key Finding</th></tr>
             </thead>
@@ -883,7 +895,7 @@ main .thread { margin-block: calc(var(--section-gap) * 0.1); }
                 <tr>
                   <td class="ref-id" x-text="r.id"></td>
                   <td class="ref-title" lang="en">
-                    <a x-show="r.url" :href="r.url" target="_blank" rel="noopener" x-text="r.title"></a>
+                    <a x-show="r.url" :href="r.url" hreflang="en" target="_blank" rel="noopener" x-text="r.title"></a>
                     <span x-show="!r.url" x-text="r.title"></span>
                   </td>
                   <td class="ref-authors" x-text="r.authors"></td>
@@ -913,10 +925,10 @@ main .thread { margin-block: calc(var(--section-gap) * 0.1); }
         <strong>Cruz Romero Morales</strong><span data-en=" is a systems thinker, design engineer, and community data advocate. Their work bridges the gap between lived experience and technical infrastructure — building open-source tools that make policy data accessible, legible, and actionable for the communities that everyone else overlooks." data-es=" se dedica al pensamiento sistémico, la ingeniería de diseño y la defensa de los datos comunitarios. Su trabajo tiende puentes entre la experiencia vivida y la infraestructura técnica — construyendo herramientas de código abierto que hacen que los datos de políticas públicas sean accesibles, legibles y accionables para las comunidades que todos los demás pasan por alto."> is a systems thinker, design engineer, and community data advocate. Their work bridges the gap between lived experience and technical infrastructure — building open-source tools that make policy data accessible, legible, and actionable for the communities that everyone else overlooks.</span>
       </div>
       <div class="acks-links">
-        <a href="https://trespiesdesign.com" class="acks-link" target="_blank" rel="noopener">TresPiesDesign.com</a>
-        <a href="https://trespies.dev" class="acks-link" target="_blank" rel="noopener">trespies.dev</a>
-        <a href="https://cruzromeromorales.com" class="acks-link" target="_blank" rel="noopener">cruzromeromorales.com</a>
-        <a href="https://madisonequitydata.org" class="acks-link" target="_blank" rel="noopener">madisonequitydata.org</a>
+        <a href="https://trespiesdesign.com" data-en-href="https://trespiesdesign.com" data-es-href="https://trespiesdesign.com/es/" class="acks-link" target="_blank" rel="noopener">TresPiesDesign.com</a>
+        <a href="https://trespies.dev" data-en-href="https://trespies.dev" data-es-href="https://trespies.dev/es/" class="acks-link" target="_blank" rel="noopener">trespies.dev</a>
+        <a href="https://cruzromeromorales.com" data-en-href="https://cruzromeromorales.com" data-es-href="https://cruzromeromorales.com/es/" class="acks-link" target="_blank" rel="noopener">cruzromeromorales.com</a>
+        <a href="https://madisonequitydata.org" data-en-href="https://madisonequitydata.org" data-es-href="https://madisonequitydata.org/es/" class="acks-link" target="_blank" rel="noopener">madisonequitydata.org</a>
       </div>
     </div>
   </section>
@@ -928,7 +940,7 @@ main .thread { margin-block: calc(var(--section-gap) * 0.1); }
     <span class="section-tag" data-en="License" data-es="Licencia">License</span>
     <h2 class="about-section-title" data-en="Apache-2.0" data-es="Apache-2.0">Apache-2.0</h2>
     <p class="about-section-subtitle" data-en="All code, data pipelines, and documentation are freely available under the Apache License 2.0." data-es="Todo el código, los pipelines de datos y la documentación están disponibles libremente bajo la Licencia Apache 2.0.">All code, data pipelines, and documentation are freely available under the Apache License 2.0.</p>
-    <p><span data-en="PDI is free to use, modify, and redistribute. The statistical methodology is fully documented and reproducible. Source code at " data-es="PDI es de uso, modificación y redistribución libres. La metodología estadística está completamente documentada y es reproducible. Código fuente en ">PDI is free to use, modify, and redistribute. The statistical methodology is fully documented and reproducible. Source code at </span><a href="https://github.com/DojoGenesis/policy-data-infrastructure">github.com/DojoGenesis/policy-data-infrastructure</a>.</p>
+    <p><span data-en="PDI is free to use, modify, and redistribute. The statistical methodology is fully documented and reproducible. Source code at " data-es="PDI es de uso, modificación y redistribución libres. La metodología estadística está completamente documentada y es reproducible. Código fuente en ">PDI is free to use, modify, and redistribute. The statistical methodology is fully documented and reproducible. Source code at </span><a hreflang="en" href="https://github.com/DojoGenesis/policy-data-infrastructure">github.com/DojoGenesis/policy-data-infrastructure</a>.</p>
   </section>
 
 </main>
@@ -937,13 +949,13 @@ main .thread { margin-block: calc(var(--section-gap) * 0.1); }
 <footer class="site-footer">
   <p><span data-en="Policy Data Infrastructure · a TresPies LLC project · Apache-2.0" data-es="Policy Data Infrastructure · un proyecto de TresPies LLC · Apache-2.0">Policy Data Infrastructure · a TresPies LLC project · Apache-2.0</span></p>
   <nav class="footer-links" aria-label="Footer" data-en-aria-label="Footer" data-es-aria-label="Pie de página">
-    <a href="https://github.com/DojoGenesis/policy-data-infrastructure" rel="noopener" data-en="Source" data-es="Código fuente">Source</a>
+    <a hreflang="en" href="https://github.com/DojoGenesis/policy-data-infrastructure" rel="noopener" data-en="Source" data-es="Código fuente">Source</a>
     <a href="/data" data-en="Data &amp; citation" data-es="Datos y cómo citar">Data &amp; citation</a>
     <a href="/privacy" data-en="Privacy" data-es="Privacidad">Privacy</a>
     <a href="/accessibility" data-en="Accessibility" data-es="Accesibilidad">Accessibility</a>
-    <a href="https://trespiesdesign.com" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
+    <a href="https://trespiesdesign.com" data-en-href="https://trespiesdesign.com" data-es-href="https://trespiesdesign.com/es/" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
   </nav>
-  <p class="footer-sister"><a href="https://madisonequitydata.org" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
+  <p class="footer-sister"><a href="https://madisonequitydata.org" data-en-href="https://madisonequitydata.org" data-es-href="https://madisonequitydata.org/es/" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
 </footer>
 
 <!-- ═══════════════ SCRIPTS ═══════════════ -->

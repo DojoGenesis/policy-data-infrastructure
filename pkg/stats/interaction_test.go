@@ -34,14 +34,14 @@ func TestInteractionOLS_known_interaction(t *testing.T) {
 	// y = 1 + 2*x1 + 3*x2 + 4*x1*x2 (exact)
 	// Test that OLS with interaction recovers y with R² ≈ 1
 	data := []struct{ x1, x2, y float64 }{
-		{1, 1, 10},  // 1+2+3+4 = 10
-		{1, 2, 17},  // 1+2+6+8 = 17
-		{2, 1, 14},  // 1+4+3+8 = 16 ... wait let me be explicit
-		{2, 2, 25},  // 1+4+6+16 = 27 ... let me recompute
-		{3, 1, 22},  // 1+6+3+12 = 22
-		{3, 2, 35},  // 1+6+6+24 = 37 ... let me just use exact values
-		{1, 3, 24},  // 1+2+9+12 = 24
-		{2, 3, 39},  // 1+4+9+24 = 38 ... let me recompute
+		{1, 1, 10}, // 1+2+3+4 = 10
+		{1, 2, 17}, // 1+2+6+8 = 17
+		{2, 1, 14}, // 1+4+3+8 = 16 ... wait let me be explicit
+		{2, 2, 25}, // 1+4+6+16 = 27 ... let me recompute
+		{3, 1, 22}, // 1+6+3+12 = 22
+		{3, 2, 35}, // 1+6+6+24 = 37 ... let me just use exact values
+		{1, 3, 24}, // 1+2+9+12 = 24
+		{2, 3, 39}, // 1+4+9+24 = 38 ... let me recompute
 	}
 	// y = 1 + 2*x1 + 3*x2 + 4*x1*x2 exactly:
 	// (1,1)=1+2+3+4=10; (1,2)=1+2+6+8=17; (2,1)=1+4+3+8=16; (2,2)=1+4+6+16=27

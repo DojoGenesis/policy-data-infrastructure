@@ -9,9 +9,9 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 <style>html.motion-failed .reveal,html.motion-failed .reveal.in{opacity:1!important;transform:none!important;transition:none!important}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Composite Builder | PDI</title>
-<meta name="description" content="Build a custom composite from census and health measures for Wisconsin counties, set the weights, and see how stable each county's place is when the weights change.">
+<meta name="description" content="Build a custom composite from census and health measures for Wisconsin counties, set weights, and see how stable each county's place is when weights change.">
 <meta name="pdi:title-es" content="Constructor de compuestos | PDI">
-<meta name="pdi:description-es" content="Construye un compuesto personalizado con medidas censales y de salud de los condados de Wisconsin, ajusta las ponderaciones y mira qué tan estable es el puesto de cada condado cuando cambian las ponderaciones.">
+<meta name="pdi:description-es" content="Crea tu propio compuesto con medidas censales y de salud de condados de Wisconsin, ajusta las ponderaciones y mira qué tan estable es cada puesto al cambiarlas.">
 <link rel="canonical" href="https://policydatainfrastructure.com/composite">
 <link rel="alternate" hreflang="en" href="https://policydatainfrastructure.com/composite">
 <link rel="alternate" hreflang="es" href="https://policydatainfrastructure.com/es/composite">
@@ -22,7 +22,14 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 <meta property="og:title" content="Composite Builder | PDI">
 <meta property="og:description" content="Build a custom composite for Wisconsin counties and see how stable each county's place is when the weights change.">
 <meta property="og:image" content="https://policydatainfrastructure.com/static/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Policy Data Infrastructure: open data on Wisconsin counties and census tracts, in English and Spanish.">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="es_US">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Composite Builder | PDI">
+<meta name="twitter:description" content="Build a custom composite for Wisconsin counties and see how stable each county's place is when the weights change.">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/static/pdi-icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
@@ -138,6 +145,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
       'composites.err_unknown_weight_variable': { en: 'A weight does not match any of the chosen variables.', es: 'Una ponderación no corresponde a ninguna de las variables elegidas.' },
       'composites.err_request_too_large': { en: 'The request is too large.', es: 'La solicitud es demasiado grande.' },
       'composites.err_generic': { en: 'The composite could not be computed.', es: 'No se pudo calcular el compuesto.' },
+      'composites.weights_link_note': { en: 'The link’s weights could not be read, so equal weights are used.', es: 'No se pudieron leer las ponderaciones del enlace, así que se usan ponderaciones iguales.' },
     };
     if (window.LangToggle) {
       window.LangToggle.addStrings(strings);
@@ -177,6 +185,14 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     color: var(--text);
     letter-spacing: -0.01em;
     margin-bottom: 4px;
+    /* A long word breaks (at a syllable, in the page's language) only when it cannot fit its own line.
+       The limits keep a short word ('índice', 'Index') whole: Chrome reads hyphenate-limit-chars,
+       WebKit the -webkit- pair. */
+    overflow-wrap: break-word;
+    hyphens: auto;
+    hyphenate-limit-chars: 10 4 4;
+    -webkit-hyphenate-limit-before: 4;
+    -webkit-hyphenate-limit-after: 4;
   }
 
   .hero-subtitle {
@@ -203,13 +219,13 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   /* ── Builder layout — two-column at desktop ──────────────────── */
   .builder-grid {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--composite-gap);
   }
 
   @media (min-width: 900px) {
     .builder-grid {
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
   }
 
@@ -217,6 +233,20 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     display: flex;
     flex-direction: column;
     gap: var(--composite-gap);
+    min-width: 0;
+    container-type: inline-size;
+  }
+  /* Only with enlarged text (a column under 16rem; never at the default size, where
+     the narrowest column is 18rem): a card heading and the perturbation row wrap
+     instead of pushing the page sideways. */
+  @container (max-width: 16rem) {
+    .card-heading { flex-wrap: wrap; gap: 6px 8px; }
+    .perturb-label { flex-wrap: wrap; }
+  }
+  /* A 288 px column (320 px screen, default text) is a little narrower than the row
+     (label word + 140 px slider + value): the slider gives up the difference. */
+  @container (max-width: 18.5rem) {
+    .perturb-label .perturb-slider { flex: 0 1 140px; min-width: 0; }
   }
 
   /* ── Card heading override ───────────────────────────────────── */
@@ -267,6 +297,17 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   .geo-dropdown-item.selected {
     background: color-mix(in srgb, var(--accent) 15%, transparent);
   }
+  .geo-dropdown-code {
+    color: var(--quiet);
+    font-size: 0.68rem;
+    margin-left: auto;
+    font-family: var(--font-mono);
+  }
+  /* --quiet on a focused or hovered row (10% tint) was 4.08:1 in the dark theme. */
+  .geo-dropdown-item:hover .geo-dropdown-code,
+  .geo-dropdown-item:focus .geo-dropdown-code { color: var(--muted); }
+  /* --quiet on the selected (tinted) row was 3.58:1 in the dark theme (--muted 4.44:1). */
+  .geo-dropdown-item.selected .geo-dropdown-code { color: var(--text); }
 
   /* Selected geography chips */
   .geoid-chips {
@@ -365,6 +406,30 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     font-size: 0.65rem;
     color: var(--quiet);
     margin-top: 1px;
+  }
+
+  /* A list under 14.5rem (232 px at the default size, which only a screen under 299 px gives;
+     the list is 254 px on a 320 px screen) can be too narrow for the longest word beside the
+     direction chip, so there the chip drops to its own line under the name. */
+  .var-list { container-type: inline-size; }
+  @container (max-width: 14.5rem) {
+    .var-item { display: grid; grid-template-columns: auto minmax(0, 1fr); row-gap: 4px; }
+    .var-item .filter-chip { grid-column: 2; justify-self: start; }
+  }
+  /* A list under 7.5rem (120 px at the default size; 240 px at 200% text, narrower than the 254 px
+     a 320 px screen gives) leaves the whole row little or no wider than the longest word: there a
+     long word in a name or source breaks rather than running out of the row, at a syllable with
+     a hyphen where the browser hyphenates it (Chrome does not for capitalised English words) and
+     anywhere otherwise. Chrome reads hyphenate-limit-chars, WebKit the -webkit- pair. */
+  @container (max-width: 7.5rem) {
+    .var-item-name,
+    .var-item-meta {
+      overflow-wrap: break-word;
+      hyphens: auto;
+      hyphenate-limit-chars: 10 4 4;
+      -webkit-hyphenate-limit-before: 4;
+      -webkit-hyphenate-limit-after: 4;
+    }
   }
 
   /* Direction filter chips */
@@ -1010,8 +1075,9 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
           <span style="font-size:0.65rem;font-weight:400;color:var(--quiet)" x-text="geoids.length + (countyCount > 0 ? '/' + countyCount : '') + $store.i18n.t('composites.selected')"></span>
         </div>
 
-        <div class="geo-search-wrap">
+        <div class="geo-search-wrap" @click.away="geoDropdownOpen = false" @keydown.escape="$refs.geoInput.focus(); geoDropdownOpen = false">
           <input
+            x-ref="geoInput"
             type="search"
             x-model="geoSearch"
             placeholder="Search counties by name…"
@@ -1021,20 +1087,21 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             data-en-aria-label="Search geography"
             data-es-aria-label="Buscar geografía"
             @focus="geoDropdownOpen = true"
-            @keydown.escape="geoDropdownOpen = false"
+            @input="geoDropdownOpen = true"
+            @click="geoDropdownOpen = true"
           >
 
           <!-- Dropdown -->
-          <div class="geo-dropdown" x-show="geoDropdownOpen && geoResults.length > 0" x-cloak @click.away="geoDropdownOpen = false">
+          <div class="geo-dropdown" x-show="geoDropdownOpen && geoResults.length > 0" x-cloak>
             <template x-for="g in geoResults" :key="g.geoid">
               <button
                 class="geo-dropdown-item"
                 :class="{ selected: geoids.includes(g.geoid) }"
-                @click="toggleGeoid(g.geoid); geoSearch = ''; geoDropdownOpen = false"
+                @click="$event.detail === 0 && $refs.geoInput.focus(); toggleGeoid(g.geoid); geoSearch = ''; geoDropdownOpen = false"
                 type="button"
               >
                 <span x-text="geoLabel(g.geoid)"></span>
-                <span style="color:var(--quiet);font-size:0.68rem;margin-left:auto;font-family:var(--font-mono)" x-text="g.geoid"></span>
+                <span class="geo-dropdown-code" x-text="g.geoid"></span>
               </button>
             </template>
           </div>
@@ -1112,7 +1179,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
         <p style="font-size:0.68rem;color:var(--quiet);margin:8px 0 0" x-text="$store.i18n.t('composites.counts_note')"></p>
 
-        <p x-show="filteredVariables.length === 0 && !varsLoading" style="font-size:0.75rem;color:var(--quiet);padding:1em 0;text-align:center" data-en="No variables match your filter." data-es="Ninguna variable coincide con tu filtro.">
+        <p x-show="filteredVariables.length === 0 && !varsLoading && !varsError" style="font-size:0.75rem;color:var(--quiet);padding:1em 0;text-align:center" data-en="No variables match your filter." data-es="Ninguna variable coincide con tu filtro.">
           No variables match your filter.
         </p>
 
@@ -1178,6 +1245,8 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             </div>
           </template>
         </div>
+
+        <p class="weights-link-note" x-show="urlWeightsNote" x-cloak style="font-size:0.72rem;color:var(--quiet);margin:8px 0 0" x-text="$store.i18n.t('composites.weights_link_note')"></p>
 
         <p x-show="variables.length === 0" style="font-size:0.72rem;color:var(--quiet)" data-en="Select 2+ variables to set weights." data-es="Selecciona 2 o más variables para ajustar las ponderaciones.">
           Select 2+ variables to set weights.
@@ -1455,13 +1524,13 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 <footer class="site-footer">
   <p><span data-en="Policy Data Infrastructure · a TresPies LLC project · Apache-2.0" data-es="Policy Data Infrastructure · un proyecto de TresPies LLC · Apache-2.0">Policy Data Infrastructure · a TresPies LLC project · Apache-2.0</span></p>
   <nav class="footer-links" aria-label="Footer" data-en-aria-label="Footer" data-es-aria-label="Pie de página">
-    <a href="https://github.com/DojoGenesis/policy-data-infrastructure" rel="noopener" data-en="Source" data-es="Código fuente">Source</a>
+    <a href="https://github.com/DojoGenesis/policy-data-infrastructure" hreflang="en" rel="noopener" data-en="Source" data-es="Código fuente">Source</a>
     <a href="/data" data-en="Data &amp; citation" data-es="Datos y cómo citar">Data &amp; citation</a>
     <a href="/privacy" data-en="Privacy" data-es="Privacidad">Privacy</a>
     <a href="/accessibility" data-en="Accessibility" data-es="Accesibilidad">Accessibility</a>
-    <a href="https://trespiesdesign.com" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
+    <a href="https://trespiesdesign.com" data-en-href="https://trespiesdesign.com" data-es-href="https://trespiesdesign.com/es/" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
   </nav>
-  <p class="footer-sister"><a href="https://madisonequitydata.org" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
+  <p class="footer-sister"><a href="https://madisonequitydata.org" data-en-href="https://madisonequitydata.org" data-es-href="https://madisonequitydata.org/es/" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
 </footer>
 
 <script src="/static/theme-toggle.js"></script>
@@ -1497,6 +1566,13 @@ function compositeBuilder() {
     presetError: '',
     presetNote: '',
     urlVarsPending: false,   // variables came from ?vars= and still need checking against the catalog
+    // A shared link's weights (?w=, raw slider values in ?vars= order). urlWeightsRaw is the
+    // URL's string, urlWeightsPending its split values until loadVariables() has applied or
+    // rejected them (then null); urlWeightsNote shows the "could not be read" note.
+    urlWeightsRaw: null,
+    urlWeightsPending: null,
+    urlWeightsNote: false,
+    urlWeightsApplied: false,
 
     // ── Compute state ───────────────────────────────────────────
     computing: false,
@@ -1634,17 +1710,22 @@ function compositeBuilder() {
       const norm = (x) => (L && L.normCounty) ? L.normCounty(x) : String(x).toLowerCase();
       const q = norm(this.geoSearch);
       // Only the generic word ('county', 'Condado de'): show every county (FS6).
-      if (!q) return Object.entries(this.geoNames).map(([geoid, name]) => ({ geoid, name }));
+      // Anything else that normalises to nothing ('.', '--') lists none (PDI S3).
+      if (!q) {
+        const generic = !!(L && L.isGenericCountyQuery) && L.isGenericCountyQuery(raw);
+        return generic ? Object.entries(this.geoNames).map(([geoid, name]) => ({ geoid, name })) : [];
+      }
       // Also match the label the visitor reads ('Condado de Dane'), accents and case ignored.
-      const plain = (x) => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const plain = (L && L.plain) ? L.plain : (x) => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
       const rawq = plain(raw);
       // Rank by how the county's own name matches (exact, starts with, contains); a
       // hit that exists only because the query is part of the generic word ('Condado
-      // de', 'county') comes last and is shown only when no name matches at all.
+      // de', 'county'), or is a prefix of the full API name ('dane c' -> 'Dane County'),
+      // comes last and is shown only when no name matches at all.
       const rank = (g) => g.n === q ? 0 : g.n.startsWith(q) ? 1 : g.n.includes(q) ? 2 : 3;
       let hits = Object.entries(this.geoNames)
-        .map(([geoid, name]) => ({ geoid, name, n: norm(name), label: plain(this.geoLabel(geoid)) }))
-        .filter((g) => g.n.includes(q) || g.label.includes(rawq));
+        .map(([geoid, name]) => ({ geoid, name, n: norm(name), label: plain(this.geoLabel(geoid)), api: plain(name) }))
+        .filter((g) => g.n.includes(q) || g.label.includes(rawq) || g.api.startsWith(rawq));
       if (hits.some((g) => rank(g) < 3)) hits = hits.filter((g) => rank(g) < 3);
       hits.sort((a, b) => rank(a) - rank(b));
       return hits.slice(0, 10).map(({ geoid, name }) => ({ geoid, name }));
@@ -1678,22 +1759,57 @@ function compositeBuilder() {
         this.geoids = Array.from(new Set(geoidParam.split(',').map(function (s) { return s.trim(); }).filter(Boolean)));
       }
 
-      this.loadVariables();
-      this.loadGeographies();
+      // Read the shared link's weights: ?w=0.5,0.25,0.25 (checked in loadVariables()).
+      var wParam = PDIDeepLink.getParam('w', '');
+      if (wParam) {
+        this.urlWeightsRaw = wParam;
+        this.urlWeightsPending = wParam.split(',');
+      }
 
-      // Watch variables changes to sync URL
+      var ready = Promise.all([this.loadVariables(), this.loadGeographies()]);
+
+      // Watch variables changes to sync URL. syncURL rebuilds the whole query, so every call carries w.
       var self = this;
       this.$watch('variables', function (val) {
         if (val && val.length > 0) {
-          PDIDeepLink.syncURL({ vars: val.join(','), geoid: self.geoids.join(',') });
+          PDIDeepLink.syncURL({ vars: val.join(','), geoid: self.geoids.join(','), w: self.weightsParam() });
         }
       });
 
       // Watch geoids changes to sync URL
       this.$watch('geoids', function (val) {
         var varsStr = self.variables.length > 0 ? self.variables.join(',') : '';
-        PDIDeepLink.syncURL({ vars: varsStr, geoid: (val || []).join(',') });
+        PDIDeepLink.syncURL({ vars: varsStr, geoid: (val || []).join(','), w: self.weightsParam() });
       });
+
+      // Watch the weights (as the string written to the URL) to sync URL
+      this.$watch('weightsParam()', function (w) {
+        if (self.variables.length > 0) {
+          PDIDeepLink.syncURL({ vars: self.variables.join(','), geoid: self.geoids.join(','), w: w });
+        }
+      });
+
+      // A shared link with vars, counties and valid weights opens on the result.
+      ready.then(function () {
+        if (varsParam && geoidParam && self.urlWeightsApplied &&
+            self.variables.length >= 2 && self.uniqueGeoidCount >= 2) {
+          self.computeComposite();
+        }
+      });
+    },
+
+    // The weights as written to the URL (w=): raw slider values in variables order,
+    // 6 decimals, trailing zeros dropped. While the link's own w is still unchecked it
+    // is passed through unchanged; with any weight missing, '' (w is left out).
+    weightsParam() {
+      if (this.urlWeightsPending !== null) return this.urlWeightsRaw;
+      var parts = [];
+      for (var i = 0; i < this.variables.length; i++) {
+        var x = this.rawWeights[this.variables[i]];
+        if (!Number.isFinite(x)) return '';
+        parts.push(String(+x.toFixed(6)));
+      }
+      return parts.join(',');
     },
 
     // ── Load geography names cache ──────────────────────────────
@@ -1721,7 +1837,7 @@ function compositeBuilder() {
       this.varsError = '';
       try {
         const resp = await fetch('/v1/policy/variables');
-        if (!resp.ok) throw new Error(`${this.lang === 'es' ? 'Error de API' : 'API error'}: ${resp.status}`);
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
         const data = await resp.json();
         // Offer only variables that have county data. A variable with no
         // levels_with_data field (older API) is kept.
@@ -1731,12 +1847,40 @@ function compositeBuilder() {
         if (this.urlVarsPending) {
           this.urlVarsPending = false;
           const ok = new Set(this.pickableVariables.map(v => v.id));
+          const asked = this.variables.length;
           this.variables = this.variables.filter(id => ok.has(id));
           this.rawWeights = {};
           if (this.variables.length > 0) this.resetEqualWeights();
+          // The link's weights (w=) replace the equal ones only when they fit: no var dropped,
+          // one per var, each a number in [0, 1], and not all zero.
+          if (this.urlWeightsPending !== null) {
+            // Read at the 6 decimals weightsParam() writes, so a link the page wrote gives the sharer's
+            // scores and is written back unchanged. A link whose weights would all show as 0.000 (the
+            // 3 decimals the sliders show) is rejected with the note.
+            const nums = this.urlWeightsPending.map(s => String(s).trim() === '' ? NaN : +Number(s).toFixed(6));
+            const valid = this.variables.length === asked && nums.length === this.variables.length &&
+              nums.every(x => Number.isFinite(x) && x >= 0 && x <= 1) &&
+              nums.reduce((t, x) => t + +x.toFixed(3), 0) > 0;
+            if (valid) {
+              this.variables.forEach((id, i) => { this.rawWeights[id] = nums[i]; });
+              this.urlWeightsApplied = true;
+            } else {
+              this.urlWeightsNote = true;
+            }
+          }
+        } else if (this.urlWeightsPending !== null) {
+          // w= without vars= cannot be matched to any measure.
+          this.urlWeightsNote = true;
         }
+        // The link's w has been applied or rejected: stop passing it through. After a failed
+        // fetch it is kept, so Retry still applies it (or rejects it with the note).
+        this.urlWeightsPending = null;
       } catch (e) {
-        this.varsError = `${this.lang === 'es' ? 'Error al cargar variables' : 'Failed to load variables'}: ${e.message}`;
+        // Never end a translated sentence in raw browser text: an HTTP failure shows its status,
+        // a network or parse failure the translated wording.
+        const msg = e && e.message;
+        this.varsError = `${this.lang === 'es' ? 'Error al cargar variables' : 'Failed to load variables'}: `
+          + (/^HTTP \d+$/.test(msg) ? msg : (this.lang === 'es' ? 'no se pudo completar la solicitud' : 'the request could not be completed'));
       } finally {
         this.varsLoading = false;
         // The catalog-overview card (.catalog-overview.reveal) is present
@@ -1797,6 +1941,8 @@ function compositeBuilder() {
         // Set default equal weight
         this.resetEqualWeights();
       }
+      // The visitor's own change: the link-weights note no longer describes the weights.
+      this.urlWeightsNote = false;
       // Clear results when config changes
       this.results = [];
       this.sensitivity = null;
@@ -1824,6 +1970,7 @@ function compositeBuilder() {
 
     setRawWeight(varId, val) {
       this.rawWeights[varId] = val;
+      this.urlWeightsNote = false;
       // Clear results when weights change
       this.results = [];
       this.sensitivity = null;
@@ -1836,6 +1983,8 @@ function compositeBuilder() {
       for (const v of this.variables) {
         this.rawWeights[v] = eq;
       }
+      // Called by loadVariables() before it sets the note, so a rejected link still shows it.
+      this.urlWeightsNote = false;
       this.results = [];
       this.sensitivity = null;
     },
@@ -1934,6 +2083,7 @@ function compositeBuilder() {
           note += this.$store.i18n.t('composites.preset_skipped') + skipped.map(v => this.varName(v.variable_id)).join(', ') + '.';
         }
         this.presetNote = note;
+        this.urlWeightsNote = false;
 
         // One method only (the server computes the same score for either name).
         this.method = 'geometric_mean';

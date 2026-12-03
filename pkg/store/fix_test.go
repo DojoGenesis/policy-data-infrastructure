@@ -705,3 +705,41 @@ func TestMigrate_FreshDatabaseRunsEverything(t *testing.T) {
 		t.Errorf("fresh DB: applied %d adopted %d, want %d and 0", len(rep.Applied), len(rep.Adopted), len(files))
 	}
 }
+
+// sources_with_data comes from the store: three registered sources with
+// catalogued variables, indicator rows for two of them, so the count is 2
+// (not 3 registered, not the number of variables or rows).
+func TestCountSourcesWithData(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+	if err := s.PutGeographies(ctx, []geo.Geography{sampleCounty("55025", "Dane County"), sampleCounty("55001", "Adams County")}); err != nil {
+		t.Fatal(err)
+	}
+	for _, src := range []string{"swd-a", "swd-b", "swd-c"} {
+		vars := []VariableMeta{
+			{VariableID: src + "_v1", SourceID: src, Name: src + " one", Unit: "count", Direction: "neutral"},
+			{VariableID: src + "_v2", SourceID: src, Name: src + " two", Unit: "count", Direction: "neutral"},
+		}
+		if err := s.RegisterSource(ctx, SourceMeta{SourceID: src, Name: src, Category: "test"}, vars); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n, err := s.CountSourcesWithData(ctx); err != nil || n != 0 {
+		t.Fatalf("before any indicator: %d, %v; want 0", n, err)
+	}
+	v := 1.0
+	var rows []Indicator
+	for _, g := range []string{"55025", "55001"} {
+		rows = append(rows,
+			Indicator{GEOID: g, VariableID: "swd-a_v1", Vintage: "TEST", Value: &v},
+			Indicator{GEOID: g, VariableID: "swd-a_v2", Vintage: "TEST", Value: &v},
+			Indicator{GEOID: g, VariableID: "swd-b_v1", Vintage: "TEST", Value: &v},
+		)
+	}
+	if err := s.PutIndicators(ctx, rows); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := s.CountSourcesWithData(ctx); err != nil || n != 2 {
+		t.Errorf("CountSourcesWithData = %d, %v; want 2", n, err)
+	}
+}

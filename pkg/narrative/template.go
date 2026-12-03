@@ -15,8 +15,8 @@ var FuncMap = template.FuncMap{
 	"formatRate":     formatRate,
 	"formatInt":      formatInt,
 	"severity":       severityClass,
-	"tierColor":      tierColor,     // Deprecated: use factorColor
-	"tierLabel":      tierLabel,     // Deprecated: use factorLabel
+	"tierColor":      tierColor, // Deprecated: use factorColor
+	"tierLabel":      tierLabel, // Deprecated: use factorLabel
 	"hasData":        hasData,
 	"upper":          strings.ToUpper,
 	"lower":          strings.ToLower,

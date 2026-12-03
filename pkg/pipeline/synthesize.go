@@ -35,7 +35,7 @@ type synthKey = struct{ geoid, variableID string }
 // All results are written to the analyses table via store.PutAnalysis.
 type SynthesizeStage struct{}
 
-func (sy *SynthesizeStage) Name() string          { return "synthesize" }
+func (sy *SynthesizeStage) Name() string           { return "synthesize" }
 func (sy *SynthesizeStage) Dependencies() []string { return []string{"analyze"} }
 
 func (sy *SynthesizeStage) Run(ctx context.Context, s store.Store, cfg *Config) error {
@@ -125,7 +125,7 @@ func (sy *SynthesizeStage) runOLS(
 			continue
 		}
 		row := make([]float64, 1+len(olsPredictors)) // intercept + predictors
-		row[0] = 1.0                                   // intercept term
+		row[0] = 1.0                                 // intercept term
 		complete := true
 		for j, varID := range olsPredictors {
 			v := idx[synthKey{geoid, varID}]

@@ -170,8 +170,8 @@ func (s *epaEJScreenSource) Schema() []VariableDef {
 // ingest/ejscreen_csv.py helper script instead.
 func (s *epaEJScreenSource) FetchCounty(ctx context.Context, stateFIPS, countyFIPS string) ([]store.Indicator, error) {
 	return nil, fmt.Errorf(
-		"epa-ejscreen: FetchCounty not implemented (HTTP 501): "+
-			"the EJScreen REST API requires geometry input and does not support bulk tract export. "+
+		"epa-ejscreen: FetchCounty not implemented (HTTP 501): " +
+			"the EJScreen REST API requires geometry input and does not support bulk tract export. " +
 			"Download the annual CSV from https://gaftp.epa.gov/EJSCREEN/ and use ingest/ejscreen_csv.py",
 	)
 }
@@ -181,8 +181,8 @@ func (s *epaEJScreenSource) FetchCounty(ctx context.Context, stateFIPS, countyFI
 // ingest/ejscreen_csv.py helper script instead.
 func (s *epaEJScreenSource) FetchState(ctx context.Context, stateFIPS string) ([]store.Indicator, error) {
 	return nil, fmt.Errorf(
-		"epa-ejscreen: FetchState not implemented (HTTP 501): "+
-			"the EJScreen REST API requires geometry input and does not support bulk tract export. "+
+		"epa-ejscreen: FetchState not implemented (HTTP 501): " +
+			"the EJScreen REST API requires geometry input and does not support bulk tract export. " +
 			"Download the annual CSV from https://gaftp.epa.gov/EJSCREEN/ and use ingest/ejscreen_csv.py",
 	)
 }

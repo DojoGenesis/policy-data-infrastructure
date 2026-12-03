@@ -60,9 +60,9 @@ func TestLevels(t *testing.T) {
 
 func TestParentLevel(t *testing.T) {
 	tests := []struct {
-		input   Level
-		want    Level
-		wantOK  bool
+		input  Level
+		want   Level
+		wantOK bool
 	}{
 		{Nation, "", false},
 		{State, Nation, true},

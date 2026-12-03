@@ -12,7 +12,7 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
 <title>Map of spatial clusters — PDI</title>
 <meta name="description" content="A map of spatial clusters (LISA) across Wisconsin census tracts: where high or low values of a measure sit next to similar neighbors.">
 <meta name="pdi:title-es" content="Mapa de agrupamientos espaciales — PDI">
-<meta name="pdi:description-es" content="Un mapa de agrupamientos espaciales (LISA) en las secciones censales de Wisconsin: dónde los valores altos o bajos de una medida están junto a vecinos similares.">
+<meta name="pdi:description-es" content="Mapa de agrupamientos espaciales (LISA) en las secciones censales de Wisconsin: dónde los valores altos o bajos de una medida están junto a vecinos similares.">
 <link rel="canonical" href="https://policydatainfrastructure.com/map">
 <link rel="alternate" hreflang="en" href="https://policydatainfrastructure.com/map">
 <link rel="alternate" hreflang="es" href="https://policydatainfrastructure.com/es/map">
@@ -23,7 +23,14 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
 <meta property="og:title" content="Map of spatial clusters — PDI">
 <meta property="og:description" content="A map of spatial clusters (LISA) across Wisconsin census tracts: where high or low values of a measure sit next to similar neighbors.">
 <meta property="og:image" content="https://policydatainfrastructure.com/static/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Policy Data Infrastructure: open data on Wisconsin counties and census tracts, in English and Spanish.">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="es_US">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Map of spatial clusters — PDI">
+<meta name="twitter:description" content="A map of spatial clusters (LISA) across Wisconsin census tracts: where high or low values of a measure sit next to similar neighbors.">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/static/pdi-icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
@@ -70,14 +77,11 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
      inline scripts, and the $store.i18n store is registered before deferred
      alpine.min.js can boot. -->
 <script src="/static/lang-toggle.js"></script>
-<!-- Page string registration. lang-toggle.js above is now BLOCKING (see its
-     comment), so window.LangToggle already exists by the time the parser
-     reaches this tag — a plain non-defer script here would work fine too.
-     Kept as `defer` anyway (harmless either way): it still runs before
-     alpine.min.js's own deferred script, since defer scripts execute in
-     document order, so map.* strings are registered before Alpine's first
-     DOM pass regardless of which valid ordering pattern a given page uses. -->
-<script defer>
+<!-- Page string registration. A plain inline script: it runs synchronously,
+     right after the blocking lang-toggle.js above, so window.LangToggle
+     exists and the map.* strings are registered before Alpine (deferred)
+     starts its first DOM pass. (`defer` does nothing on an inline script.) -->
+<script>
   window.LangToggle.addStrings({
     'map.tracts_bare': { en: ' tracts · ', es: ' secciones censales · ' },
     'map.no_data_suffix': { en: ' (no data)', es: ' (sin datos)' },
@@ -85,14 +89,14 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
     'map.significant_of': { en: ' of ', es: ' de ' },
     'map.significant_suffix': { en: ' tracts significant (p < 0.05)', es: ' secciones censales significativas (p < 0.05)' },
     'map.no_clusters_for': { en: 'The map has no tract clusters for {name}; showing {fallback}.', es: 'El mapa no tiene agrupamientos por sección censal para «{name}»; se muestra «{fallback}».' },
-    'map.missing_tracts_suffix': { en: ' tracts with no score data', es: ' secciones censales sin datos de puntuación' },
+    'map.missing_tracts_suffix': { en: ' tracts with no score data', es: ' secciones censales sin datos de puntaje' },
     'map.loading_lisa': { en: 'Loading spatial cluster analyses…', es: 'Cargando análisis de agrupamientos espaciales…' },
     'map.loading_lib': { en: 'Loading map library…', es: 'Cargando la biblioteca del mapa…' },
     'map.loading_tracts': { en: 'Loading tract boundaries…', es: 'Cargando los límites de las secciones censales…' },
     'map.no_lisa_found': { en: 'No spatial cluster analyses found — showing tracts without cluster colors', es: 'No se encontraron análisis de agrupamientos espaciales — mostrando las secciones sin colores de agrupamiento' },
     'map.mapping_analyses': { en: ' LISA analyses to variables…', es: ' análisis LISA a variables…' },
     'map.mapping_prefix': { en: 'Mapping ', es: 'Vinculando ' },
-    'map.fetching_scores_for': { en: 'Fetching scores for {name}…', es: 'Obteniendo puntuaciones de «{name}»…' },
+    'map.fetching_scores_for': { en: 'Fetching scores for {name}…', es: 'Obteniendo puntajes de «{name}»…' },
     'map.fetching_scores_suffix': { en: ' variables…', es: ' variables…' },
     'map.status_loading': { en: 'loading…', es: 'cargando…' },
     'map.status_failed': { en: 'failed', es: 'falló' },
@@ -103,7 +107,7 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
     'map.analyses_listed': { en: 'The map cannot be drawn, but these spatial cluster analyses are available:', es: 'No se puede dibujar el mapa, pero estos análisis de agrupamientos espaciales están disponibles:' },
     'map.tract_boundaries_failed_prefix': { en: 'Failed to load tract boundaries: ', es: 'Error al cargar los límites de las secciones censales: ' },
     'map.load_failed_generic': { en: 'Failed to load map data.', es: 'Error al cargar los datos del mapa.' },
-    'map.no_lisa_score_data': { en: 'No LISA score data for this tract', es: 'No hay datos de puntuación LISA para esta sección censal' },
+    'map.no_lisa_score_data': { en: 'No LISA score data for this tract', es: 'No hay datos de puntaje LISA para esta sección censal' },
     'map.lisa_tier': { en: 'LISA Tier', es: 'Nivel LISA' },
     'map.p_value': { en: 'p-value', es: 'valor p' },
     'map.acs_indicators': { en: 'ACS Indicators', es: 'Indicadores del ACS' },
@@ -117,7 +121,7 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
     'map.rendering': { en: 'Rendering…', es: 'Generando…' },
     'map.alert_not_loaded': { en: 'Map is not loaded yet — nothing to download.', es: 'El mapa todavía no se ha cargado — no hay nada para descargar.' },
     'map.alert_must_be_visible': { en: 'Map must be visible to download. Try scrolling to the map area.', es: 'El mapa debe estar visible para descargarlo. Intenta desplazarte hasta el área del mapa.' },
-    'map.alert_download_failed': { en: 'Download failed. The map SVG may contain external resources that cannot be rasterized. Try a screenshot instead.', es: 'La descarga falló. El SVG del mapa puede contener recursos externos que no se pueden rasterizar. Prueba con una captura de pantalla en su lugar.' },
+    'map.alert_download_failed': { en: 'Download failed. The map SVG may contain external resources that cannot be rasterized. Try a screenshot instead.', es: 'La descarga falló. El SVG del mapa puede contener recursos externos que no se pueden rasterizar. Intenta hacer una captura de pantalla.' },
     'map.cluster_hh': { en: 'High next to high (HH)', es: 'Alto junto a alto' },
     'map.cluster_hl': { en: 'High among low (HL)', es: 'Alto entre bajos' },
     'map.cluster_lh': { en: 'Low among high (LH)', es: 'Bajo entre altos' },
@@ -358,12 +362,15 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
   }
   .lisa-legend-item {
     display: flex;
+    flex-wrap: wrap;           /* at large text the count drops below its label */
+    min-width: 0;
     align-items: center;
     gap: 6px;
     font-size: 0.75rem;
     font-weight: 500;
     color: var(--muted);
   }
+  .lisa-legend-desc { flex: 1 1 6em; min-width: 0; }
   .lisa-swatch {
     width: 14px; height: 14px;
     border-radius: 3px;
@@ -414,7 +421,7 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
     align-items: start;
   }
   @media (max-width: 900px) {
-    .map-grid { grid-template-columns: 1fr; }
+    .map-grid { grid-template-columns: minmax(0, 1fr); }
   }
 
   /* ── Stats panel ─────────────────────────────────────────────── */
@@ -874,7 +881,8 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
   <!-- ═══════════ MAP ═══════════ -->
   <div x-show="!tractsFailed">
     <div class="chart-card map-card" id="map-container">
-      <div id="leaflet-map"></div>
+      <div id="leaflet-map" role="region" aria-label="Map of spatial clusters across Wisconsin census tracts" data-en-aria-label="Map of spatial clusters across Wisconsin census tracts" data-es-aria-label="Mapa de agrupamientos espaciales en las secciones censales de Wisconsin" aria-describedby="map-text-note"></div>
+      <p id="map-text-note" class="visually-hidden" data-en="The Cluster distribution table below the map lists the same counts as text." data-es="La tabla «Distribución de agrupamientos» debajo del mapa muestra los mismos conteos como texto.">The Cluster distribution table below the map lists the same counts as text.</p>
 
       <!-- Loading overlay -->
       <div x-show="mapLoading" x-cloak class="map-loadover" role="status">
@@ -885,14 +893,14 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
       </div>
 
       <!-- Mini Profile Panel (shown on tract click) -->
-      <div class="mini-profile-panel" id="mini-profile" x-show="mpVisible" x-cloak>
-        <button class="mp-close" @click="mpVisible = false" aria-label="Close" data-en-aria-label="Close" data-es-aria-label="Cerrar">&times;</button>
+      <div class="mini-profile-panel" id="mini-profile" role="region" aria-labelledby="mp-name" x-show="mpVisible" x-cloak @keydown.escape="closeMp()">
+        <button class="mp-close" @click="closeMp()" aria-label="Close" data-en-aria-label="Close" data-es-aria-label="Cerrar">&times;</button>
         <template x-if="mpTract">
           <div>
             <div class="mp-header">
               <!-- Translated at display time only: mpTract.name stays English
                    because askAboutTract() hands it to the chat context. -->
-              <span class="mp-name" x-text="window.PDIVarLabels ? PDIVarLabels.tractName(mpTract.name, lang) : mpTract.name"></span>
+              <span class="mp-name" id="mp-name" tabindex="-1" x-text="window.PDIVarLabels ? PDIVarLabels.tractName(mpTract.name, lang) : mpTract.name"></span>
             </div>
             <div class="mp-geoid" x-text="'GEOID: ' + mpTract.geoid"></div>
             <!-- county_name from tracts.geojson ALREADY ends in " County"
@@ -974,7 +982,7 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
         <div class="lisa-legend-item">
           <span class="lisa-swatch" :style="'background:' + _resolveColor(item.colorRef)"></span>
           <span x-text="item.q ? item.q + ' = ' + item.tier : item.tier" style="font-weight:600;white-space:nowrap;"></span>
-          <span style="font-size:0.72rem;color:var(--muted);" x-text="legendDescFor(item.tier)"></span>
+          <span class="lisa-legend-desc" style="font-size:0.72rem;color:var(--muted);" x-text="legendDescFor(item.tier)"></span>
           <span class="lisa-legend-count"
                 x-text="tierRow(item.tier).count + ' · ' + tierRow(item.tier).share.toFixed(0) + '%'"></span>
         </div>
@@ -1017,6 +1025,7 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
               x-text="stats.missingTracts + $store.i18n.t('map.missing_tracts_suffix')"></span>
       </div>
       <table class="stats-table">
+        <caption class="visually-hidden" data-en="Cluster distribution" data-es="Distribución de agrupamientos">Cluster distribution</caption>
         <thead>
           <tr><th data-en="Tier" data-es="Nivel">Tier</th><th data-en="Tracts (share of all)" data-es="Secciones (proporción del total)">Tracts (share of all)</th></tr>
         </thead>
@@ -1055,13 +1064,13 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
 <footer class="site-footer">
   <p><span data-en="Policy Data Infrastructure · a TresPies LLC project · Apache-2.0" data-es="Policy Data Infrastructure · un proyecto de TresPies LLC · Apache-2.0">Policy Data Infrastructure · a TresPies LLC project · Apache-2.0</span></p>
   <nav class="footer-links" aria-label="Footer" data-en-aria-label="Footer" data-es-aria-label="Pie de página">
-    <a href="https://github.com/DojoGenesis/policy-data-infrastructure" rel="noopener" data-en="Source" data-es="Código fuente">Source</a>
+    <a href="https://github.com/DojoGenesis/policy-data-infrastructure" hreflang="en" rel="noopener" data-en="Source" data-es="Código fuente">Source</a>
     <a href="/data" data-en="Data &amp; citation" data-es="Datos y cómo citar">Data &amp; citation</a>
     <a href="/privacy" data-en="Privacy" data-es="Privacidad">Privacy</a>
     <a href="/accessibility" data-en="Accessibility" data-es="Accesibilidad">Accessibility</a>
-    <a href="https://trespiesdesign.com" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
+    <a href="https://trespiesdesign.com" data-en-href="https://trespiesdesign.com" data-es-href="https://trespiesdesign.com/es/" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
   </nav>
-  <p class="footer-sister"><a href="https://madisonequitydata.org" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
+  <p class="footer-sister"><a href="https://madisonequitydata.org" data-en-href="https://madisonequitydata.org" data-es-href="https://madisonequitydata.org/es/" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
 </footer>
 
 <!-- ═══════════════ APP LOGIC ═══════════════ -->
@@ -1131,6 +1140,12 @@ function lisaMap() {
     // Mini profile panel state
     mpVisible: false,
     mpTract: null,
+    // Close the tract panel and hand focus back to the map it came from.
+    closeMp() {
+      this.mpVisible = false;
+      var m = document.getElementById('leaflet-map');
+      if (m) m.focus({ preventScroll: true });
+    },
 
     _urlSyncBound: false,
 
@@ -2003,6 +2018,13 @@ function lisaMap() {
             if (top < 10) top = 10;
             panel.style.left = left + 'px';
             panel.style.top = top + 'px';
+            // A real click on a tract: move focus to the panel's title so a
+            // pointer user, including one with a screen reader, lands on what
+            // opened. (Tracts cannot take keyboard focus, so this is not a
+            // keyboard path.) A ?geoid=
+            // deep link (the branch above) leaves focus where it is.
+            var title = document.getElementById('mp-name');
+            if (title) title.focus({ preventScroll: true });
           }
         }, 50);
 
@@ -2069,8 +2091,10 @@ function lisaMap() {
         return;
       }
 
+      if (this._pngBusy) return; // a second Enter/click while a PNG renders is ignored
+      this._pngBusy = true;
       const button = document.querySelector('.download-btn');
-      const originalText = button ? button.textContent : 'PNG';
+      const originalHTML = button ? button.innerHTML : null;
       if (button) {
         button.textContent = this.t('map.rendering');
         button.style.pointerEvents = 'none';
@@ -2137,10 +2161,11 @@ function lisaMap() {
         alert(this.t('map.alert_download_failed'));
       } finally {
         if (button) {
-          button.textContent = originalText;
+          if (originalHTML !== null) button.innerHTML = originalHTML;
           button.style.pointerEvents = '';
           button.style.opacity = '';
         }
+        this._pngBusy = false;
       }
     },
 

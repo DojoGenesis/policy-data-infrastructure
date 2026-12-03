@@ -4,9 +4,9 @@ import "testing"
 
 func TestSafeFloat_values(t *testing.T) {
 	cases := []struct {
-		input    interface{}
-		wantNil  bool
-		wantVal  float64
+		input   interface{}
+		wantNil bool
+		wantVal float64
 	}{
 		{nil, true, 0},
 		{"", true, 0},

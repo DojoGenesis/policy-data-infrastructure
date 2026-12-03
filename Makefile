@@ -8,7 +8,7 @@ LDFLAGS     := -X '$(PKG).Version=$(VERSION)' \
 
 BIN         := bin/pdi
 
-.PHONY: build test test-short lint clean migrate-up docker-up docker-down serve
+.PHONY: build test test-short fmt-check lint clean migrate-up docker-up docker-down serve
 
 ## build: compile all packages
 build:
@@ -27,8 +27,12 @@ test:
 test-short:
 	go test ./... -short
 
-## lint: run go vet across all packages
-lint:
+## fmt-check: fail and list the files gofmt would change
+fmt-check:
+	@out=$$(gofmt -l .); if [ -n "$$out" ]; then echo "$$out"; exit 1; fi
+
+## lint: check gofmt, then run go vet across all packages
+lint: fmt-check
 	go vet ./...
 
 ## clean: remove compiled binary

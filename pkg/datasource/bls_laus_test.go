@@ -356,7 +356,7 @@ func TestBLSLAUSChunkStrings_WiFull(t *testing.T) {
 		series[i] = fmt.Sprintf("SID%03d", i)
 	}
 
-	chunks := chunkStrings(series, blsBatchSizeUnregistered) // 25 per chunk
+	chunks := chunkStrings(series, blsBatchSizeUnregistered)                  // 25 per chunk
 	want := (total + blsBatchSizeUnregistered - 1) / blsBatchSizeUnregistered // ceil(288/25) = 12
 	if len(chunks) != want {
 		t.Errorf("288 series / 25 per batch: want %d chunks, got %d", want, len(chunks))
@@ -519,8 +519,8 @@ func TestBLSLAUSFetchCounty(t *testing.T) {
 	// Build a response for Dane County WI (55025) with all 4 measures.
 	// Use M13 (official annual average) for clean values.
 	seriesData := map[string][]blsDataEntry{
-		"LAUCN550250000000003": {{Year: "2023", Period: "M13", Value: "3.2"}}, // rate
-		"LAUCN550250000000004": {{Year: "2023", Period: "M13", Value: "15000"}}, // unemployed
+		"LAUCN550250000000003": {{Year: "2023", Period: "M13", Value: "3.2"}},    // rate
+		"LAUCN550250000000004": {{Year: "2023", Period: "M13", Value: "15000"}},  // unemployed
 		"LAUCN550250000000005": {{Year: "2023", Period: "M13", Value: "350000"}}, // employed
 		"LAUCN550250000000006": {{Year: "2023", Period: "M13", Value: "365000"}}, // labor force
 	}

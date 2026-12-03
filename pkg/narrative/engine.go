@@ -378,10 +378,14 @@ func buildScopeStats(profiles []GeographyProfile) []StatCallout {
 	if len(profiles) == 0 {
 		return nil
 	}
+	label := "neighborhoods profiled"
+	if len(profiles) == 1 {
+		label = "neighborhood profiled"
+	}
 	return []StatCallout{
 		{
 			Value:    fmt.Sprintf("%d", len(profiles)),
-			Label:    "neighborhoods profiled",
+			Label:    label,
 			Context:  "selected by structural risk tier",
 			Severity: "neutral",
 		},
@@ -449,6 +453,13 @@ func buildNarrative(i int, p GeographyProfile) string {
 				"The conditions behind that rank shape daily life for families here "+
 				"in ways a single number cannot fully capture.",
 			p.Name, formatOrdinal(p.NARIPercentile), metric, p.PercentileOf, tierLabel(p.NARITier),
+		)
+	}
+	if p.Name == p.ScopeName {
+		return fmt.Sprintf(
+			"%s is the area this document profiles. The conditions measured here shape "+
+				"daily life for families in ways a single number cannot fully capture.",
+			p.Name,
 		)
 	}
 	return fmt.Sprintf(

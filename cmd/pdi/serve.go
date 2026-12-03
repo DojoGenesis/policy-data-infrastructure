@@ -291,14 +291,15 @@ func runServe(host string, port int) error {
 	// entry. It is read once here (a restart picks up a reload); if the read
 	// fails, every county keeps the generic head and serve goes on.
 	counties := loadCountyTable(ctx, s)
-	if err := gateway.RegisterSite(r, feFS, gateway.SiteOptions{LastModified: buildTime(), Counties: counties}); err != nil {
+	briefs := loadCountyBriefs(ctx, s, counties)
+	if err := gateway.RegisterSite(r, feFS, gateway.SiteOptions{LastModified: buildTime(), Counties: counties, CountyBriefs: briefs}); err != nil {
 		return fmt.Errorf("serve: %w", err)
 	}
 
 	addr := net.JoinHostPort(host, strconv.Itoa(port))
 	srv := &http.Server{
 		Addr:         addr,
-		Handler:      r,
+		Handler:      gateway.PermanentHEADRedirects(r),
 		ReadTimeout:  30 * time.Second,
 		WriteTimeout: 0, // disabled for SSE streams
 	}
@@ -699,5 +700,35 @@ func loadCountyTable(ctx context.Context, s store.Store) map[string]gateway.Coun
 		return nil
 	}
 	fmt.Printf("  counties: %d county heads\n", len(m))
+	return m
+}
+
+// loadCountyBriefs reads, once at startup, which counties of the table have
+// a brief: some stored analysis with scope_level county and that county as
+// scope_geoid, the rule narrative.html uses. Their /narrative?geoid= pages
+// get a head naming the brief. A brief stored after startup gets its head
+// at the next restart; until then the generic head (never a false one). On
+// error it returns nil, and every brief page keeps the generic head.
+func loadCountyBriefs(ctx context.Context, s store.Store, counties map[string]gateway.CountyInfo) map[string]bool {
+	if len(counties) == 0 {
+		return nil
+	}
+	qctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	list, err := s.ListAnalyses(qctx)
+	if err != nil {
+		fmt.Printf("  briefs: could not list analyses (%v); brief pages keep the generic head\n", err)
+		return nil
+	}
+	m := map[string]bool{}
+	for _, a := range list {
+		if a.ScopeLevel != "county" {
+			continue
+		}
+		if _, ok := counties[a.ScopeGEOID]; ok {
+			m[a.ScopeGEOID] = true
+		}
+	}
+	fmt.Printf("  briefs: %d county brief heads\n", len(m))
 	return m
 }

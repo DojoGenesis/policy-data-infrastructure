@@ -29,6 +29,8 @@ Every error is JSON in one shape, with a plain message and a code. Internal text
 | `budget_exhausted` | 429 | A daily spending or run budget is used up. |
 | `internal_error` | 500 | An unexpected failure. The reply says nothing more. |
 
+`POST /query` and `POST /compare` count each distinct id in `variable_ids` once (a repeated id changes nothing) and refuse more than 100 distinct ids with 400 `too_many_variables`, and more than 20 distinct entries in `vintage` with 400 `invalid_request`. `POST /generate/deliverable` answers a `geoid` that is not a well formed GEOID with 400 `invalid_request` (it was 404). A `HEAD` request to a path with a trailing slash gets 301 to the path without it, as `GET` does (it was 307); other methods are unchanged.
+
 Composite requests add their own 400 codes: `too_few_geographies`, `too_many_geographies`, `too_few_variables`, `too_many_variables`, `unknown_weight_variable`. An unknown route under `/v1/` is a JSON 404; an unknown page is the HTML 404 page.
 
 ### CORS
@@ -65,26 +67,28 @@ Catalog data can be up to five minutes old in a browser or a shared cache. Every
 
 ### Geography ids
 
-GEOIDs are strings of digits, never numbers: 2 digits for a state (`55`), 5 for a county (`55025`), 11 for a census tract (`55025000100`), 12 for a block group. A GEOID that is well formed but not in the database is 404 `not_found` with the message `No geography has that GEOID.` on `/geographies/:geoid` and on its `/children`, `/indicators`, `/ranks`, `/factors` and `/lisa-profile` routes **(checked)**. A known GEOID that has no data on one of those routes is 200 with an empty list.
+GEOIDs are strings of digits, never numbers: 2 digits for a state (`55`), 5 for a county (`55025`), 11 for a census tract (`55025000100`), 12 for a block group. A GEOID that is well formed but not in the database is 404 `not_found` with the message `No geography has that GEOID.` on `/geographies/:geoid` and on its `/children`, `/indicators`, `/ranks`, `/factors` and `/lisa-profile` routes **(checked)**. A known GEOID that has no data on one of those routes is 200 with an empty list. On the page `/narrative?geoid=` (not an API route) a GEOID that is malformed, or has 5 digits and is not a county in the table, is the HTML 404 page; 2, 11 and 12 digit GEOIDs are 200.
 
 ### Units
 
 An indicator's `unit` is one of these. The site's labels for them are in `cmd/pdi/frontend/lib/var-labels.js` (`UNITS`).
 
-| `unit` | Meaning |
-|---|---|
-| `percent` | percent (a number from 0 to 100) |
-| `percent_share` | share of the population |
-| `dollars` | dollars |
-| `count` | count |
-| `percentile` | percentile among Wisconsin counties (0 to 1) |
-| `rate_per_100k` | rate per 100,000 people |
-| `per_1000_households` | per 1,000 households |
-| `flag` | yes or no |
-| `ratio` | ratio |
-| `index` | index |
-| `%` | percent (older rows) |
-| `$` | dollars (older rows) |
+| `unit` | Meaning | `value_range` |
+|---|---|---|
+| `percent` | percent (a number from 0 to 100) | `0-100` |
+| `percent_share` | share of the population | `0-1` |
+| `dollars` | dollars | `unbounded` |
+| `count` | count | `unbounded` |
+| `percentile` | percentile among Wisconsin counties (0 to 1) | `0-1` |
+| `rate_per_100k` | rate per 100,000 people | `unbounded` |
+| `per_1000_households` | per 1,000 households | |
+| `flag` | yes or no | `0/1` |
+| `ratio` | ratio | |
+| `index` | index | |
+| `%` | percent (older rows) | `0-100` |
+| `$` | dollars (older rows) | `unbounded` |
+
+`value_range` is what `GET /variables` reports for a unit with a known scale; a blank cell means the route omits the field for that unit, because no range is claimed (a rate per 1,000 households is not capped at 1,000).
 
 `direction` is `higher_is_better`, `lower_is_better` or empty.
 
@@ -182,17 +186,17 @@ A geography query with optional inline indicators. Body fields: `level`, `parent
 
 ### POST /compare
 
-Two geographies side by side. Body: `geoid1` and `geoid2` (required), `variable_ids` (default: all), `vintage`. Response: `geography1`, `geography2`, `differences` (each `variable_id`, `vintage`, `value1`, `value2`, `diff`, `pct_diff`).
+Two geographies side by side. Body: `geoid1` and `geoid2` (required), `variable_ids` (default: all), `vintage`. Response: `geography1`, `geography2`, `differences` (each `variable_id`, `vintage`, `value1`, `value2`, `diff`, `pct_diff`). The differences come sorted by `variable_id`, then `vintage`, so two identical requests give identical bodies.
 
 ## Catalog
 
 ### GET /variables
 
-The variable catalog. Response: `variables`, `total`, `count`. Each variable has `id`, `name`, `source_id`, `levels_with_data` (the levels that hold values) and, when present, `description`, `unit`, `direction`, `source_name`. **(checked: carries an `ETag` and answers 304)**
+The variable catalog. Response: `variables`, `total`, `count`. Each variable has `id`, `name`, `source_id`, `levels_with_data` (the levels that hold values) and, when present, `description`, `unit`, `direction`, `source_name`. Each variable also has `variable_id` (always equal to `id`: the name `/indicators` and `/composite` use) and, when its unit has a known scale, `value_range`: `0-100` (`percent`, `%`), `0-1` (`percent_share`, `percentile`), `0/1` (`flag`) or `unbounded` (`count`, `dollars`, `$`, `rate_per_100k`). There is no `value_range` for `per_1000_households`, `ratio` or `index` (see Units). **(checked: carries an `ETag` and answers 304)**
 
 ### GET /sources
 
-The data sources. Response: `sources`, `total`, `count`, `sources_with_data` and the matching `sources_loaded`, `sources_loaded_ok`, `sources_with_data_ok`. Each source has `id`, `name`, `type`, `levels`, `status` (`loaded`, `not_loaded` or `retired`), `variables` (a count), `note` and, when present, `description`. Which sources hold data is answered by this route, not by the README.
+The data sources. Response: `sources`, `total`, `count`, `sources_with_data` and the matching `sources_loaded`, `sources_loaded_ok`, `sources_with_data_ok`. What the numbers count: `total` is every source listed (each registered source with a catalogued variable, plus any retired one); `sources_loaded` is the sources with at least one catalogued variable, whether or not they hold values (it leaves out the retired one); `sources_with_data` is the sources that hold stored values, from the database's own count. For "how many sources have data", read `sources_with_data`. When `sources_loaded_ok` or `sources_with_data_ok` is `false`, that figure is a fallback because a lookup failed. Each source has `id`, `name`, `type`, `levels`, `status` (`loaded`, `not_loaded` or `retired`), `variables` (a count), `note` and, when present, `description`. Which sources hold data is answered by this route, not by the README.
 
 ### GET /policies
 

@@ -12,7 +12,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 <title>County Profile | PDI</title>
 <meta name="description" content="A Wisconsin county profile: its census indicators with their rank among the 72 counties, factor scores, spatial clusters by tract, and a custom composite.">
 <meta name="pdi:title-es" content="Perfil del condado | PDI">
-<meta name="pdi:description-es" content="Perfil de un condado de Wisconsin: sus indicadores censales y su puesto entre los 72 condados, puntajes de factores, agrupamientos espaciales por sección censal y un compuesto personalizado.">
+<meta name="pdi:description-es" content="Perfil de un condado de Wisconsin: indicadores censales y su puesto entre los 72, puntajes factoriales, agrupamientos espaciales por sección y compuesto propio.">
 <link rel="canonical" href="https://policydatainfrastructure.com/county">
 <link rel="alternate" hreflang="en" href="https://policydatainfrastructure.com/county">
 <link rel="alternate" hreflang="es" href="https://policydatainfrastructure.com/es/county">
@@ -23,7 +23,14 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 <meta property="og:title" content="County Profile | PDI">
 <meta property="og:description" content="A Wisconsin county profile: census indicators ranked among the 72 counties, factor scores, spatial clusters by tract, and a custom composite.">
 <meta property="og:image" content="https://policydatainfrastructure.com/static/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Policy Data Infrastructure: open data on Wisconsin counties and census tracts, in English and Spanish.">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="es_US">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="County Profile | PDI">
+<meta name="twitter:description" content="A Wisconsin county profile: census indicators ranked among the 72 counties, factor scores, spatial clusters by tract, and a custom composite.">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/static/pdi-icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
@@ -123,6 +130,11 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     margin: 0 0 2px;
     line-height: 1.1;
   }
+  /* A long one-word county name (Trempealeau, Menominee) at large text was
+     wider than a phone: the minimum above is in rem and grows with the
+     reader's text size, the screen does not. 14vw only bites at large text
+     (at normal size 2rem is smaller), and keeps the name whole. */
+  .portrait-name { font-size: min(clamp(2rem, 5.5vw, 3.2rem), 14vw); }
 
   .portrait-geoid {
     font-size: 0.75rem;
@@ -171,10 +183,23 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     border-radius: var(--r-card);
     overflow: hidden;
     margin-bottom: clamp(18px, 2.5vw, 24px);
-    max-width: 640px;
+    max-width: max(640px, 40rem);
   }
   @media (min-width: 560px) {
     .portrait-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  /* Large text: the figures and labels no longer fit a quarter or a half of
+     the row, and overflow:hidden cut them. The rem limits follow the
+     browser's own text-size setting. At default text the 2 x 2 rule (560px
+     up to 34.99rem = 559.84px) matches no width, and the stack rule (up to
+     19rem = 304px) matches viewports 304px wide and narrower, where the row was
+     2 x 2 before; nothing is cut either way. Large text stacks the row
+     (narrow) or makes it 2 x 2 (wider); the 4-up row keeps its room above. */
+  @media (max-width: 559.98px) and (max-width: 19rem) {
+    .portrait-stats { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (min-width: 560px) and (max-width: 34.99rem) {
+    .portrait-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 640px; }
   }
   .portrait-stat {
     min-width: 0;
@@ -811,6 +836,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   }
   .evidence-card .ev-meta {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     align-items: center;
     font-size: 0.65rem;
@@ -944,7 +970,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     font-weight: 600;
   }
 
-  /* Stats overlay bar — top-right chip row */
+  /* Stats overlay bar — top-right chip row. Not interactive: taps go through to the play button. */
   .video-stats-bar {
     position: absolute;
     top: 10px;
@@ -954,6 +980,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     gap: 6px;
     max-width: calc(100% - 20px);
     z-index: 3;
+    pointer-events: none;
   }
   .video-stat {
     display: inline-flex;
@@ -1087,6 +1114,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     margin: 24px clamp(16px, 3vw, 32px) 20px;
   }
   .county-error .btn { margin-right: 8px; }
+  .county-error-title { font-size: 1.5rem; margin: 0 0 8px; }
   .portrait-stat-rank {
     font-size: 0.75rem;
     line-height: 1.3;
@@ -1095,6 +1123,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   }
   .portrait-stat-rank.is-hold { visibility: hidden; }
   .stand-table th[scope="row"] { font-weight: 500; text-align: left; }
+  .stand-table th { white-space: normal; }
   .stand-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
   @media (max-width: 560px) {
     .stand-table, .stand-table tbody, .stand-table tr, .stand-table th, .stand-table td { display: block; width: 100%; }
@@ -1102,6 +1131,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     .stand-table tr { padding: 10px 0; border-bottom: 1px solid var(--border); }
     .stand-table th[scope="row"], .stand-table td { padding: 1px 0; border: 0; text-align: left; }
     .stand-table td.num { font-size: 1.15rem; font-weight: 700; color: var(--text); text-align: left; }
+    .stand-table th[scope="row"] { background: transparent; white-space: normal; }
   }
   /* ── Indicator dashboard: a table above 560px, one card per row below ── */
   .portrait-source { font-size: 0.75rem; color: var(--quiet); margin: 0 0 clamp(14px, 2vw, 18px); }
@@ -1221,6 +1251,9 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
   <!-- ══ ERROR ══ plain text plus a real link back to the county list -->
   <div x-show="error" x-cloak class="state-error county-error" role="alert">
+    <!-- The only heading of the no-county and failed-load states; inside a template so the
+         raw HTML of a county page keeps one h1 outside templates (the portrait name). -->
+    <template x-if="error"><h1 class="county-error-title" data-en="County profile" data-es="Perfil del condado">County profile</h1></template>
     <p x-text="error" style="margin:0 0 10px;"></p>
     <a href="/" class="btn btn-secondary" data-en="Go to the county list" data-es="Ir a la lista de condados">Go to the county list</a>
     <button class="btn btn-ghost" x-show="geoid" @click="init()" data-en="Try again" data-es="Intentar de nuevo">Try again</button>
@@ -1230,7 +1263,8 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
        THE PORTRAIT — above the fold
        ═══════════════════════════════════════════════════════════ -->
   <!-- ══ NOT A COUNTY: a tract, a retired tract or the state ══ -->
-  <div x-show="!loading && !error && geo && nonCounty" x-cloak class="state-empty county-pad" role="status">
+  <template x-if="!loading && !error && geo && nonCounty">
+  <div class="state-empty county-pad" role="status">
     <h1 class="portrait-name" x-text="nonCounty === 'state' ? geo?.name : tractLabel(geo?.name)"></h1>
     <p x-show="nonCounty === 'tract'" data-en="This page shows counties. This address is a census tract, so the county pages and rankings do not apply to it." data-es="Esta página muestra condados. Esta dirección es una sección censal, así que las páginas y los puestos de los condados no se aplican a ella.">This page shows counties. This address is a census tract, so the county pages and rankings do not apply to it.</p>
     <p x-show="nonCounty === 'retired'" data-en="We have no data for this area. It may be a census tract that was retired in the 2020 redistricting." data-es="No tenemos datos de esta área. Puede ser una sección censal que se retiró en la redistribución de 2020.">We have no data for this area. It may be a census tract that was retired in the 2020 redistricting.</p>
@@ -1241,6 +1275,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
       <a href="/" class="btn btn-ghost" data-en="Go to the county list" data-es="Ir a la lista de condados">Go to the county list</a>
     </p>
   </div>
+  </template>
 
   <div x-show="!loading && !error && geo && !nonCounty" x-cloak>
 
@@ -1248,7 +1283,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
       <div class="wrap">
         <!-- Optional chaining throughout: x-show only toggles `display`, it does not
              stop Alpine evaluating descendants while `geo` is still null. -->
-        <h1 class="portrait-name" x-text="countyLabel('start')"></h1>
+        <h1 class="portrait-name" data-server-name x-text="countyLabel('start')"></h1>
         <div class="portrait-geoid">
           <span class="geoid-dot"></span>
           <span x-text="geo?.geoid"></span>
@@ -1329,6 +1364,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
           <div class="ind-table-wrap" x-show="visibleIndicators.length > 0">
             <table class="data-table ind-table" role="table" aria-label="Indicator dashboard" data-en-aria-label="Indicator dashboard" data-es-aria-label="Panel de indicadores">
+              <caption class="visually-hidden" data-en="Indicator dashboard" data-es="Panel de indicadores">Indicator dashboard</caption>
               <thead>
                 <tr role="row">
                   <th role="columnheader" scope="col" :aria-sort="indAriaSort('name')" :class="{sorted: indSortCol==='name'}"><button type="button" class="th-sort" :tabindex="tableCards ? -1 : 0" @click="indSortCol='name'; indSortDir*=-1"><span data-en="Indicator" data-es="Indicador">Indicator</span> <span class="sort-arrow" aria-hidden="true" x-text="indSortCol==='name' ? (indSortDir===1 ? '▲' : '▼') : '↕'"></span></button></th>
@@ -1395,7 +1431,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             <button class="video-play-btn" x-show="!playing" @click="play()" aria-label="Play video" data-en-aria-label="Play video" data-es-aria-label="Reproducir video">
               <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
             </button>
-            <div class="video-stats-bar" x-show="overlayStats.length > 0">
+            <div class="video-stats-bar" lang="en" x-show="overlayStats.length > 0">
               <template x-for="stat in overlayStats" :key="stat.label">
                 <span class="video-stat" :class="{accent: stat.accent}">
                   <span class="vs-label" x-text="stat.label"></span>
@@ -1404,7 +1440,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                 </span>
               </template>
             </div>
-            <div class="video-caption-bar" x-show="currentCaptionText" x-html="currentCaptionText"></div>
+            <div class="video-caption-bar" lang="en" x-show="currentCaptionText" x-html="currentCaptionText"></div>
           </div>
         </div>
         </div>
@@ -1431,7 +1467,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             <button class="video-play-btn" x-show="!playing" @click="play()" aria-label="Play video" data-en-aria-label="Play video" data-es-aria-label="Reproducir video">
               <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
             </button>
-            <div class="video-stats-bar" x-show="overlayStats.length > 0">
+            <div class="video-stats-bar" lang="en" x-show="overlayStats.length > 0">
               <template x-for="stat in overlayStats" :key="stat.label">
                 <span class="video-stat" :class="{accent: stat.accent}">
                   <span class="vs-label" x-text="stat.label"></span>
@@ -1440,7 +1476,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                 </span>
               </template>
             </div>
-            <div class="video-caption-bar" x-show="currentCaptionText" x-html="currentCaptionText"></div>
+            <div class="video-caption-bar" lang="en" x-show="currentCaptionText" x-html="currentCaptionText"></div>
           </div>
         </div>
         </div>
@@ -1457,7 +1493,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
         <div class="feature-card">
           <div class="feature-title" data-en="Key measures, ranked among the 72 counties" data-es="Medidas clave, ordenadas entre los 72 condados">Key measures, ranked among the 72 counties</div>
           <div x-show="countyTableError" x-cloak class="chart-note" data-en="The ranking against the other counties could not be loaded. The values are still shown." data-es="No se pudo cargar la clasificación frente a los demás condados. Los valores se muestran de todos modos.">The ranking against the other counties could not be loaded. The values are still shown.</div>
-          <div style="overflow-x:auto;">
+          <div style="overflow-x:auto;" tabindex="0" role="region" aria-label="Key measures and their rank among the 72 Wisconsin counties" data-en-aria-label="Key measures and their rank among the 72 Wisconsin counties" data-es-aria-label="Medidas clave y su puesto entre los 72 condados de Wisconsin">
             <table class="data-table stand-table">
               <caption class="visually-hidden" data-en="Key measures and their rank among the 72 Wisconsin counties" data-es="Medidas clave y su puesto entre los 72 condados de Wisconsin">Key measures and their rank among the 72 Wisconsin counties</caption>
               <thead>
@@ -1559,7 +1595,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             <button class="video-play-btn" x-show="!playing" @click="play()" aria-label="Play video" data-en-aria-label="Play video" data-es-aria-label="Reproducir video">
               <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
             </button>
-            <div class="video-stats-bar" x-show="overlayStats.length > 0">
+            <div class="video-stats-bar" lang="en" x-show="overlayStats.length > 0">
               <template x-for="stat in overlayStats" :key="stat.label">
                 <span class="video-stat" :class="{accent: stat.accent}">
                   <span class="vs-label" x-text="stat.label"></span>
@@ -1568,7 +1604,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                 </span>
               </template>
             </div>
-            <div class="video-caption-bar" x-show="currentCaptionText" x-html="currentCaptionText"></div>
+            <div class="video-caption-bar" lang="en" x-show="currentCaptionText" x-html="currentCaptionText"></div>
           </div>
         </div>
         </div>
@@ -1590,7 +1626,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
           <button class="btn btn-ghost" @click="loadFactors()" data-en="Try again" data-es="Intentar de nuevo">Try again</button>
         </div>
         <div x-show="!factorsLoading && !factorsError && factors.length === 0" class="state-empty" style="display:none">
-          <span data-en="No published factor scores for this geography. County scores are population-weighted averages of the tract-level factor model, published only when tract coverage clears the recorded threshold. A county shown empty was withheld, not forgotten." data-es="No hay puntajes de factores publicados para esta geografía. Los puntajes de condado son promedios ponderados por población del modelo de factores por sección censal, publicados solo cuando la cobertura de secciones supera el umbral registrado. Si un condado aparece vacío, es porque se omitió a propósito, no por olvido.">No published factor scores for this geography. County scores are population-weighted averages of the tract-level factor model, published only when tract coverage clears the recorded threshold. A county shown empty was withheld, not forgotten.</span>
+          <span data-en="No published factor scores for this geography. County scores are population-weighted averages of the tract-level factor model, published only when tract coverage clears the recorded threshold. A county shown empty was withheld, not forgotten." data-es="No hay puntajes factoriales publicados para esta geografía. Los puntajes de condado son promedios ponderados por población del modelo de factores por sección censal, publicados solo cuando la cobertura de secciones supera el umbral registrado. Si un condado aparece vacío, es porque se omitió a propósito, no por olvido.">No published factor scores for this geography. County scores are population-weighted averages of the tract-level factor model, published only when tract coverage clears the recorded threshold. A county shown empty was withheld, not forgotten.</span>
         </div>
 
         <div x-show="!factorsLoading && !factorsError && factors.length > 0" style="display:none" class="card card-spectral">
@@ -1612,13 +1648,13 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             </template>
           </div>
           <p class="chart-note" data-en="Each column is a z-score compared with the average across Wisconsin counties: the shared line is 0, columns rising above it are higher than average, and columns hanging below are lower. The score is printed above each column. Heights stop at |z| = 3." data-es="Cada columna es un puntaje z frente al promedio de los condados de Wisconsin: la línea compartida es 0, las columnas que suben están por encima del promedio y las que cuelgan están por debajo. El puntaje se imprime sobre cada columna. La altura se detiene en |z| = 3.">Each column is a z-score compared with the average across Wisconsin counties: the shared line is 0, columns rising above it are higher than average, and columns hanging below are lower. The score is printed above each column. Heights stop at |z| = 3.</p>
-          <p class="chart-note" x-show="factors.some(f => (f.analysis_vintage || '').endsWith('-popw'))" style="display:none" data-en="These county columns are population-weighted averages of the tract-level factor scores, published with a bootstrap interval and coverage recorded in the data." data-es="Estas columnas de condado son promedios ponderados por población de los puntajes de factores por sección censal, publicados con un intervalo bootstrap y una cobertura registrados en los datos.">These county columns are population-weighted averages of the tract-level factor scores, published with a bootstrap interval and coverage recorded in the data.</p>
+          <p class="chart-note" x-show="factors.some(f => (f.analysis_vintage || '').endsWith('-popw'))" style="display:none" data-en="These county columns are population-weighted averages of the tract-level factor scores, published with a bootstrap interval and coverage recorded in the data." data-es="Estas columnas de condado son promedios ponderados por población de los puntajes factoriales por sección censal, publicados con un intervalo bootstrap y una cobertura registrados en los datos.">These county columns are population-weighted averages of the tract-level factor scores, published with a bootstrap interval and coverage recorded in the data.</p>
 
           <!-- DATAVIZ-RULES rule 4: identical data, non-visual path. The bars
                themselves stay hand-rolled on purpose — see the report: they are a
                DIVERGING encoding around zero, which buildBarChart cannot express. -->
           <table class="visually-hidden">
-            <caption data-en="Factor scores" data-es="Puntajes de factores">Factor scores</caption>
+            <caption data-en="Factor scores" data-es="Puntajes factoriales">Factor scores</caption>
             <thead>
               <tr>
                 <th scope="col" data-en="Factor" data-es="Factor">Factor</th>
@@ -1721,7 +1757,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
             <button class="video-play-btn" x-show="!playing" @click="play()" aria-label="Play video" data-en-aria-label="Play video" data-es-aria-label="Reproducir video">
               <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
             </button>
-            <div class="video-stats-bar" x-show="overlayStats.length > 0">
+            <div class="video-stats-bar" lang="en" x-show="overlayStats.length > 0">
               <template x-for="stat in overlayStats" :key="stat.label">
                 <span class="video-stat" :class="{accent: stat.accent}">
                   <span class="vs-label" x-text="stat.label"></span>
@@ -1730,7 +1766,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
                 </span>
               </template>
             </div>
-            <div class="video-caption-bar" x-show="currentCaptionText" x-html="currentCaptionText"></div>
+            <div class="video-caption-bar" lang="en" x-show="currentCaptionText" x-html="currentCaptionText"></div>
           </div>
         </div>
         </div>
@@ -1796,8 +1832,9 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 
               <div x-show="stabilityText" class="composite-stability" x-text="stabilityText"></div>
 
-              <div x-show="compositeContribRows.length > 0" style="overflow-x:auto;">
+              <div x-show="compositeContribRows.length > 0" style="overflow-x:auto;" tabindex="0" role="region" aria-label="Custom Composite Index" data-en-aria-label="Custom Composite Index" data-es-aria-label="Índice compuesto personalizado">
                 <table class="composite-contrib-table">
+                  <caption class="visually-hidden" data-en="Custom Composite Index" data-es="Índice compuesto personalizado">Custom Composite Index</caption>
                   <thead><tr><th data-en="Variable" data-es="Variable">Variable</th><th style="text-align:right;" data-en="Value" data-es="Valor">Value</th><th style="text-align:right;" data-en="Weight" data-es="Ponderación">Weight</th></tr></thead>
                   <tbody>
                     <template x-for="cv in compositeContribRows" :key="cv.id">
@@ -1909,13 +1946,13 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 <footer class="site-footer">
   <p><span data-en="Policy Data Infrastructure · a TresPies LLC project · Apache-2.0" data-es="Policy Data Infrastructure · un proyecto de TresPies LLC · Apache-2.0">Policy Data Infrastructure · a TresPies LLC project · Apache-2.0</span></p>
   <nav class="footer-links" aria-label="Footer" data-en-aria-label="Footer" data-es-aria-label="Pie de página">
-    <a href="https://github.com/DojoGenesis/policy-data-infrastructure" rel="noopener" data-en="Source" data-es="Código fuente">Source</a>
+    <a href="https://github.com/DojoGenesis/policy-data-infrastructure" hreflang="en" rel="noopener" data-en="Source" data-es="Código fuente">Source</a>
     <a href="/data" data-en="Data &amp; citation" data-es="Datos y cómo citar">Data &amp; citation</a>
     <a href="/privacy" data-en="Privacy" data-es="Privacidad">Privacy</a>
     <a href="/accessibility" data-en="Accessibility" data-es="Accesibilidad">Accessibility</a>
-    <a href="https://trespiesdesign.com" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
+    <a href="https://trespiesdesign.com" data-en-href="https://trespiesdesign.com" data-es-href="https://trespiesdesign.com/es/" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
   </nav>
-  <p class="footer-sister"><a href="https://madisonequitydata.org" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
+  <p class="footer-sister"><a href="https://madisonequitydata.org" data-en-href="https://madisonequitydata.org" data-es-href="https://madisonequitydata.org/es/" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
 </footer>
 
 <script src="/static/theme-toggle.js"></script>

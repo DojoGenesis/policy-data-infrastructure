@@ -26,7 +26,7 @@ var correlationVariables = []string{
 // Replaces the former NARI composite index with research-grounded methods.
 type AnalyzeStage struct{}
 
-func (a *AnalyzeStage) Name() string          { return "analyze" }
+func (a *AnalyzeStage) Name() string           { return "analyze" }
 func (a *AnalyzeStage) Dependencies() []string { return []string{"enrich"} }
 
 func (a *AnalyzeStage) Run(ctx context.Context, s store.Store, cfg *Config) error {
@@ -317,7 +317,7 @@ func (a *AnalyzeStage) Run(ctx context.Context, s store.Store, cfg *Config) erro
 		},
 		Results: map[string]interface{}{
 			"ice_scored_tracts": iceCount,
-			"total_tracts":     nTracts,
+			"total_tracts":      nTracts,
 		},
 		Vintage: cfg.Vintage,
 	}

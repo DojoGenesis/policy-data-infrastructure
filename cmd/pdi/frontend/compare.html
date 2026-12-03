@@ -23,7 +23,14 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
 <meta property="og:title" content="Compare Counties | PDI">
 <meta property="og:description" content="Compare two Wisconsin counties side by side, with each county's place among all 72 counties.">
 <meta property="og:image" content="https://policydatainfrastructure.com/static/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Policy Data Infrastructure: open data on Wisconsin counties and census tracts, in English and Spanish.">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="es_US">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Compare Counties | PDI">
+<meta name="twitter:description" content="Compare two Wisconsin counties side by side, with each county's place among all 72 counties.">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/static/pdi-icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
@@ -49,16 +56,20 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
      inline scripts, and the $store.i18n store is registered before deferred
      alpine.min.js can boot. -->
 <script src="/static/lang-toggle.js"></script>
-<!-- Page string registration. lang-toggle.js above is now BLOCKING (see its
-     comment), so window.LangToggle already exists by the time the parser
-     reaches this tag — a plain non-defer script here would work fine too.
-     Kept as `defer` anyway (harmless either way): it still runs before
-     alpine.min.js's own deferred script, since defer scripts execute in
-     document order, so compare.* strings are registered before Alpine's
-     first DOM pass regardless of which valid ordering pattern a given page
-     uses. -->
+<!-- Page string registration. A plain inline script: it runs synchronously
+     as the parser reaches it, right after the blocking lang-toggle.js above,
+     so window.LangToggle already exists and the compare.* strings are
+     registered before Alpine (deferred, below) starts its first DOM pass.
+     (`defer` has no effect on an inline script, so it is not used.) -->
 <script defer src="/static/lib/var-labels.js"></script>
-<script defer>
+<script>
+  // The address names two Wisconsin county codes: hold the space their comparison will
+  // take until it has rendered, so nothing jumps while it loads (see
+  // html.cmp-pair in the page style; init() removes the class).
+  (function () {
+    var q = window.location.search;
+    if (/[?&]geoid1=55\d{3}(?:&|$)/.test(q) && /[?&]geoid2=55\d{3}(?:&|$)/.test(q)) document.documentElement.classList.add('cmp-pair');
+  })();
   window.LangToggle.addStrings({
     'compare.county_a': { en: 'County A', es: 'Condado A' },
     'compare.county_b': { en: 'County B', es: 'Condado B' },
@@ -95,6 +106,8 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
     'compare.ctx_diff_states': { en: 'The two counties are in different states, so a single statewide distribution does not apply.', es: 'Los dos condados están en estados diferentes, así que no aplica una única distribución estatal.' },
     'compare.ctx_unavailable_prefix': { en: 'Statewide context unavailable: ', es: 'Contexto estatal no disponible: ' },
     'compare.no_counties_returned': { en: 'no counties returned', es: 'no se devolvió ningún condado' },
+    'compare.ctx_timeout': { en: 'the request took too long', es: 'la solicitud tardó demasiado' },
+    'compare.request_failed': { en: 'the request could not be completed', es: 'no se pudo completar la solicitud' },
     'compare.comparison_failed_prefix': { en: 'Comparison failed: ', es: 'La comparación falló: ' },
     'compare.api_error': { en: 'API error', es: 'Error de API' },
     'compare.no_direction': { en: 'not compared by higher or lower', es: 'no se compara por más alto o más bajo' },
@@ -204,12 +217,32 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
     flex-wrap: wrap;
     gap: 8px;
     width: 100%;
+    /* Room for the Copy link button deeplink.js adds at start (CLS). */
+    min-height: calc(0.9rem + 12.6px);
   }
+
+  /* ── Space held while a comparison from the address loads (CLS) ──
+     html.cmp-pair is set in <head> when the address names two counties
+     and removed by init() once the comparison has rendered. Until then
+     the page keeps a screen's height (the footer stays out of view while
+     the skeleton, the spinner and the results take turns) and each
+     picker keeps the room of its chosen-county chip. Lighthouse mobile
+     at 412x823, median of five: CLS 0.160 -> 0.008. */
+  main#main { min-height: 80vh; }
+  html.cmp-pair main#main,
+  main#main.is-loading { min-height: 100svh; }
+  html.cmp-pair .selected-county { display: flex !important; }
+  html.cmp-pair .selected-county:has(.selected-county-name:empty) { visibility: hidden; }
+  /* No comparison will run (an unknown code, the county list failed, the
+     same county twice, the comparison failed): init() swaps cmp-pair for
+     cmp-held, which keeps the screen's height so the footer does not jump;
+     the first use of the pickers drops it. */
+  html.cmp-held main#main { min-height: 100svh; }
 
   /* ── Selector row ──────────────────────────────────────────── */
   .selector-row {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     gap: clamp(12px, 2vw, 20px);
     align-items: start;
     margin-bottom: clamp(16px, 2.5vw, 24px);
@@ -218,6 +251,8 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
     display: flex;
     flex-direction: column;
     gap: 8px;
+    min-width: 0;
+    max-width: 100%;
   }
   .selector-label {
     font-size: 0.75rem;
@@ -237,9 +272,13 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
   /* ── Autocomplete dropdown ─────────────────────────────────── */
   .autocomplete {
     position: relative;
+    min-width: 0;
+    max-width: 100%;
   }
   .autocomplete input {
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
     padding: 0.55em 0.75em;
     font-size: 0.875rem;
     font-family: var(--font-sans);
@@ -326,6 +365,7 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
   /* ── Selected county chip ──────────────────────────────────── */
   .selected-county {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     padding: 7px 10px;
@@ -334,16 +374,35 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
     border-radius: var(--r-badge);
     font-size: 0.85rem;
   }
+  /* The name is what wraps: its small basis keeps the population, the
+     code and the clear button on its line at the right. It never gets
+     narrower than its longest word: when the name and those three do not
+     fit on one line (large text, a minimum font size), the three move down
+     as one group, still at the right. Words are never hyphenated; only a
+     word wider than the whole chip breaks. */
   .selected-county-name {
     font-weight: 600;
     color: var(--text);
+    flex: 1 1 6em;
+    min-width: auto;
+    max-width: 100%;
+    overflow-wrap: break-word;
+    hyphens: manual;
+  }
+  .selected-county-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    max-width: 100%;
   }
   .selected-county-pop {
     font-family: var(--font-mono);
     font-size: 0.75rem;
     color: var(--accent);
     font-weight: 600;
-    margin-left: auto;
   }
   .selected-county-geoid {
     font-family: var(--font-mono);
@@ -376,6 +435,9 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
     text-align: center;
     margin-bottom: clamp(20px, 3vw, 32px);
   }
+  /* One width for every label ('Comparar condados' is the widest, about
+     13 em): the label swaps no longer move the centred button (CLS). */
+  .compare-action .btn-primary { min-width: min(14em, 100%); }
 
   /* ── Stat summary line ─────────────────────────────────────── */
   .compare-summary {
@@ -540,6 +602,19 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
     padding: 0.5em 0.8em;
     border-bottom: 1px solid var(--border);
   }
+  /* Room for the theme tally and the headline statistics while the
+     statewide context loads after the rows have shown (CLS): about their
+     height, so what follows is already out of view on a phone. */
+  .ctx-wait {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 300px;
+    padding: 14px 0 4px;
+  }
+  @media (max-width: 700px) {
+    .ctx-wait { min-height: 590px; }
+  }
   .skeleton-bar {
     height: 11px;
     border-radius: 3px;
@@ -567,7 +642,7 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
   /* ── Responsive ────────────────────────────────────────────── */
   @media (max-width: 700px) {
     .selector-row {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
     .selector-vs {
       padding-top: 0;
@@ -614,6 +689,8 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
     border-radius: var(--r-card);
     padding: clamp(12px, 2vw, 18px);
     margin-bottom: 14px;
+    /* For the large-text rule on .scoreboard-grid (see @container below). */
+    container-type: inline-size;
   }
   .scoreboard-head {
     display: flex;
@@ -671,11 +748,15 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
 
   .scoreboard-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    /* 180px at normal text; with large text the minimum grows with it
+       (11.25rem), so the columns drop to fewer, wider ones instead of
+       staying narrower than a word like 'Transportation'. */
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(180px, 11.25rem)), 1fr));
     gap: 10px;
     margin-top: 12px;
   }
   .scoreboard-stat {
+    overflow-wrap: break-word;
     padding: 9px 11px;
     background: var(--plane-base);
     border: 1px solid var(--border);
@@ -951,8 +1032,15 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
     font-weight: 600;
     letter-spacing: 0.02em;
     white-space: nowrap;
+    max-width: 100%;
     border: 1px solid transparent;
   }
+  /* Large text on a phone: a chip may wrap rather than run off the card. */
+  @media (max-width: 560px) {
+    .mat-chip { white-space: normal; }
+  }
+  /* Long code names in the method notes wrap at large text sizes. */
+  main#main code { overflow-wrap: anywhere; }
   .mat-large {
     color: var(--text);
     border-color: color-mix(in srgb, var(--accent) 45%, transparent);
@@ -1020,6 +1108,7 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
     border: 1px solid color-mix(in srgb, var(--gated) 30%, transparent);
     border-radius: var(--r-card);
   }
+  .scoreboard .ctx-banner { margin: 12px 0 0; }
 
   /* Methods disclosure — every statistic on the page states its formula */
   .methods {
@@ -1065,7 +1154,30 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
 
   @media (max-width: 720px) {
     .zcell { width: 96px; }
+    /* Two columns, or one when a half is under 7.5rem (large text on a
+       phone), so no column gets narrower than an ordinary word. */
+    .scoreboard-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(7.5rem, calc(50% - 5px))), 1fr)); }
+  }
+  /* Below 360 px a half can be narrower than a long word ('socioeconómica'
+     needs 132 px): there the two columns size to their longest words. */
+  @media (max-width: 359px) {
     .scoreboard-grid { grid-template-columns: 1fr 1fr; }
+  }
+  /* Only when the scoreboard card is narrower than 16rem: with enlarged
+     text on a phone, never at the default size on a 320 px or wider screen
+     (the card's inside is 262 px there). Two columns, or one when a half is
+     under 7.5rem, and the stats no longer push the page sideways; a long
+     word may then break at a syllable, never within 4 characters of
+     either end, and a word under 10 characters stays whole in Chrome. */
+  @container (max-width: 16rem) {
+    .scoreboard-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(7.5rem, calc(50% - 5px))), 1fr)); }
+    .scoreboard-stat {
+      min-width: 0;
+      hyphens: auto;
+      hyphenate-limit-chars: 10 4 4;
+      -webkit-hyphenate-limit-before: 4;
+      -webkit-hyphenate-limit-after: 4;
+    }
   }
 
   /* ── Light theme: county colours as text ──────────────────────────
@@ -1215,6 +1327,9 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
     .cmp-sort select { padding-right: 2.4em; width: auto; flex: 1 1 12em; min-width: 0; }
     .cmp-sort .cmp-sort-dir { cursor: pointer; white-space: nowrap; }
     .compare-table-wrap { overflow-x: visible; position: relative; }
+    /* The loading skeleton's column heads ran 80 px past a 375 px screen
+       (the results here are cards, with no header row): bars only. */
+    .skeleton-table thead { display: none; }
     .compare-table,
     .compare-table tbody { display: block; width: 100%; }
     .compare-table thead {
@@ -1232,7 +1347,9 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
     }
     .compare-table tbody tr {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      /* Two columns, or one when a half is under 7.5rem (large text), as
+         .scoreboard-grid above. */
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, max(7.5rem, calc(50% - 6px))), 1fr));
       gap: 6px 12px;
       padding: 12px 14px;
       border-bottom: 1px solid var(--border);
@@ -1262,6 +1379,8 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
       text-transform: uppercase;
       color: var(--muted);
       margin-bottom: 2px;
+      overflow-wrap: break-word;
+      hyphens: manual;
     }
     .compare-table tbody td.val,
     .compare-table tbody td.delta { text-align: left; white-space: normal; }
@@ -1310,7 +1429,7 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
      twice — a double county-list fetch and a duplicate
      PDIDeepLink.autoInjectCopyButton() call. Same defect fixed in map.html /
      county.html. Do not re-add it. -->
-<main id="main" class="wrap" x-data="compareTool()" style="min-height:80vh">
+<main id="main" class="wrap" x-data="compareTool()" :class="{ 'is-loading': compareLoading }">
 
   <!-- ── Toolbar: heading + back link ──────────────── -->
   <div class="compare-toolbar">
@@ -1390,9 +1509,11 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
       </div>
       <div x-show="selectedName1" x-cloak class="selected-county">
         <span class="selected-county-name" x-text="cn(selectedName1)"></span>
-        <span class="selected-county-pop" x-show="selectedPop1" x-text="fmtNum(selectedPop1)"></span>
-        <span class="selected-county-geoid" x-text="geoid1"></span>
-        <button class="selected-county-clear" @click="clearCounty('a')" aria-label="Clear county A" data-en-aria-label="Clear county A" data-es-aria-label="Borrar condado A">&times;</button>
+        <span class="selected-county-meta">
+          <span class="selected-county-pop" x-show="selectedPop1" x-text="fmtNum(selectedPop1)"></span>
+          <span class="selected-county-geoid" x-text="geoid1"></span>
+          <button class="selected-county-clear" @click="clearCounty('a')" aria-label="Clear county A" data-en-aria-label="Clear county A" data-es-aria-label="Borrar condado A">&times;</button>
+        </span>
       </div>
       <div x-show="countyError1" x-cloak role="alert" class="selector-error" x-text="countyError1"></div>
     </div>
@@ -1463,9 +1584,11 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
       </div>
       <div x-show="selectedName2" x-cloak class="selected-county">
         <span class="selected-county-name" x-text="cn(selectedName2)"></span>
-        <span class="selected-county-pop" x-show="selectedPop2" x-text="fmtNum(selectedPop2)"></span>
-        <span class="selected-county-geoid" x-text="geoid2"></span>
-        <button class="selected-county-clear" @click="clearCounty('b')" aria-label="Clear county B" data-en-aria-label="Clear county B" data-es-aria-label="Borrar condado B">&times;</button>
+        <span class="selected-county-meta">
+          <span class="selected-county-pop" x-show="selectedPop2" x-text="fmtNum(selectedPop2)"></span>
+          <span class="selected-county-geoid" x-text="geoid2"></span>
+          <button class="selected-county-clear" @click="clearCounty('b')" aria-label="Clear county B" data-en-aria-label="Clear county B" data-es-aria-label="Borrar condado B">&times;</button>
+        </span>
       </div>
       <div x-show="countyError2" x-cloak role="alert" class="selector-error" x-text="countyError2"></div>
     </div>
@@ -1482,14 +1605,14 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
       :disabled="compareLoading || !geoid1 || !geoid2"
       x-text="compareLoading ? $store.i18n.t('compare.comparing_btn') : $store.i18n.t('compare.compare_btn')"
       style="font-size:0.92rem;padding:0.5em 1.6em;"
-    ></button>
+    >&nbsp;</button>
     <div x-show="compareError" x-cloak role="alert" style="margin-top:8px;color:var(--gated);font-size:0.78rem;" x-text="compareError"></div>
     <!-- Announced once a comparison has finished loading. -->
     <p class="visually-hidden" role="status" aria-live="polite" x-text="readyStatus"></p>
   </div>
 
   <!-- ═════════════ SKELETON (initial) ═══════════ -->
-  <div x-show="initialSkeleton" x-cloak>
+  <div x-show="initialSkeleton" x-cloak aria-hidden="true">
     <div class="compare-table-wrap">
       <table class="skeleton-table">
         <thead>
@@ -1521,20 +1644,17 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
   </div>
 
   <!-- ═════════════ LOADING ═════════════════════ -->
-  <div x-show="compareLoading" x-cloak class="loader" style="margin:clamp(40px,5vw,60px) 0;">
+  <div x-show="compareLoading && !compared" x-cloak class="loader" style="margin:clamp(40px,5vw,60px) 0;">
     <div class="loader-spinner"></div>
     <p style="margin-top:10px;color:var(--muted);font-size:0.82rem;" data-en="Comparing counties…" data-es="Comparando condados…">Comparing counties…</p>
   </div>
 
   <!-- ═══════════════ RESULTS ════════════════════ -->
+  <!-- Shown as soon as the comparison answers; the statewide context fills
+       in afterwards. While it loads, .ctx-wait below holds the room of the
+       theme tally and the headline statistics, so the rows sit about where
+       they will stay (CLS). -->
   <div x-show="compared && !compareError" x-cloak>
-
-    <!-- ── Degraded-context banner (statewide distribution unavailable) ── -->
-    <div class="ctx-banner" x-show="compared && ctxError" x-cloak>
-      <span>⚠</span>
-      <span x-text="ctxError"></span>
-      <span data-en="Showing raw differences only — statewide rank, standardized gap and materiality are unavailable." data-es="Mostrando solo diferencias brutas — el puesto estatal, la brecha estandarizada y la materialidad no están disponibles.">Showing raw differences only — statewide rank, standardized gap and materiality are unavailable.</span>
-    </div>
 
     <!-- ── Scoreboard: head-to-head record + standardized headline ────── -->
     <div class="scoreboard" x-show="mergedDiffs.length > 0">
@@ -1542,6 +1662,24 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
         <div class="scoreboard-verdict">
           <span x-text="recordHeadline"></span>
         </div>
+      </div>
+
+      <!-- ── Degraded-context banner (statewide distribution unavailable) ──
+           Here, where the context would have been, rather than above the
+           card: arriving after the rows, it then moves nothing in view (CLS). -->
+      <div class="ctx-banner" x-show="compared && ctxError" x-cloak>
+        <span>⚠</span>
+        <span x-text="ctxError"></span>
+        <span data-en="Showing raw differences only — statewide rank, standardized gap and materiality are unavailable." data-es="Mostrando solo diferencias brutas — el puesto estatal, la brecha estandarizada y la materialidad no están disponibles.">Showing raw differences only — statewide rank, standardized gap and materiality are unavailable.</span>
+      </div>
+
+      <!-- Statewide context still loading: hold its room (see .ctx-wait). -->
+      <div class="ctx-wait" x-show="ctxLoading" x-cloak aria-hidden="true">
+        <div class="skeleton-bar" style="width:40%"></div>
+        <div class="skeleton-bar" style="width:85%"></div>
+        <div class="skeleton-bar" style="width:70%"></div>
+        <div class="skeleton-bar" style="width:80%"></div>
+        <div class="skeleton-bar" style="width:60%"></div>
       </div>
 
       <!-- Higher value, counted inside each theme. Different themes are never added into one score. -->
@@ -1715,6 +1853,7 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
     <div class="compare-table-wrap" x-show="displayedDiffs.length > 0" tabindex="0" role="region"
          aria-label="Indicator comparison table" data-en-aria-label="Indicator comparison table" data-es-aria-label="Tabla de comparación de indicadores">
       <table class="compare-table" role="table">
+        <caption class="visually-hidden" data-en="Indicator comparison table" data-es="Tabla de comparación de indicadores">Indicator comparison table</caption>
         <thead>
           <tr role="row">
             <th scope="col" role="columnheader" :aria-sort="ariaSort('name')" :class="{ sorted: sortCol === 'name' }">
@@ -1855,7 +1994,7 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
 
           <dt data-en="Counties between" data-es="Condados intermedios">Counties between</dt>
           <dd>
-            <span data-en="The count of other counties in the state whose value falls strictly between the two selected counties. This is exact and assumption-free: it answers &quot;how much of the state sits in this gap?&quot; A large SD gap with zero counties between means both counties are outliers at the same end of the distribution." data-es="El número de otros condados del estado cuyo valor cae estrictamente entre los dos condados seleccionados. Esto es exacto y no depende de ningún supuesto: responde a &quot;¿cuánto del estado se encuentra en esta brecha?&quot; Una brecha de DE grande con cero condados en medio significa que ambos condados son atípicos en el mismo extremo de la distribución.">The count of other counties in the state whose value falls strictly between the two selected counties. This is exact and assumption-free: it answers "how much of the state sits in this gap?" A large SD gap with zero counties between means both counties are outliers at the same end of the distribution.</span>
+            <span data-en="The count of other counties in the state whose value falls strictly between the two selected counties. This is exact and assumption-free: it answers &quot;how much of the state sits in this gap?&quot; A large SD gap with zero counties between means both counties are outliers at the same end of the distribution." data-es="El número de otros condados del estado cuyo valor cae estrictamente entre los dos condados seleccionados. Esto es exacto y no depende de ningún supuesto: responde a «¿cuánto del estado se encuentra en esta brecha?» Una brecha de DE grande con cero condados en medio significa que ambos condados son atípicos en el mismo extremo de la distribución.">The count of other counties in the state whose value falls strictly between the two selected counties. This is exact and assumption-free: it answers "how much of the state sits in this gap?" A large SD gap with zero counties between means both counties are outliers at the same end of the distribution.</span>
           </dd>
 
           <dt data-en="Reliability dots" data-es="Puntos de confiabilidad">Reliability dots</dt>
@@ -1949,13 +2088,13 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
 <footer class="site-footer">
   <p><span data-en="Policy Data Infrastructure · a TresPies LLC project · Apache-2.0" data-es="Policy Data Infrastructure · un proyecto de TresPies LLC · Apache-2.0">Policy Data Infrastructure · a TresPies LLC project · Apache-2.0</span></p>
   <nav class="footer-links" aria-label="Footer" data-en-aria-label="Footer" data-es-aria-label="Pie de página">
-    <a href="https://github.com/DojoGenesis/policy-data-infrastructure" rel="noopener" data-en="Source" data-es="Código fuente">Source</a>
+    <a href="https://github.com/DojoGenesis/policy-data-infrastructure" hreflang="en" rel="noopener" data-en="Source" data-es="Código fuente">Source</a>
     <a href="/data" data-en="Data &amp; citation" data-es="Datos y cómo citar">Data &amp; citation</a>
     <a href="/privacy" data-en="Privacy" data-es="Privacidad">Privacy</a>
     <a href="/accessibility" data-en="Accessibility" data-es="Accesibilidad">Accessibility</a>
-    <a href="https://trespiesdesign.com" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
+    <a href="https://trespiesdesign.com" data-en-href="https://trespiesdesign.com" data-es-href="https://trespiesdesign.com/es/" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
   </nav>
-  <p class="footer-sister"><a href="https://madisonequitydata.org" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
+  <p class="footer-sister"><a href="https://madisonequitydata.org" data-en-href="https://madisonequitydata.org" data-es-href="https://madisonequitydata.org/es/" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
 </footer>
 
 <script src="/static/theme-toggle.js"></script>
@@ -1971,6 +2110,8 @@ function compareTool() {
   // new array is in place. rowsCache is replaced wholesale, never mutated.
   let rowsCache = [];
   let rowsVer = 0;
+  // How long the statewide-context request may take (see loadStateContext()).
+  const CTX_TIMEOUT_MS = 8000;
   return {
     // Bumped once per rebuild of rowsCache (see recompute()).
     rowsVersion: 0,
@@ -2162,15 +2303,22 @@ function compareTool() {
       const q = norm(raw);
       const digits = raw.replace(/\D/g, '');
       // Only the generic word ('county', 'condado de'): every county.
-      if (!q && !digits) return this.countyList;
+      // Punctuation alone ('.', '--'): none (seam S3).
+      if (!q && !digits) return (L && L.isGenericCountyQuery && L.isGenericCountyQuery(raw)) ? this.countyList : [];
+      // A prefix of the full API name ('dane c' -> 'Dane County'), never a
+      // substring, ranked after the name hits (seam S3).
+      const plain = (L && L.plain) ? L.plain : null;
+      const pre = plain ? plain(raw) : '';
       const exact = [];
       const rest = [];
+      const prefix = [];
       for (const c of this.countyList) {
         const n = norm(c.name || '');
         if (q && n === q) exact.push(c);
         else if ((q && n.includes(q)) || (digits && digits === raw && c.geoid.includes(digits))) rest.push(c);
+        else if (pre && plain(c.name || '').startsWith(pre)) prefix.push(c);
       }
-      return exact.concat(rest);
+      return exact.concat(rest, prefix);
     },
 
     // API names (English, 'Dane County'): kept for URLs, the chat context,
@@ -2362,8 +2510,10 @@ function compareTool() {
       }
 
       const asc = this.sortAsc;
-      // Ties (and rows with no value) keep one order, by the name shown:
-      // the API returns its differences in no fixed order.
+      // Ties (and rows with no value) keep one order, by the name shown.
+      // The API returns its differences sorted by variable_id, then vintage,
+      // which is not the order of the shown names; this keeps the page's
+      // order independent of it.
       const nameKey = (d) => (d.name || d.variable_id || '').toLowerCase();
       const tie = (a, b) => nameKey(a).localeCompare(nameKey(b)) || String(a.variable_id).localeCompare(String(b.variable_id));
       const primary = (a, b) => {
@@ -2933,12 +3083,23 @@ function compareTool() {
       // The tab title names the two counties once a comparison is loaded,
       // and follows an in-place language switch (this effect runs after
       // lang-toggle.js has reset the title to the page's generic one).
+      // The generic titles are the page's own: on a pair URL the server
+      // writes the pair's title into <title> and pdi:title-es.
       const baseTitleEn = 'Compare Counties | PDI';
-      const metaEs = document.querySelector('meta[name="pdi:title-es"]');
-      const baseTitleEs = (metaEs && metaEs.getAttribute('content')) || baseTitleEn;
+      const baseTitleEs = 'Comparar condados | PDI';
+      // Until the comparison from the address has resolved, keep the title
+      // the server wrote (the pair's own title on a pair URL), unless the
+      // language has been switched since.
+      const initialTitle = document.title;
+      const initialES = this.isES;
+      let holdInitial = true;
       Alpine.effect(() => {
         const t = this.comparisonTitle;
-        document.title = t ? t + ' | PDI' : (this.isES ? baseTitleEs : baseTitleEn);
+        if (t) { holdInitial = false; document.title = t + ' | PDI'; return; }
+        const pending = this.initialSkeleton || (this.compareLoading && !this.compareError);
+        if (holdInitial && pending && initialTitle && this.isES === initialES) { document.title = initialTitle; return; }
+        holdInitial = false;
+        document.title = this.isES ? baseTitleEs : baseTitleEn;
       });
 
       // Rebuild the merged rows once whenever one of their inputs changes.
@@ -3008,22 +3169,7 @@ function compareTool() {
         self.syncURL();
       });
 
-      let unknownCounty = false;
-      if (g1) {
-        const c1 = this.countyList.find(c => c.geoid === g1);
-        if (c1) this.selectCountySilent('a', c1); else unknownCounty = true;
-      }
-      if (g2) {
-        const c2 = this.countyList.find(c => c.geoid === g2);
-        if (c2) this.selectCountySilent('b', c2); else unknownCounty = true;
-      }
-
-      // Say why no comparison ran when the address carries a bad or repeated county.
-      if (unknownCounty) {
-        this.compareError = this.t('compare.unknown_county');
-      } else if (g1 && g2 && g1 === g2) {
-        this.compareError = this.t('compare.select_different');
-      }
+      this.selectAddressCounties(false);
 
       if (g1 && g2 && g1 !== g2 && this.geoid1 && this.geoid2) {
         await this.loadVariables();
@@ -3058,6 +3204,26 @@ function compareTool() {
         this.ensureAggregateContext();
       }
 
+      // The comparison from the address has rendered: stop holding its
+      // space (see html.cmp-pair in the page style). None ran or it failed:
+      // keep the screen's height (cmp-held) until the pickers are used.
+      this.$nextTick(() => {
+        const root = document.documentElement;
+        if (root.classList.contains('cmp-pair') && (!this.compared || this.compareError)) {
+          root.classList.replace('cmp-pair', 'cmp-held');
+          const main = document.getElementById('main');
+          const release = () => {
+            root.classList.remove('cmp-held');
+            main.removeEventListener('input', release);
+            main.removeEventListener('click', release);
+          };
+          main.addEventListener('input', release);
+          main.addEventListener('click', release);
+        } else {
+          root.classList.remove('cmp-pair');
+        }
+      });
+
       this.loadVariables();  // fire-and-forget background load
 
       // Tell the chat adapter about the page context
@@ -3074,19 +3240,65 @@ function compareTool() {
 
     async loadCounties() {
       if (this.countyListLoading) return;
+      // The failure init() reported under the Compare button, if any: a
+      // later load (a picker's focus or Retry) replaces or clears it.
+      const prevError = this.countyListError;
+      const stale = () => !!prevError && this.compareError === prevError;
       this.countyListLoading = true;
       this.countyListError = '';
       try {
         const resp = await fetch('/v1/policy/geographies?level=county&state_fips=55&limit=100');
-        if (!resp.ok) throw new Error(this.t('compare.api_error') + `: ${resp.status} ${resp.statusText}`);
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
         const data = await resp.json();
         this.countyList = (data.items || []).sort((a, b) =>
           (a.name || '').localeCompare(b.name || '')
         );
+        // The list is here now: choose the address's counties after all,
+        // so the comparison is offered (see selectAddressCounties()).
+        if (stale()) this.selectAddressCounties(true);
       } catch (e) {
-        this.countyListError = this.t('load.failed') + ': ' + e.message;
+        // 'HTTP 503' is appended as is; the browser's own (English) text
+        // never is.
+        const msg = e && e.message;
+        const isStale = stale();
+        this.countyListError = this.t('load.failed') + ': '
+          + (/^HTTP \d+$/.test(msg) ? msg : this.t('compare.request_failed'));
+        if (isStale) this.compareError = this.countyListError;
       } finally {
         this.countyListLoading = false;
+      }
+    },
+
+    // Choose the counties the address names (geoid1, geoid2) and say under
+    // the Compare button why no comparison can run: the county list failed
+    // to load (it makes every code look unknown; the pickers keep their
+    // Retry), a code is not a Wisconsin county, or both are the same.
+    // Called by init(), and again by loadCounties() once a list that had
+    // failed has loaded; keepTyped then leaves alone a picker the visitor
+    // has typed in meanwhile.
+    selectAddressCounties(keepTyped) {
+      const params = new URLSearchParams(window.location.search);
+      const g1 = params.get('geoid1');
+      const g2 = params.get('geoid2');
+      let unknownCounty = false;
+      if (g1) {
+        const c1 = this.countyList.find(c => c.geoid === g1);
+        if (!c1) unknownCounty = true;
+        else if (!(keepTyped && String(this.search1 || '').trim())) this.selectCountySilent('a', c1);
+      }
+      if (g2) {
+        const c2 = this.countyList.find(c => c.geoid === g2);
+        if (!c2) unknownCounty = true;
+        else if (!(keepTyped && String(this.search2 || '').trim())) this.selectCountySilent('b', c2);
+      }
+      if ((g1 || g2) && this.countyListError) {
+        this.compareError = this.countyListError;
+      } else if (unknownCounty) {
+        this.compareError = this.t('compare.unknown_county');
+      } else if (g1 && g2 && g1 === g2) {
+        this.compareError = this.t('compare.select_different');
+      } else {
+        this.compareError = '';
       }
     },
 
@@ -3128,12 +3340,13 @@ function compareTool() {
       this.ctxN = 0;
 
       const diffs = this.result?.differences || [];
-      if (diffs.length === 0) return;
+      if (diffs.length === 0) { this.ctxLoading = false; return; }
 
       const s1 = (this.geoid1 || '').slice(0, 2);
       const s2 = (this.geoid2 || '').slice(0, 2);
       if (!s1 || s1 !== s2) {
         this.ctxError = this.t('compare.ctx_diff_states');
+        this.ctxLoading = false;
         return;
       }
       this.ctxStateFips = s1;
@@ -3141,6 +3354,11 @@ function compareTool() {
 
       const varIds = diffs.map(d => d.variable_id);
       this.ctxLoading = true;
+      // A request that has not answered after CTX_TIMEOUT_MS is given up:
+      // the page falls through to the context-error banner (raw differences
+      // only) instead of waiting on it.
+      const ctl = window.AbortController ? new AbortController() : null;
+      const timer = ctl ? setTimeout(() => ctl.abort(), CTX_TIMEOUT_MS) : 0;
       try {
         const resp = await fetch('/v1/policy/query', {
           method: 'POST',
@@ -3151,8 +3369,9 @@ function compareTool() {
             variable_ids: varIds,
             limit: 500,
           }),
+          signal: ctl ? ctl.signal : undefined,
         });
-        if (!resp.ok) throw new Error(this.t('compare.api_error') + `: ${resp.status}`);
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
         const data = await resp.json();
         const items = data.items || [];
         if (items.length === 0) throw new Error(this.t('compare.no_counties_returned'));
@@ -3160,10 +3379,17 @@ function compareTool() {
         this.ctxN = items.length;
         this.stateDist = this.buildDistributions(items, varIds);
       } catch (e) {
-        this.ctxError = this.t('compare.ctx_unavailable_prefix') + e.message + '.';
+        // Never the browser's own (English) text: the timeout, the page's
+        // own reasons, or a translated phrase for anything else.
+        const msg = e && e.message;
+        const why = (e && e.name === 'AbortError') ? this.t('compare.ctx_timeout')
+          : (/^HTTP \d+$/.test(msg) || msg === this.t('compare.no_counties_returned')) ? msg
+          : this.t('compare.request_failed');
+        this.ctxError = this.t('compare.ctx_unavailable_prefix') + why + '.';
         this.stateDist = {};
         this.ctxN = 0;
       } finally {
+        clearTimeout(timer);
         this.ctxLoading = false;
       }
     },
@@ -3506,10 +3732,20 @@ function compareTool() {
 
         if (!resp.ok) {
           const err = await resp.json().catch(() => ({}));
-          throw new Error(this.isES ? this.t('compare.err_generic') : (err.error || this.t('compare.api_error') + `: ${resp.status}`));
+          // Only the status travels: the server's own text is not shown.
+          throw new Error(`HTTP ${resp.status}`);
         }
 
         this.result = await resp.json();
+        // Build the rows before anything renders them. Left to the effect
+        // in init() alone, the headline rendered before the rebuild and did
+        // not update after it: it said '0 indicators' (over 29 rows) until
+        // the statewide context arrived. The effect's own rebuild that
+        // follows changes nothing.
+        this.recompute();
+        // The rows show now; .ctx-wait holds the context's room from the
+        // same render on (loadStateContext() clears ctxLoading).
+        this.ctxLoading = true;
         this.compared = true;
 
         // Tell the chat adapter which two counties we're comparing
@@ -3530,8 +3766,10 @@ function compareTool() {
         }
 
         // Statewide distribution powers rank, standardized gap and
-        // materiality. Loaded after the comparison renders so a slow or
-        // failed context request never blocks the core result.
+        // materiality. Loaded after the comparison renders (the results
+        // show once compared is true, without waiting for this), so a slow
+        // or failed context request never blocks the core result; it gives
+        // up after CTX_TIMEOUT_MS. Only the Compare button waits for it.
         await this.loadStateContext();
 
         // The distribution card only exists once statewide context lands.
@@ -3541,8 +3779,13 @@ function compareTool() {
           if (window.TPMotion) window.TPMotion.reveals('.reveal');
         });
       } catch (e) {
-        this.compareError = this.t('compare.comparison_failed_prefix') + e.message;
+        // 'HTTP 500' is shown as is; the browser's own (English) text for a
+        // network or parse failure never is.
+        const msg = e && e.message;
+        this.compareError = this.t('compare.comparison_failed_prefix')
+          + (/^HTTP \d+$/.test(msg) ? msg : this.t('compare.request_failed'));
       } finally {
+        this.ctxLoading = false;
         this.compareLoading = false;
       }
     },
@@ -3646,8 +3889,8 @@ function compareTool() {
     // '73.5 mil' / '1.2 millones' in Spanish (seam FS5).
     abbr(v) {
       const es = this.isES;
-      if (Math.abs(v) >= 1000000) return (v / 1000000).toFixed(1) + (es ? ' millones' : 'M');
-      return (v / 1000).toFixed(1) + (es ? ' mil' : 'K');
+      if (Math.abs(v) >= 1000000) return (v / 1000000).toFixed(1) + (es ? '\u00a0millones' : 'M');
+      return (v / 1000).toFixed(1) + (es ? '\u00a0mil' : 'K');
     },
 
     fmtVal(value, unit) {

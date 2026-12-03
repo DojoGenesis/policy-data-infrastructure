@@ -66,20 +66,20 @@ const hudPITDefaultURL = ""
 // Extend this map to cover additional states or CoCs as needed.
 var cocCountyFIPS = map[string][]string{
 	// Wisconsin CoCs
-	"WI-500": {"55025"},         // Balance of State CoC — primarily Dane County
-	"WI-501": {"55079"},         // Milwaukee City and County CoC
-	"WI-502": {"55101"},         // Racine City and County CoC
-	"WI-503": {"55009"},         // Brown County (Green Bay area)
-	"WI-506": {"55025"},         // Madison/Dane — overlaps with WI-500 for Dane County
-	"WI-507": {"55139"},         // Waukesha County CoC
+	"WI-500": {"55025"}, // Balance of State CoC — primarily Dane County
+	"WI-501": {"55079"}, // Milwaukee City and County CoC
+	"WI-502": {"55101"}, // Racine City and County CoC
+	"WI-503": {"55009"}, // Brown County (Green Bay area)
+	"WI-506": {"55025"}, // Madison/Dane — overlaps with WI-500 for Dane County
+	"WI-507": {"55139"}, // Waukesha County CoC
 
 	// Illinois sample CoCs
-	"IL-510": {"17031"},         // Chicago CoC — Cook County
-	"IL-511": {"17043"},         // Cook County CoC (suburban)
+	"IL-510": {"17031"}, // Chicago CoC — Cook County
+	"IL-511": {"17043"}, // Cook County CoC (suburban)
 
 	// Minnesota sample CoCs
-	"MN-500": {"27053"},         // Minneapolis/Hennepin County CoC
-	"MN-501": {"27123"},         // Ramsey County/St. Paul CoC
+	"MN-500": {"27053"}, // Minneapolis/Hennepin County CoC
+	"MN-501": {"27123"}, // Ramsey County/St. Paul CoC
 }
 
 // countyCoCIndex builds the reverse map: county FIPS → list of CoC codes.
@@ -271,11 +271,11 @@ type pitRecord struct {
 
 // hudPITColIdx holds the column indices for the PIT CSV.
 type hudPITColIdx struct {
-	cocCode    int
-	total      int
-	sheltered  int
+	cocCode     int
+	total       int
+	sheltered   int
 	unsheltered int
-	chronic    int
+	chronic     int
 }
 
 // findHUDPITCols scans the header row for PIT column names.
@@ -386,7 +386,7 @@ func (s *hudPITSource) fetchAll(ctx context.Context) (map[string]*pitRecord, err
 		}
 
 		rec := &pitRecord{
-			cocCode:     cocCode,
+			cocCode:       cocCode,
 			totalHomeless: parseCount(row[idx.total]),
 			sheltered:     parseCount(row[idx.sheltered]),
 			unsheltered:   parseCount(row[idx.unsheltered]),

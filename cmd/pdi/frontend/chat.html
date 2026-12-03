@@ -9,7 +9,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.add('nav-failed');}});})(document);</script>
 <style>html.motion-failed .reveal,html.motion-failed .reveal.in{opacity:1!important;transform:none!important;transition:none!important}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chat — PDI</title>
+<title>Chat with the data — PDI</title>
 <meta name="description" content="Ask questions about Wisconsin county data and the 2026 campaign positions. An outside AI model writes the answers.">
 <meta name="pdi:title-es" content="Chat con los datos — PDI">
 <meta name="pdi:description-es" content="Haz preguntas sobre los datos de los condados de Wisconsin y las posiciones de las campañas de 2026. Un modelo de IA externo escribe las respuestas.">
@@ -20,10 +20,17 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Policy Data Infrastructure">
 <meta property="og:url" content="https://policydatainfrastructure.com/chat">
-<meta property="og:title" content="Chat — PDI">
+<meta property="og:title" content="Chat with the data — PDI">
 <meta property="og:description" content="Ask questions about Wisconsin county data and the 2026 campaign positions. An outside AI model writes the answers.">
 <meta property="og:image" content="https://policydatainfrastructure.com/static/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Policy Data Infrastructure: open data on Wisconsin counties and census tracts, in English and Spanish.">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="es_US">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Chat with the data — PDI">
+<meta name="twitter:description" content="Ask questions about Wisconsin county data and the 2026 campaign positions. An outside AI model writes the answers.">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/static/pdi-icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
@@ -90,8 +97,11 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
   @media (max-width:600px) {
     .chat-input-wrap { padding:10px 16px 12px; }
     /* The conversation gets the screen: suggestions become one scrollable row and go away once a message lands. */
-    .suggest { flex-wrap:nowrap; overflow-x:auto; margin-top:8px; padding-bottom:2px; }
-    .suggest button { flex:0 0 auto; white-space:nowrap; }
+    /* Each chip keeps its own height and shows at most three lines, so the row stays short at any text size; the click still sends the whole question. */
+    .suggest { flex-wrap:nowrap; overflow-x:auto; margin-top:8px; padding-bottom:2px; align-items:flex-start; }
+    .suggest button { flex:0 0 auto; white-space:normal; max-width:min(80vw, 320px); text-align:left; border-radius:var(--r-card); }
+    /* The clamp sits on the chip's inner span: WebKit (Safari, every iOS browser) ignores it on a button, and clipping the span leaves no cut line showing in the padding. */
+    .suggest button span { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
     #messages:not(.is-empty) ~ .chat-input-wrap .suggest { display:none; }
     .chat-stats { display:grid; grid-template-columns:1fr 1fr; }
     .chat-stats .stat-callout { margin:0; padding:6px 8px; }
@@ -99,6 +109,11 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
     .chat-msgs { padding:12px 16px; }
     .msg.system h1 { font-size:1.2rem; margin-bottom:4px; }
     .chat-stats .stat-callout .stat-label { font-size:0.68rem; }
+  }
+  /* A phone held sideways has no height to spare: one line per chip, scrolling sideways, so the row cannot push the input block over the footer. */
+  @media (max-width:600px) and (max-height:480px) {
+    .suggest button { white-space:nowrap; max-width:none; }
+    .suggest button span { display:inline; }
   }
   /* Narrowest phones (320px): a smaller input and Send button so the Spanish placeholder fits, and a tighter greeting so the stat tiles stay inside the log. */
   @media (max-width:360px) {
@@ -286,13 +301,13 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
 <footer class="site-footer">
   <p><span data-en="Policy Data Infrastructure · a TresPies LLC project · Apache-2.0" data-es="Policy Data Infrastructure · un proyecto de TresPies LLC · Apache-2.0">Policy Data Infrastructure · a TresPies LLC project · Apache-2.0</span></p>
   <nav class="footer-links" aria-label="Footer" data-en-aria-label="Footer" data-es-aria-label="Pie de página">
-    <a href="https://github.com/DojoGenesis/policy-data-infrastructure" rel="noopener" data-en="Source" data-es="Código fuente">Source</a>
+    <a href="https://github.com/DojoGenesis/policy-data-infrastructure" hreflang="en" rel="noopener" data-en="Source" data-es="Código fuente">Source</a>
     <a href="/data" data-en="Data &amp; citation" data-es="Datos y cómo citar">Data &amp; citation</a>
     <a href="/privacy" data-en="Privacy" data-es="Privacidad">Privacy</a>
     <a href="/accessibility" data-en="Accessibility" data-es="Accesibilidad">Accessibility</a>
-    <a href="https://trespiesdesign.com" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
+    <a href="https://trespiesdesign.com" data-en-href="https://trespiesdesign.com" data-es-href="https://trespiesdesign.com/es/" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
   </nav>
-  <p class="footer-sister"><a href="https://madisonequitydata.org" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
+  <p class="footer-sister"><a href="https://madisonequitydata.org" data-en-href="https://madisonequitydata.org" data-es-href="https://madisonequitydata.org/es/" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
 </footer>
 
 <script src="/static/theme-toggle.js"></script>
@@ -376,12 +391,15 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
   // Probe these with `typeof`, never as a property of the global object.
   function hasAdapter() { return typeof ChatAdapter !== 'undefined' && ChatAdapter !== null; }
 
-  // Long chips are cut to 82 characters, but never inside a quoted «name»: the cut moves past the closing ».
+  // Long chips are cut at the last word boundary before 82 characters, never inside a word or a quoted name: the cut moves past the closing quote mark.
   function shortChip(q) {
     if (q.length <= 85) return q;
     var cut = 82, open = q.lastIndexOf('\u00ab', cut - 1);
-    if (open !== -1 && q.indexOf('\u00bb', open) >= cut) { cut = q.indexOf('\u00bb', open) + 1; if (q.charAt(cut) === '?') cut++; }
-    return cut >= q.length ? q : q.slice(0, cut) + '\u2026';
+    if (open !== -1 && q.indexOf('\u00bb', open) >= cut) { cut = q.indexOf('\u00bb', open) + 1; if (q.charAt(cut) === '?') cut++; return cut >= q.length ? q : q.slice(0, cut) + '\u2026'; }
+    // Otherwise cut at the last word boundary, never inside a word.
+    var sp = q.lastIndexOf(' ', cut);
+    if (sp > 40) cut = sp;
+    return q.slice(0, cut).replace(/[\s,;:]+$/, '') + '\u2026';
   }
 
   function refreshSuggestions() {
@@ -395,7 +413,11 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
     questions.forEach(function(rawQ) {
       var q = localizeSuggestion(rawQ);
       var b = document.createElement('button');
-      b.textContent = shortChip(q);
+      var label = document.createElement('span');
+      label.textContent = shortChip(q);
+      b.appendChild(label);
+      // The chip's name stays the whole question even when its visible text is cut.
+      if (label.textContent !== q) { b.setAttribute('aria-label', q); }
       b.onclick = function() { input.value = q; send(); };
       sug.appendChild(b);
     });

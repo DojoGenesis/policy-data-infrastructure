@@ -56,15 +56,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/DojoGenesis/policy-data-infrastructure/pkg/store"
 	"github.com/DojoGenesis/policy-data-infrastructure/pkg/stats"
+	"github.com/DojoGenesis/policy-data-infrastructure/pkg/store"
 )
 
 // acsVariable pairs a Census variable code with its human-readable metadata.
 type acsVariable struct {
-	code      string // e.g. "B19013_001E"
-	moeCode   string // margin-of-error companion, e.g. "B19013_001M" (empty if none)
-	varDef    VariableDef
+	code    string // e.g. "B19013_001E"
+	moeCode string // margin-of-error companion, e.g. "B19013_001M" (empty if none)
+	varDef  VariableDef
 }
 
 // acsVariables is the ordered list of ACS variables fetched by ACSSource.

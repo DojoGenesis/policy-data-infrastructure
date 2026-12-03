@@ -11,7 +11,7 @@ import (
 // enrichment, and other geospatial join operations. Currently a no-op stub.
 type EnrichStage struct{}
 
-func (e *EnrichStage) Name() string          { return "enrich" }
+func (e *EnrichStage) Name() string           { return "enrich" }
 func (e *EnrichStage) Dependencies() []string { return []string{"process"} }
 
 func (e *EnrichStage) Run(_ context.Context, _ store.Store, cfg *Config) error {

@@ -146,6 +146,22 @@ func orderedLevels(m map[string]bool) []string {
 
 // ── GET /variables ───────────────────────────────────────────────────────────
 
+// unitValueRange maps a unit to the value_range GET /variables reports for
+// it (seam S6). Any unit not listed (per_1000_households, ratio, index, an
+// empty unit) has no claimed range and the field is omitted: a rate per
+// 1,000 households can exceed 1,000.
+var unitValueRange = map[string]string{
+	"percent":       "0-100",
+	"%":             "0-100",
+	"percent_share": "0-1",
+	"percentile":    "0-1",
+	"flag":          "0/1",
+	"count":         "unbounded",
+	"dollars":       "unbounded",
+	"$":             "unbounded",
+	"rate_per_100k": "unbounded",
+}
+
 // handleListVariables returns the indicator_meta catalog with source info and,
 // for each variable, levels_with_data (contract 5).
 func (p *PolicyPlugin) handleListVariables(c *gin.Context) {
@@ -175,6 +191,8 @@ func (p *PolicyPlugin) handleListVariables(c *gin.Context) {
 		}
 		items = append(items, VariableResponse{
 			ID:             v.VariableID,
+			VariableID:     v.VariableID,
+			ValueRange:     unitValueRange[v.Unit],
 			Name:           v.Name,
 			Description:    v.Description,
 			Unit:           v.Unit,

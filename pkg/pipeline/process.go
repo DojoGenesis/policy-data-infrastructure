@@ -14,7 +14,7 @@ import (
 // writes the derived indicators back to the store.
 type ProcessStage struct{}
 
-func (p *ProcessStage) Name() string          { return "process" }
+func (p *ProcessStage) Name() string           { return "process" }
 func (p *ProcessStage) Dependencies() []string { return []string{"validate"} }
 
 func (p *ProcessStage) Run(ctx context.Context, s store.Store, cfg *Config) error {

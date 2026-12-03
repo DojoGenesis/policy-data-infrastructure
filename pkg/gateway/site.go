@@ -14,6 +14,7 @@ import (
 	"mime"
 	"net/http"
 	"path"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -84,6 +85,12 @@ type SiteOptions struct {
 	// county (seams S8, S15), and /sitemap.xml is generated with every
 	// county page. Nil keeps the generic county head and the static sitemap.
 	Counties map[string]CountyInfo
+
+	// CountyBriefs is the set of county GEOIDs (keys of Counties) that some
+	// stored analysis scopes at county level, the rule narrative.html uses
+	// to open a brief. /narrative?geoid=G for a G in the set gets a head
+	// written for that brief. Nil keeps the generic narrative head.
+	CountyBriefs map[string]bool
 }
 
 // CountyInfo is what the county head needs about one county.
@@ -111,7 +118,12 @@ type site struct {
 	static     map[string]*servedFile // fsys path -> file
 	pagesENRaw map[string][]byte      // route -> the page file as read
 	notFound   map[bool]*servedFile   // spanish? -> 404 page (nil when no 404.html)
-	counties   sync.Map               // "G|en" or "G|es" -> *servedFile, built on first use
+	// counties caches page variants built on first use. Every key is bounded
+	// by the county table (72 counties in Wisconsin): "G|en"/"G|es" county
+	// heads, at most 2 per county (144); "nar|G|en"/"nar|G|es" brief heads,
+	// at most 2 per county with a brief (144); "tract|en"/"tract|es", 2. The
+	// compare page, whose pairs would reach 72x71x2, is never cached here.
+	counties sync.Map
 }
 
 func strongETag(b []byte) string {
@@ -279,6 +291,13 @@ func inlineScriptHashes(page []byte) ([]string, bool) {
 // RegisterSite mounts pages, /es pages, redirects, root files, /static and
 // the 404 handler on r. It returns an error only if fsys cannot be walked.
 func RegisterSite(r *gin.Engine, fsys fs.FS, opts SiteOptions) error {
+	_, err := registerSite(r, fsys, opts)
+	return err
+}
+
+// registerSite is RegisterSite; it also returns the site so tests can see
+// its variant cache.
+func registerSite(r *gin.Engine, fsys fs.FS, opts SiteOptions) (*site, error) {
 	s := &site{
 		fsys:       fsys,
 		opts:       opts,
@@ -332,7 +351,7 @@ func RegisterSite(r *gin.Engine, fsys fs.FS, opts SiteOptions) error {
 		return nil
 	})
 	if err != nil {
-		return fmt.Errorf("site: walk frontend: %w", err)
+		return nil, fmt.Errorf("site: walk frontend: %w", err)
 	}
 
 	// English pages.
@@ -340,6 +359,14 @@ func RegisterSite(r *gin.Engine, fsys fs.FS, opts SiteOptions) error {
 		f := f
 		if route == "county" {
 			GetHead(r, "/county", func(c *gin.Context) { s.serveCounty(c, false, f) })
+			continue
+		}
+		if route == "narrative" {
+			GetHead(r, "/narrative", func(c *gin.Context) { s.serveNarrative(c, false, f) })
+			continue
+		}
+		if route == "compare" {
+			GetHead(r, "/compare", func(c *gin.Context) { s.serveCompare(c, false, f) })
 			continue
 		}
 		GetHead(r, "/"+route, func(c *gin.Context) { s.serveBytes(c, f) })
@@ -353,7 +380,22 @@ func RegisterSite(r *gin.Engine, fsys fs.FS, opts SiteOptions) error {
 	// table. Only routes in the table are served; /es/404, /es/static/x and
 	// anything else get the 404 page with status 404.
 	es := func(c *gin.Context) {
-		route := strings.Trim(c.Param("page"), "/")
+		raw := c.Param("page")
+		route := strings.Trim(raw, "/")
+		// /es/<route>/ redirects to /es/<route> like the English routes do
+		// for a trailing slash (one hop for a moved route); /es/ is the home.
+		if len(raw) > 1 && strings.HasSuffix(raw, "/") && route != "" {
+			if to, ok := siteRedirects[route]; ok {
+				redirectKeepQuery(c, "/es/"+to)
+				return
+			}
+			if _, ok := s.pagesES[route]; ok {
+				redirectKeepQuery(c, "/es/"+route)
+				return
+			}
+			s.serveNotFound(c)
+			return
+		}
 		if to, ok := siteRedirects[route]; ok {
 			target := "/es/" + to
 			redirectKeepQuery(c, target)
@@ -362,6 +404,14 @@ func RegisterSite(r *gin.Engine, fsys fs.FS, opts SiteOptions) error {
 		if f, ok := s.pagesES[route]; ok {
 			if route == "county" {
 				s.serveCounty(c, true, f)
+				return
+			}
+			if route == "narrative" {
+				s.serveNarrative(c, true, f)
+				return
+			}
+			if route == "compare" {
+				s.serveCompare(c, true, f)
 				return
 			}
 			s.serveBytes(c, f)
@@ -411,15 +461,153 @@ func RegisterSite(r *gin.Engine, fsys fs.FS, opts SiteOptions) error {
 
 	r.NoRoute(s.serveNotFound)
 	r.NoMethod(s.serveNotFound)
-	return nil
+	return s, nil
+}
+
+// siteGeoid is the shape of a GEOID a page address may carry: a state,
+// county, tract or block group.
+var siteGeoid = regexp.MustCompile(`^(\d{2}|\d{5}|\d{11}|\d{12})$`)
+
+// noindexMeta is spliced before </head> on a county page asked for a tract.
+const noindexMeta = `<meta name="robots" content="noindex">`
+
+// geoidOK checks ?geoid= on a page address against the county table (only
+// called when opts.Counties is non-nil; no database call). On "county": ""
+// is fine; a malformed value is not; 2 digits must prefix some county in
+// the table; 5 digits must be a county in it; 11 or 12 digits must start
+// with one, and tract is true. On "narrative": "" is fine; a malformed value
+// or a 5-digit value not in the table is not; anything else is.
+func (s *site) geoidOK(route, geoid string) (ok bool, tract bool) {
+	if geoid == "" {
+		return true, false
+	}
+	if !siteGeoid.MatchString(geoid) {
+		return false, false
+	}
+	switch len(geoid) {
+	case 2:
+		if route != "county" {
+			return true, false
+		}
+		for g := range s.opts.Counties {
+			if strings.HasPrefix(g, geoid) {
+				return true, false
+			}
+		}
+		return false, false
+	case 5:
+		_, known := s.opts.Counties[geoid]
+		return known, false
+	default:
+		if route != "county" {
+			return true, false
+		}
+		_, known := s.opts.Counties[geoid[:5]]
+		return known, known
+	}
+}
+
+// serveNarrative serves the brief page: a geoid that names no Wisconsin
+// geography is the 404 page; a county with a brief (opts.CountyBriefs) gets
+// that brief's head, built once per (county, language) and cached; anything
+// else gets base.
+func (s *site) serveNarrative(c *gin.Context, spanish bool, base *servedFile) {
+	geoid := c.Query("geoid")
+	if s.opts.Counties != nil {
+		if ok, _ := s.geoidOK("narrative", geoid); !ok {
+			s.serveNotFound(c)
+			return
+		}
+	}
+	info, known := s.opts.Counties[geoid]
+	// narrative.html opens ?analysis_id= before ?geoid=, so the brief head
+	// would name a county the page may not show.
+	if !known || !s.opts.CountyBriefs[geoid] || c.Query("analysis_id") != "" {
+		s.serveBytes(c, base)
+		return
+	}
+	key := "nar|" + geoid + "|" + langKey(spanish)
+	s.serveVariant(c, key, base, func() []byte {
+		src := s.pagesENRaw["narrative"]
+		if spanish {
+			src = SpanishHead(src, "narrative")
+		}
+		return NarrativeHead(src, geoid, info, spanish)
+	})
+}
+
+// serveCompare serves the comparison page: two different counties of the
+// table in ?geoid1= and ?geoid2= get a head naming the pair, built once per
+// (pair in request order, language) on every request and not cached: there
+// are 72x71x2 such pages, each a full copy of compare.html, and one build is
+// a single tokenizer pass. Anything else gets base.
+func (s *site) serveCompare(c *gin.Context, spanish bool, base *servedFile) {
+	a, b := c.Query("geoid1"), c.Query("geoid2")
+	infoA, okA := s.opts.Counties[a]
+	infoB, okB := s.opts.Counties[b]
+	if !okA || !okB || a == b {
+		s.serveBytes(c, base)
+		return
+	}
+	src := s.pagesENRaw["compare"]
+	if spanish {
+		src = SpanishHead(src, "compare")
+	}
+	body := CompareHead(src, a, infoA, b, infoB, spanish)
+	s.serveBytes(c, &servedFile{body: body, etag: strongETag(body), ctype: base.ctype, cache: "no-cache", csp: base.csp})
+}
+
+func langKey(spanish bool) string {
+	if spanish {
+		return "es"
+	}
+	return "en"
+}
+
+// serveVariant serves the cached page variant under key, building it with
+// build on first use. The variant keeps base's content type and policy
+// (head rewrites add no script that runs).
+func (s *site) serveVariant(c *gin.Context, key string, base *servedFile, build func() []byte) {
+	if v, ok := s.counties.Load(key); ok {
+		s.serveBytes(c, v.(*servedFile))
+		return
+	}
+	body := build()
+	f := &servedFile{body: body, etag: strongETag(body), ctype: base.ctype, cache: "no-cache", csp: base.csp}
+	v, _ := s.counties.LoadOrStore(key, f)
+	s.serveBytes(c, v.(*servedFile))
 }
 
 // serveCounty serves the county page. When ?geoid= names a county in
 // opts.Counties (whatever other parameters come with it) the page gets that
-// county's head, built once per (county, language) and cached; any other
-// request gets base, today's generic page, unchanged.
+// county's head, built once per (county, language) and cached. With a table,
+// a geoid that names no county in it is the 404 page and a tract of a known
+// county is the generic page marked noindex; a nil table serves base, the
+// generic page, for every request.
 func (s *site) serveCounty(c *gin.Context, spanish bool, base *servedFile) {
 	geoid := c.Query("geoid")
+	if s.opts.Counties != nil {
+		ok, tract := s.geoidOK("county", geoid)
+		if !ok {
+			s.serveNotFound(c)
+			return
+		}
+		if tract {
+			key := "tract|en"
+			if spanish {
+				key = "tract|es"
+			}
+			if v, ok := s.counties.Load(key); ok {
+				s.serveBytes(c, v.(*servedFile))
+				return
+			}
+			body := bytes.Replace(base.body, []byte("</head>"), []byte(noindexMeta+"</head>"), 1)
+			f := &servedFile{body: body, etag: strongETag(body), ctype: base.ctype, cache: "no-cache", csp: base.csp}
+			v, _ := s.counties.LoadOrStore(key, f)
+			s.serveBytes(c, v.(*servedFile))
+			return
+		}
+	}
 	info, ok := s.opts.Counties[geoid]
 	if !ok || s.opts.Counties == nil {
 		s.serveBytes(c, base)
@@ -580,7 +768,8 @@ type span struct {
 // SpanishHead returns page with a Spanish head for route R (contract 5/8):
 // <html lang="es">, the title and og:title from <meta name="pdi:title-es">,
 // the description and og:description from <meta name="pdi:description-es">,
-// and the canonical link and og:url pointing at SiteOrigin/es/R. It reads
+// the canonical link and og:url pointing at SiteOrigin/es/R, og:locale
+// es_US and og:locale:alternate en_US (seam S2). It reads
 // the head with a tokenizer, so attribute order and quoting do not matter,
 // and splices only the tags it changes into the original bytes, so the rest
 // of the document is untouched. When a Spanish meta is missing, the English
@@ -684,6 +873,10 @@ loop:
 			val, ok = descES, haveDescES && strings.TrimSpace(descES) != ""
 		case prop == "og:url":
 			val, ok = esURL, true
+		case prop == "og:locale":
+			val, ok = "es_US", true
+		case prop == "og:locale:alternate":
+			val, ok = "en_US", true
 		}
 		if ok {
 			edits = append(edits, span{m.start, m.end, renderTag(setAttr(m.tok, "content", val))})
@@ -777,8 +970,11 @@ type ldPlaceT struct {
 // twitter:description; pdi:title-es and pdi:description-es (in both
 // languages, since lang-toggle.js reads them); the canonical link and
 // og:url carrying only ?geoid=G; the en, es and x-default hreflang links;
-// and one JSON-LD AdministrativeArea block before </head>. Like SpanishHead
-// it reads the head with a tokenizer and splices only the tags it changes.
+// and one JSON-LD AdministrativeArea block before </head>. In the body, the
+// first element carrying data-server-name (seam S1), when empty, gets the
+// county's start-form name ('Dane County', 'Condado de Dane'). Like
+// SpanishHead it reads the page with a tokenizer and splices only what it
+// changes.
 func CountyHead(page []byte, geoid string, info CountyInfo, spanish bool) []byte {
 	titleEN, titleES, descEN, descES := countyTitles(info)
 	title, desc := titleEN, descEN
@@ -791,7 +987,84 @@ func CountyHead(page []byte, geoid string, info CountyInfo, spanish bool) []byte
 	if spanish {
 		canonical = esURL
 	}
+	serverName := info.Name
+	if spanish {
+		serverName = "Condado de " + strings.TrimSuffix(info.Name, " County")
+	}
+	f := headFields{title: title, desc: desc, titleES: titleES, descES: descES, canonical: canonical, enURL: enURL, esURL: esURL, serverName: serverName}
+	ld, err := json.Marshal(countyLD{
+		Context: "https://schema.org", Type: "AdministrativeArea", Name: info.Name, ID: geoid, URL: canonical,
+		Contained: ldPlaceT{Type: "State", Name: "Wisconsin"},
+	})
+	if err == nil {
+		f.ld = `<script type="application/ld+json">` + string(ld) + "</script>\n"
+	}
+	return headSplice(page, f)
+}
 
+// NarrativeHead returns page (the brief page, already given its Spanish
+// head when spanish) with the head written for the brief of county geoid
+// (seam S8): the title, og:title and twitter:title 'Brief: Dane County | PDI'
+// or 'Informe: condado de Dane | PDI', the Spanish one also in pdi:title-es
+// in both languages; the canonical, og:url and hreflang links carrying
+// ?geoid=G. The descriptions stay the page's own.
+func NarrativeHead(page []byte, geoid string, info CountyInfo, spanish bool) []byte {
+	titleEN := "Brief: " + info.Name + " | PDI"
+	titleES := "Informe: condado de " + strings.TrimSuffix(info.Name, " County") + " | PDI"
+	enURL := SiteOrigin + "/narrative?geoid=" + geoid
+	esURL := SiteOrigin + "/es/narrative?geoid=" + geoid
+	f := headFields{title: titleEN, titleES: titleES, canonical: enURL, enURL: enURL, esURL: esURL}
+	if spanish {
+		f.title, f.canonical = titleES, esURL
+	}
+	return headSplice(page, f)
+}
+
+// CompareHead returns page (the comparison page, already given its Spanish
+// head when spanish) with the head written for counties a and b in request
+// order (seam S8): the title, og:title and twitter:title '<A> and <B>
+// compared | PDI' or 'Comparación: condado de <A> y condado de <B> | PDI',
+// the Spanish one also in pdi:title-es in both languages (seam FS8, as on
+// the county and brief pages); the canonical, og:url and hreflang links
+// carrying both geoids in sorted order. The descriptions stay the page's
+// own.
+func CompareHead(page []byte, a string, infoA CountyInfo, b string, infoB CountyInfo, spanish bool) []byte {
+	titleEN := infoA.Name + " and " + infoB.Name + " compared | PDI"
+	titleES := "Comparación: condado de " + strings.TrimSuffix(infoA.Name, " County") +
+		" y condado de " + strings.TrimSuffix(infoB.Name, " County") + " | PDI"
+	title := titleEN
+	if spanish {
+		title = titleES
+	}
+	lo, hi := a, b
+	if hi < lo {
+		lo, hi = hi, lo
+	}
+	q := "?geoid1=" + lo + "&geoid2=" + hi
+	enURL := SiteOrigin + "/compare" + q
+	esURL := SiteOrigin + "/es/compare" + q
+	f := headFields{title: title, titleES: titleES, canonical: enURL, enURL: enURL, esURL: esURL}
+	if spanish {
+		f.canonical = esURL
+	}
+	return headSplice(page, f)
+}
+
+// headFields is what headSplice writes. An empty desc, titleES, descES or
+// ld leaves the page's own tag (or adds no JSON-LD).
+type headFields struct {
+	title           string // <title>, og:title, twitter:title
+	desc            string // description, og:description, twitter:description
+	titleES, descES string // pdi:title-es, pdi:description-es
+	canonical       string // canonical link and og:url
+	enURL, esURL    string // hreflang en and x-default; es
+	ld              string // a block inserted before </head>
+	serverName      string // text for the first empty data-server-name element
+}
+
+// headSplice reads page's head with a tokenizer and splices only the tags
+// it changes (see headFields) into the original bytes.
+func headSplice(page []byte, f headFields) []byte {
 	z := xhtml.NewTokenizer(bytes.NewReader(page))
 	offset := 0
 	var (
@@ -800,6 +1073,7 @@ func CountyHead(page []byte, geoid string, info CountyInfo, spanish bool) []byte
 		titleOpenEnd = -1
 		titleDone    bool
 		headClose    = -1
+		inBody       bool
 	)
 loop:
 	for {
@@ -807,6 +1081,26 @@ loop:
 		raw := z.Raw()
 		start := offset
 		offset += len(raw)
+		if inBody {
+			// Past the head: only look for the server-name marker (seam S1).
+			if tt == xhtml.ErrorToken {
+				break loop
+			}
+			if tt != xhtml.StartTagToken {
+				continue
+			}
+			tok := z.Token()
+			if !hasAttr(tok, "data-server-name") {
+				continue
+			}
+			openEnd := offset
+			if z.Next() == xhtml.EndTagToken {
+				if name, _ := z.TagName(); string(name) == tok.Data {
+					edits = append(edits, span{openEnd, openEnd, html.EscapeString(f.serverName)})
+				}
+			}
+			break loop
+		}
 		switch tt {
 		case xhtml.ErrorToken:
 			break loop
@@ -820,47 +1114,48 @@ loop:
 			case "meta":
 				name := strings.ToLower(attr(tok, "name"))
 				prop := strings.ToLower(attr(tok, "property"))
-				val, ok := "", true
+				val := ""
 				switch {
 				case prop == "og:title" || name == "twitter:title":
-					val = title
+					val = f.title
 				case name == "description" || prop == "og:description" || name == "twitter:description":
-					val = desc
+					val = f.desc
 				case name == "pdi:title-es":
-					val = titleES
+					val = f.titleES
 				case name == "pdi:description-es":
-					val = descES
+					val = f.descES
 				case prop == "og:url":
-					val = canonical
-				default:
-					ok = false
+					val = f.canonical
 				}
-				if ok {
+				if val != "" {
 					edits = append(edits, span{start, offset, renderTag(setAttr(tok, "content", val))})
 				}
 			case "link":
 				rel := attr(tok, "rel")
 				switch {
 				case relHas(rel, "canonical"):
-					edits = append(edits, span{start, offset, renderTag(setAttr(tok, "href", canonical))})
+					edits = append(edits, span{start, offset, renderTag(setAttr(tok, "href", f.canonical))})
 				case relHas(rel, "alternate"):
 					href := ""
 					switch strings.ToLower(attr(tok, "hreflang")) {
 					case "en", "x-default":
-						href = enURL
+						href = f.enURL
 					case "es":
-						href = esURL
+						href = f.esURL
 					}
 					if href != "" {
 						edits = append(edits, span{start, offset, renderTag(setAttr(tok, "href", href))})
 					}
 				}
 			case "body":
-				break loop
+				if f.serverName == "" {
+					break loop
+				}
+				inBody = true
 			}
 		case xhtml.TextToken:
 			if inTitle && !titleDone {
-				edits = append(edits, span{start, offset, html.EscapeString(title)})
+				edits = append(edits, span{start, offset, html.EscapeString(f.title)})
 				titleDone = true
 			}
 		case xhtml.EndTagToken:
@@ -868,23 +1163,24 @@ loop:
 			switch string(name) {
 			case "title":
 				if inTitle && !titleDone && titleOpenEnd >= 0 {
-					edits = append(edits, span{titleOpenEnd, titleOpenEnd, html.EscapeString(title)})
+					edits = append(edits, span{titleOpenEnd, titleOpenEnd, html.EscapeString(f.title)})
 					titleDone = true
 				}
 				inTitle = false
 			case "head":
-				headClose = start
-				break loop
+				if headClose < 0 {
+					headClose = start
+				}
+				if f.serverName == "" {
+					break loop
+				}
+				inBody = true
 			}
 		}
 	}
 
-	ld, err := json.Marshal(countyLD{
-		Context: "https://schema.org", Type: "AdministrativeArea", Name: info.Name, ID: geoid, URL: canonical,
-		Contained: ldPlaceT{Type: "State", Name: "Wisconsin"},
-	})
-	if err == nil && headClose >= 0 {
-		edits = append(edits, span{headClose, headClose, `<script type="application/ld+json">` + string(ld) + "</script>\n"})
+	if f.ld != "" && headClose >= 0 {
+		edits = append(edits, span{headClose, headClose, f.ld})
 	}
 
 	sort.SliceStable(edits, func(i, j int) bool { return edits[i].start < edits[j].start })
@@ -910,6 +1206,15 @@ func attr(t xhtml.Token, key string) string {
 		}
 	}
 	return ""
+}
+
+func hasAttr(t xhtml.Token, key string) bool {
+	for _, a := range t.Attr {
+		if strings.EqualFold(a.Key, key) {
+			return true
+		}
+	}
+	return false
 }
 
 func relHas(rel, want string) bool {

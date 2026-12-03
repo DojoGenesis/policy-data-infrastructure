@@ -310,7 +310,7 @@ type blsAPIRequest struct {
 
 // blsAPIResponse is the top-level JSON response from the BLS v2 API.
 type blsAPIResponse struct {
-	Status  string `json:"status"`
+	Status  string   `json:"status"`
 	Message []string `json:"message"`
 	Results struct {
 		Series []blsSeriesResult `json:"series"`
@@ -319,7 +319,7 @@ type blsAPIResponse struct {
 
 // blsSeriesResult is one series entry in the BLS API response.
 type blsSeriesResult struct {
-	SeriesID string        `json:"seriesID"`
+	SeriesID string         `json:"seriesID"`
 	Data     []blsDataEntry `json:"data"`
 }
 

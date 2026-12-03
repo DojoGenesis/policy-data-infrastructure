@@ -45,9 +45,9 @@ type Answer struct {
 	Result   *Result      `json:"result,omitempty"`
 	// Violations is non-empty when a model draft was rejected. It is kept in the
 	// response on purpose: a silent fallback hides a misbehaving model.
-	Violations []Violation `json:"violations,omitempty"`
-	Refusal    string      `json:"refusal,omitempty"`
-	PlannerUsed string     `json:"plannerUsed,omitempty"`
+	Violations  []Violation `json:"violations,omitempty"`
+	Refusal     string      `json:"refusal,omitempty"`
+	PlannerUsed string      `json:"plannerUsed,omitempty"`
 }
 
 // ErrUnsupported is returned when the question cannot be expressed as an intent.

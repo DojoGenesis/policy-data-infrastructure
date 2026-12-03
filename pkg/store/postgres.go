@@ -1537,7 +1537,6 @@ ORDER BY feature_name`
 	return result, nil
 }
 
-
 // QueryLISACountyProfile describes the most recent LISA analysis for a county.
 // It is QueryLISACountyProfileForAnalysis with no analysis chosen.
 func (s *PostgresStore) QueryLISACountyProfile(ctx context.Context, countyGEOID string) (*LISACountyProfile, error) {

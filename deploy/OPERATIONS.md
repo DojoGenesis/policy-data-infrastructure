@@ -30,7 +30,7 @@ curl -s https://policydatainfrastructure.com/readyz
 
 On the host, `pdi version` prints the version, commit and build date of the installed binary, and `systemctl status pdi` shows how long it has been up.
 
-After any deploy, run the smoke test from a checkout: `./smoke-test.sh https://policydatainfrastructure.com` (read-only requests).
+After any deploy, run the smoke test from a checkout: `./smoke-test.sh <base-url>`. Against a base that is not loopback the script sends only GET requests (it skips its one POST); `python3.11 scripts/pdi-api-check.py <base-url> --no-post` is the fuller read-only check.
 
 ## 2. Deploy
 

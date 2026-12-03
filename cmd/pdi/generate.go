@@ -101,11 +101,11 @@ func runGenerateNarrative(tmplName, scope, analysisID, selection string, count i
 
 	doc, err := eng.Generate(ctx, narrative.GenerateRequest{
 		Template:     tmplName,
-		ScopeGEOID:  scopeGEOID,
-		ScopeName:   scopeName,
-		AnalysisID:  analysisID,
+		ScopeGEOID:   scopeGEOID,
+		ScopeName:    scopeName,
+		AnalysisID:   analysisID,
 		ChapterCount: count,
-		Selection:   selection,
+		Selection:    selection,
 	})
 	if err != nil {
 		return fmt.Errorf("generate narrative: %w", err)
@@ -211,11 +211,11 @@ func runGenerateDeliverable(
 
 	doc, err := eng.Generate(ctx, narrative.GenerateRequest{
 		Template:     tmplName,
-		ScopeGEOID:  scopeGEOID,
-		ScopeName:   scopeName,
-		AnalysisID:  analysisID,
+		ScopeGEOID:   scopeGEOID,
+		ScopeName:    scopeName,
+		AnalysisID:   analysisID,
 		ChapterCount: count,
-		Selection:   selection,
+		Selection:    selection,
 	})
 	if err != nil {
 		return fmt.Errorf("generate deliverable: narrative: %w", err)

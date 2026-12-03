@@ -159,8 +159,15 @@
                data-en-aria-label="Dismiss"
                data-es-aria-label="Descartar">
      `placeholder` keeps working exactly as before — it is just one
-     entry in this list now rather than a special case. */
-  var TRANSLATABLE_ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
+     entry in this list now rather than a special case.
+
+     `href` is in the list for one purpose: a link to an outside site that has
+     a Spanish version (the sister site https://madisonequitydata.org, and
+     trespiesdesign.com, trespies.dev, cruzromeromorales.com at /es/) carries
+     data-en-href / data-es-href so a Spanish reader lands on that site's
+     Spanish page. Never use data-<lang>-href on a same-origin link: only
+     nav.js adds /es to those. */
+  var TRANSLATABLE_ATTRS = ['placeholder', 'aria-label', 'title', 'alt', 'href'];
 
   /* `root` scopes the walk. Defaults to the whole document; the mutation
      observer below passes just-added subtrees so a page that renders 70

@@ -25,7 +25,7 @@
 // Do NOT precache og-card.png or apple-touch-icon.png: other tracks add them,
 // and nothing here needs them offline. Precache only files that exist.
 
-const VERSION = 3;
+const VERSION = 4;
 const STATIC_CACHE = 'pdi-static-v' + VERSION;
 const PAGES_CACHE = 'pdi-pages-v' + VERSION;
 const API_CACHE = 'pdi-api-v' + VERSION;

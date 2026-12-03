@@ -191,9 +191,9 @@ func (s *gtfsSource) FetchState(ctx context.Context, stateFIPS string) ([]store.
 
 // gtfsStop holds the parsed location data for a single transit stop.
 type gtfsStop struct {
-	ID   string
-	Lat  float64
-	Lon  float64
+	ID  string
+	Lat float64
+	Lon float64
 }
 
 // gtfsTractData accumulates transit metrics per census tract GEOID.

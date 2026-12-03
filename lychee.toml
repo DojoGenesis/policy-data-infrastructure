@@ -1,0 +1,42 @@
+# Manual external-link check. It is not a CI gate.
+#
+# Run it from the repository root:
+#   lychee --config lychee.toml --base-url https://policydatainfrastructure.com/ \
+#     cmd/pdi/frontend/*.html cmd/pdi/frontend/crosswalks/*.json
+#
+# What the settings do:
+#  - include_verbatim: the data page keeps its source links in a script string;
+#    without this lychee never reads them.
+#  - --base-url (on the command line, not in this file, so that other lychee
+#    runs from the repository root, such as one over README.md and docs/, still
+#    check relative links as local files): root-relative links ("/evidence",
+#    "/static/tokens.css") resolve against the site's own address, which the
+#    exclude list below removes, so nothing is ever requested from the site
+#    itself.
+#  - Every link must answer 2xx (429 means "slow down", not "broken").
+#  - lychee does not read data-es-href, so it never checks the Spanish addresses
+#    of the TresPies links. Open these three by hand:
+#      https://trespiesdesign.com/es/
+#      https://trespies.dev/es/
+#      https://cruzromeromorales.com/es/
+#
+# lychee also reads a lychee.toml in the current folder on its own; to see what
+# the excludes remove, compare with --config /dev/null.
+
+include_verbatim = true
+
+# Never request the site itself (or its API host, or the sibling Madison site),
+# and skip loopback and namespace URLs that are identifiers, not pages.
+exclude = [
+  '^https?://(www\.)?w3\.org',
+  '^https?://schema\.org',
+  '^https?://(www\.|api\.)?policydatainfrastructure\.com',
+  '^https?://(www\.)?madisonequitydata\.org',
+  '^https?://127\.0\.0\.1',
+  '^https?://localhost',
+]
+
+accept = ["200..=299", "429"]
+
+max_concurrency = 4
+timeout = 20

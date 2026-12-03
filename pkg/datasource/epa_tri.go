@@ -41,9 +41,9 @@ import (
 )
 
 const (
-	epaTriBaseURL    = "https://data.epa.gov/efservice/tri_facility"
-	epaTriPageSize   = 1000
-	epaTriRateDelay  = 2100 * time.Millisecond
+	epaTriBaseURL   = "https://data.epa.gov/efservice/tri_facility"
+	epaTriPageSize  = 1000
+	epaTriRateDelay = 2100 * time.Millisecond
 )
 
 // epaTriVariables defines the schema produced by the EPA TRI source.
@@ -91,15 +91,15 @@ type EPATRIConfig struct {
 type triRecord struct {
 	// FIPS_CD is typically the 5-digit county FIPS concatenation, but may be
 	// absent in some records — always fall back to COUNTY_FIPS + state FIPS.
-	FIPSD          string `json:"FIPS_CD"`
-	StateFIPS      string `json:"STATE_FIPS_CODE"`
-	CountyFIPS     string `json:"COUNTY_FIPS"`
-	FugitiveAir    string `json:"FUGITIVE_AIR"`
-	StackAir       string `json:"STACK_AIR"`
-	TotalReleases  string `json:"TOTAL_RELEASES"`
-	Carcinogen     string `json:"CARCINOGEN"`
+	FIPSD         string `json:"FIPS_CD"`
+	StateFIPS     string `json:"STATE_FIPS_CODE"`
+	CountyFIPS    string `json:"COUNTY_FIPS"`
+	FugitiveAir   string `json:"FUGITIVE_AIR"`
+	StackAir      string `json:"STACK_AIR"`
+	TotalReleases string `json:"TOTAL_RELEASES"`
+	Carcinogen    string `json:"CARCINOGEN"`
 	// YEAR field lets us filter when the API does not support year-based filtering.
-	ReportingYear  string `json:"REPORTING_YEAR"`
+	ReportingYear string `json:"REPORTING_YEAR"`
 }
 
 // countyTRIRecord holds accumulated TRI data for one county.

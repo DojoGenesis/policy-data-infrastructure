@@ -171,7 +171,7 @@
     font-size: 12px;
     color: var(--text-secondary);
     text-align: right;
-    flex-shrink: 0;
+    flex-shrink: 1;
     margin-left: 12px;
   }
 
@@ -276,6 +276,8 @@
   }
 
   /* ─── INDICATOR TABLE ─── */
+  .indicator-caption{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .indicator-scroll { --indicator-gap: 28px; }
   .indicator-table {
     width: 100%;
     border-collapse: collapse;
@@ -435,6 +437,9 @@
     .chapter h2 { font-size: 26px; }
     .stat-row { flex-direction: column; }
   }
+  @media (max-width: 359px) {
+    .indicator-table th, .indicator-table td { padding-inline: 0.4em; }
+  }
 
   /* ─── PRINT ─── */
   @media print {
@@ -468,7 +473,7 @@
 <!-- ══════════════════════════════════════════════════════════ -->
 <section class="intro">
   <p class="lead">
-    This document profiles {{len .Chapters}} neighborhoods in {{.ScopeName}}{{if .Bands}},
+    This document profiles {{len .Chapters}} {{if eq (len .Chapters) 1}}neighborhood{{else}}neighborhoods{{end}} in {{.ScopeName}}{{if .Bands}},
     one from each band of the {{.MetricName}}{{end}}.
     Each chapter describes the conditions that shape daily life for families in that community.
   </p>
@@ -503,14 +508,14 @@
 <!-- TABLE OF CONTENTS                                         -->
 <!-- ══════════════════════════════════════════════════════════ -->
 <nav class="toc">
-  <div class="toc-label">{{len .Chapters}} Neighborhoods &middot; {{len .Chapters}} Profiles</div>
+  <div class="toc-label">{{len .Chapters}} {{if eq (len .Chapters) 1}}Neighborhood{{else}}Neighborhoods{{end}} &middot; {{len .Chapters}} {{if eq (len .Chapters) 1}}Profile{{else}}Profiles{{end}}</div>
   {{range .Chapters}}
   <a href="#chapter-{{.Number}}">
     <span class="toc-num">{{printf "%02d" .Number}}</span>
     <span class="toc-title">{{.Geography.Name}}</span>
     <span class="toc-tier" style="color:{{tierColor .Geography.NARITier}};">
       {{tierLabel .Geography.NARITier}}
-      {{if hasData .Geography.NARIPercentile}}&nbsp;&middot;&nbsp;{{formatOrdinal .Geography.NARIPercentile}} percentile{{end}}
+      {{if hasData .Geography.NARIPercentile}}&nbsp;&middot;&nbsp;{{formatOrdinal .Geography.NARIPercentile}}&nbsp;percentile{{end}}
     </span>
   </a>
   {{end}}
@@ -527,7 +532,7 @@
     </div>
     <h2>
       {{.Geography.Name}}
-      <span class="tier-badge {{severity .Geography.NARITier}}">{{tierLabel .Geography.NARITier}}</span>
+      {{if .Geography.NARITier}}<span class="tier-badge {{severity .Geography.NARITier}}">{{tierLabel .Geography.NARITier}}</span>{{end}}
     </h2>
     <div class="chapter-location">
       {{.Geography.ScopeName}}
@@ -557,7 +562,16 @@
 
   <!-- Indicator table -->
   {{if .Indicators}}
-  <table class="indicator-table">
+  {{/* The region scrolls a table wider than the screen. It carries the
+       table's vertical margin so the gaps around it collapse as before:
+       28px here (--indicator-gap below), and on /narrative, which injects
+       only this body, the clamp() that page gives .indicator-table. Width 0
+       with min-width 100% keeps the table's width out of the page's own
+       minimum width (a grid column on /narrative), so the region, not the
+       page, scrolls. */}}
+  <div class="indicator-scroll" role="region" tabindex="0" aria-label="Indicators for {{.Geography.Name}}" style="overflow-x:auto;width:0;min-width:100%;margin:var(--indicator-gap, clamp(16px, 2.5vw, 28px)) 0">
+  <table class="indicator-table" style="margin:0">
+    <caption class="indicator-caption" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Indicators for {{.Geography.Name}}</caption>
     <thead>
       <tr>
         <th>Indicator</th>
@@ -579,6 +593,7 @@
       {{end}}
     </tbody>
   </table>
+  </div>
   {{end}}
 
   <!-- Policy levers -->

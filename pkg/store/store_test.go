@@ -12,7 +12,7 @@ import (
 
 // fp returns a pointer to v — convenience for Indicator.Value fields.
 func fp(v float64) *float64 { return &v }
-func intPtr(v int) *int         { return &v }
+func intPtr(v int) *int     { return &v }
 
 // testStore opens a PostgresStore against the test database, skipping if the
 // database is unavailable or if -short is passed. Tables are cleaned after

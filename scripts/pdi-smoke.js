@@ -125,12 +125,24 @@ const BAD_WORDS = /most privileged|most deprived|\bprivileged\b|\bdeprived\b|bet
       if (info.h1 !== 1) problems.push('h1 count ' + info.h1);
       if (!info.title) problems.push('empty title');
       if (!is404) {
-        // A county page with a known five-digit geoid names that county in its canonical; every other
-        // route keeps the bare path (the query string is dropped).
-        const countyGeoid = (/^\/(es\/)?county\?/.test(p) && (p.match(/[?&]geoid=(\d{5})(?:&|$)/) || [])[1]) || null;
-        const want = CANON + p.replace(/\?.*$/, '').replace(/\/$/, p === '/' || p === '/es/' ? '/' : '') + (countyGeoid ? '?geoid=' + countyGeoid : '');
+        // Three routes name their county or counties in the canonical when the address carries known
+        // five-digit geoids; every other route keeps the bare path (the query string is dropped).
+        //   /county?geoid=G                 -> ?geoid=G
+        //   /narrative?geoid=G              -> ?geoid=G when G has a county brief, else the bare path
+        //                                      (this test cannot know which counties have one: both pass)
+        //   /compare?geoid1=A&geoid2=B      -> ?geoid1=<smaller>&geoid2=<larger> for two different counties
+        const query = p.split('?')[1] || '';
+        const five = (k) => ((query.match(new RegExp('(?:^|&)' + k + '=(\\d{5})(?:&|$)')) || [])[1]) || null;
+        const bare = CANON + p.replace(/\?.*$/, '').replace(/\/$/, p === '/' || p === '/es/' ? '/' : '');
+        let wants = [bare];
+        if (/^\/(es\/)?county\?/.test(p) && five('geoid')) wants = [bare + '?geoid=' + five('geoid')];
+        else if (/^\/(es\/)?narrative\?/.test(p) && five('geoid')) wants = [bare, bare + '?geoid=' + five('geoid')];
+        else if (/^\/(es\/)?compare\?/.test(p) && five('geoid1') && five('geoid2') && five('geoid1') !== five('geoid2')) {
+          const pair = [five('geoid1'), five('geoid2')].sort();
+          wants = [bare + '?geoid1=' + pair[0] + '&geoid2=' + pair[1]];
+        }
         const got = (info.canonical || '').replace(/\/$/, '');
-        if (got !== want.replace(/\/$/, '')) problems.push('canonical ' + info.canonical + ' want ' + want);
+        if (!wants.some((w) => got === w.replace(/\/$/, ''))) problems.push('canonical ' + info.canonical + ' want ' + wants.join(' or '));
         if (lang === 'en') titles[p] = info.title;
         else if (titles[p.replace(/^\/es/, '') || '/'] && titles[p.replace(/^\/es/, '') || '/'] === info.title) problems.push('Spanish page has the English title');
       }

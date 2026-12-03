@@ -26,11 +26,11 @@ import (
 //	    --weights "poverty_rate:0.2,median_household_income:0.2,transit_score:0.15,uninsured_rate:0.15,cost_burden_rate:0.15,eviction_rate:0.15"
 func newAnalyzeCmd() *cobra.Command {
 	var (
-		scope      string
+		scope        string
 		analysisType string
-		weights    string
-		vintage    string
-		outcome    string
+		weights      string
+		vintage      string
+		outcome      string
 	)
 
 	cmd := &cobra.Command{
@@ -418,7 +418,10 @@ func runCorrelationAnalysis(
 	matrix [][]*float64,
 	vintage string,
 ) (string, error) {
-	type corrEntry struct{ a, b string; r float64 }
+	type corrEntry struct {
+		a, b string
+		r    float64
+	}
 	var corrs []corrEntry
 	for i, a := range varIDs {
 		for j, b := range varIDs {
