@@ -53,12 +53,12 @@ import (
 const (
 	wiDPIStateFIPS = "55"
 
-	wiDPIEnrollmentURLTemplate  = "https://dpi.wi.gov/sites/default/files/wise/downloads/enrollment_certified_%s.zip"
-	wiDPIAttendanceURLTemplate  = "https://dpi.wi.gov/sites/default/files/wise/downloads/attendance_dropouts_certified_%s.zip"
-	wiDPIAttendanceFallbackURL  = "https://dpi.wi.gov/sites/default/files/imce/wisedash/downloads/attendance_dropouts_certified_%s.zip"
+	wiDPIEnrollmentURLTemplate = "https://dpi.wi.gov/sites/default/files/wise/downloads/enrollment_certified_%s.zip"
+	wiDPIAttendanceURLTemplate = "https://dpi.wi.gov/sites/default/files/wise/downloads/attendance_dropouts_certified_%s.zip"
+	wiDPIAttendanceFallbackURL = "https://dpi.wi.gov/sites/default/files/imce/wisedash/downloads/attendance_dropouts_certified_%s.zip"
 
-	wiDPIRateDelay  = 2 * time.Second
-	wiDPIUserAgent  = "policy-data-infrastructure/1.0"
+	wiDPIRateDelay = 2 * time.Second
+	wiDPIUserAgent = "policy-data-infrastructure/1.0"
 )
 
 // wiDPIVariables is the complete set of indicator variables this adapter produces.
@@ -279,11 +279,11 @@ func (s *wiDPISource) downloadZIP(ctx context.Context, primaryURL, fallbackURL s
 
 // wiDPIEnrollRecord holds pivoted enrollment data for a single district.
 type wiDPIEnrollRecord struct {
-	DistrictCode string
-	Enrollment   *float64 // total enrollment, all students
-	PctWhite     *float64
-	PctBlack     *float64
-	PctHispanic  *float64
+	DistrictCode  string
+	Enrollment    *float64 // total enrollment, all students
+	PctWhite      *float64
+	PctBlack      *float64
+	PctHispanic   *float64
 	PctEconDisadv *float64
 }
 

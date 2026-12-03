@@ -6,10 +6,10 @@ import (
 
 func TestValidateGEOID(t *testing.T) {
 	valid := []string{
-		"55",            // state  (Wisconsin)
-		"55025",         // county (Dane County, WI)
-		"55025002100",   // tract
-		"550250021001",  // block group
+		"55",           // state  (Wisconsin)
+		"55025",        // county (Dane County, WI)
+		"55025002100",  // tract
+		"550250021001", // block group
 	}
 	for _, g := range valid {
 		if err := ValidateGEOID(g); err != nil {
@@ -145,13 +145,13 @@ func TestIsChild(t *testing.T) {
 		want   bool
 	}{
 		// Direct relationships.
-		{"55", "55025", true},            // state → county
-		{"55025", "55025002100", true},   // county → tract
+		{"55", "55025", true},                 // state → county
+		{"55025", "55025002100", true},        // county → tract
 		{"55025002100", "550250021001", true}, // tract → block group
 
 		// Indirect (ancestor) relationships.
-		{"55", "55025002100", true},      // state → tract
-		{"55", "550250021001", true},     // state → block group
+		{"55", "55025002100", true},  // state → tract
+		{"55", "550250021001", true}, // state → block group
 
 		// Not a child (different state).
 		{"27", "55025", false},

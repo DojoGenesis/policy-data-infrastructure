@@ -7,6 +7,7 @@ import (
 	"math"
 	"net/http"
 	"net/http/httptest"
+	"sort"
 	"strconv"
 	"strings"
 	"testing"
@@ -1883,5 +1884,322 @@ func TestAnalysisDetailParametersIsObject(t *testing.T) {
 	}
 	if len(got) != 7 {
 		t.Errorf("fields changed: %d keys", len(got))
+	}
+}
+
+// A malformed geoid on POST /generate/deliverable is the caller's mistake
+// (400 invalid_request), never a 404 from a lookup.
+func TestGenerateDeliverableMalformedGEOID(t *testing.T) {
+	for _, body := range []string{`{"geoid":"abc"}`, `{"geoid":"5502"}`, `{"geoid":"55025 "}`} {
+		w := do(t, &mockStore{}, http.MethodPost, "/v1/generate/deliverable", body)
+		if w.Code != http.StatusBadRequest || errorCode(t, w) != CodeInvalidRequest {
+			t.Errorf("%s: %d %s", body, w.Code, w.Body.String())
+		}
+	}
+}
+
+// dupStore answers each variable_id once per time it is listed, the way a
+// store would that joins the request's id list as written, and records the
+// last indicator query.
+type dupStore struct {
+	*mockStore
+	last store.IndicatorQuery
+}
+
+func (d *dupStore) QueryIndicators(ctx context.Context, q store.IndicatorQuery) ([]store.Indicator, error) {
+	d.last = q
+	var out []store.Indicator
+	for _, id := range q.VariableIDs {
+		rows, err := d.mockStore.QueryIndicators(ctx, store.IndicatorQuery{GEOIDs: q.GEOIDs, VariableIDs: []string{id}, Vintage: q.Vintage})
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, rows...)
+	}
+	return out, nil
+}
+
+func newDupStore() *dupStore {
+	a, b := 10.0, 20.0
+	return &dupStore{mockStore: &mockStore{
+		geographies: []geo.Geography{
+			{GEOID: "55025", Level: geo.County, Name: "Dane County", StateFIPS: "55"},
+			{GEOID: "55079", Level: geo.County, Name: "Milwaukee County", StateFIPS: "55"},
+		},
+		indicators: []store.Indicator{
+			{GEOID: "55025", VariableID: "v1", Vintage: "2022", Value: &a},
+			{GEOID: "55079", VariableID: "v1", Vintage: "2022", Value: &b},
+			{GEOID: "55025", VariableID: "v2", Vintage: "2022", Value: &b},
+			{GEOID: "55079", VariableID: "v2", Vintage: "2022", Value: &a},
+		},
+	}}
+}
+
+// sortedDifferences re-encodes a reply with its "differences" sorted by
+// variable_id: /compare builds them from a map, so their order varies
+// between two identical requests.
+func sortedDifferences(t *testing.T, body []byte) string {
+	t.Helper()
+	var m map[string]interface{}
+	if err := json.Unmarshal(body, &m); err != nil {
+		t.Fatalf("reply is not JSON: %v\n%s", err, body)
+	}
+	if d, ok := m["differences"].([]interface{}); ok {
+		sort.Slice(d, func(i, j int) bool {
+			a, _ := d[i].(map[string]interface{})["variable_id"].(string)
+			b, _ := d[j].(map[string]interface{})["variable_id"].(string)
+			return a < b
+		})
+	}
+	out, _ := json.Marshal(m)
+	return string(out)
+}
+
+func idsJSON(ids []string) string {
+	b, _ := json.Marshal(ids)
+	return string(b)
+}
+
+// Repeated variable_ids on POST /query and /compare give the same answer as
+// the deduplicated request; more than 100 distinct ids or 20 vintages are
+// refused (seam S7).
+func TestQueryCompareDedupeAndCap(t *testing.T) {
+	var repeated []string
+	for i := 0; i < 50; i++ {
+		repeated = append(repeated, "v1", "v2")
+	}
+	bodies := map[string][2]string{
+		"/v1/query":   {`{"level":"county","variable_ids":` + idsJSON(repeated) + `}`, `{"level":"county","variable_ids":["v1","v2"]}`},
+		"/v1/compare": {`{"geoid1":"55025","geoid2":"55079","variable_ids":` + idsJSON(repeated) + `}`, `{"geoid1":"55025","geoid2":"55079","variable_ids":["v1","v2"]}`},
+	}
+	for path, pair := range bodies {
+		s := newDupStore()
+		w1 := do(t, s, http.MethodPost, path, pair[0])
+		if len(s.last.VariableIDs) != 2 {
+			t.Errorf("%s: store got %d variable ids, want 2", path, len(s.last.VariableIDs))
+		}
+		w2 := do(t, newDupStore(), http.MethodPost, path, pair[1])
+		if w1.Code != http.StatusOK || sortedDifferences(t, w1.Body.Bytes()) != sortedDifferences(t, w2.Body.Bytes()) {
+			t.Errorf("%s: repeated ids give %d\n%s\nwant\n%s", path, w1.Code, w1.Body.String(), w2.Body.String())
+		}
+	}
+
+	var many []string
+	for i := 0; i < 101; i++ {
+		many = append(many, fmt.Sprintf("made_up_%d", i))
+	}
+	var vint []string
+	for i := 0; i < 21; i++ {
+		vint = append(vint, strconv.Itoa(2000+i))
+	}
+	for _, path := range []string{"/v1/query", "/v1/compare"} {
+		pre := `{"level":"county",`
+		if path == "/v1/compare" {
+			pre = `{"geoid1":"55025","geoid2":"55079",`
+		}
+		w := do(t, newDupStore(), http.MethodPost, path, pre+`"variable_ids":`+idsJSON(many)+`}`)
+		if w.Code != http.StatusBadRequest || errorCode(t, w) != CodeTooManyVariables || !strings.Contains(w.Body.String(), "at most 100 variables") {
+			t.Errorf("%s 101 ids: %d %s", path, w.Code, w.Body.String())
+		}
+		// 100 distinct ids, each twice, are fine.
+		w = do(t, newDupStore(), http.MethodPost, path, pre+`"variable_ids":`+idsJSON(append(append([]string{}, many[:100]...), many[:100]...))+`}`)
+		if w.Code != http.StatusOK {
+			t.Errorf("%s 100 ids twice: %d %s", path, w.Code, w.Body.String())
+		}
+		w = do(t, newDupStore(), http.MethodPost, path, pre+`"variable_ids":["v1"],"vintage":"`+strings.Join(vint, ",")+`"}`)
+		if w.Code != http.StatusBadRequest || errorCode(t, w) != CodeInvalidRequest || !strings.Contains(w.Body.String(), "at most 20 vintages") {
+			t.Errorf("%s 21 vintages: %d %s", path, w.Code, w.Body.String())
+		}
+		w = do(t, newDupStore(), http.MethodPost, path, pre+`"variable_ids":["v1"],"vintage":"`+strings.Join(append(vint[:20], vint[:20]...), ",")+`"}`)
+		if w.Code != http.StatusOK {
+			t.Errorf("%s 20 vintages twice: %d %s", path, w.Code, w.Body.String())
+		}
+	}
+}
+
+// A request whose variable_ids are all empty asks for nothing: it must not
+// become "every variable" (the mock store, like the real one, treats a nil
+// id list as all of them).
+func TestQueryCompareOnlyEmptyIDsMatchNothing(t *testing.T) {
+	for path, body := range map[string]string{
+		"/v1/query":   `{"level":"county","variable_ids":["",""]}`,
+		"/v1/compare": `{"geoid1":"55025","geoid2":"55079","variable_ids":["",""]}`,
+	} {
+		w := do(t, newDupStore().mockStore, http.MethodPost, path, body)
+		if w.Code != http.StatusOK {
+			t.Fatalf("%s: %d %s", path, w.Code, w.Body.String())
+		}
+		if strings.Contains(w.Body.String(), `"variable_id":"v1"`) || strings.Contains(w.Body.String(), `"variable_id":"v2"`) {
+			t.Errorf("%s with only empty ids returned indicators:\n%s", path, w.Body.String())
+		}
+		// Control: the same store answers a request that names the ids.
+		named := strings.Replace(body, `["",""]`, `["v1","v2"]`, 1)
+		if w := do(t, newDupStore().mockStore, http.MethodPost, path, named); !strings.Contains(w.Body.String(), `"variable_id":"v2"`) {
+			t.Errorf("%s control with named ids returned no indicators:\n%s", path, w.Body.String())
+		}
+	}
+}
+
+// POST /compare answers its differences sorted by variable_id, then vintage,
+// so two identical requests give identical bodies.
+func TestCompareDifferencesStableOrder(t *testing.T) {
+	ms := newDupStore().mockStore
+	ms.indicators = nil
+	for i := 0; i < 30; i++ {
+		v := float64(i)
+		id := fmt.Sprintf("var_%02d", (i*7)%30)
+		ms.indicators = append(ms.indicators, store.Indicator{GEOID: "55025", VariableID: id, Vintage: "2022", Value: &v})
+		if i%3 != 0 { // some only in geoid1
+			ms.indicators = append(ms.indicators, store.Indicator{GEOID: "55079", VariableID: id, Vintage: "2022", Value: &v})
+		}
+		ms.indicators = append(ms.indicators, store.Indicator{GEOID: "55079", VariableID: "only2_" + id, Vintage: "2021", Value: &v})
+		// The same variable_id at two vintages, one in each geography (as
+		// when their latest vintages differ, or a vintage list is sent):
+		// two differences that only the vintage puts in order. Half put
+		// the earlier vintage in geoid1, half in geoid2.
+		v1, v2 := "2021", "2022"
+		if i%2 == 1 {
+			v1, v2 = v2, v1
+		}
+		ms.indicators = append(ms.indicators,
+			store.Indicator{GEOID: "55025", VariableID: "twovint_" + id, Vintage: v1, Value: &v},
+			store.Indicator{GEOID: "55079", VariableID: "twovint_" + id, Vintage: v2, Value: &v})
+	}
+	body := `{"geoid1":"55025","geoid2":"55079"}`
+	first := do(t, ms, http.MethodPost, "/v1/compare", body)
+	if first.Code != http.StatusOK {
+		t.Fatalf("%d %s", first.Code, first.Body.String())
+	}
+	var resp struct {
+		Differences []IndicatorDiffResponse `json:"differences"`
+	}
+	if err := json.Unmarshal(first.Body.Bytes(), &resp); err != nil {
+		t.Fatal(err)
+	}
+	if len(resp.Differences) != 120 {
+		t.Fatalf("got %d differences, want 120", len(resp.Differences))
+	}
+	twoVintages := 0
+	for i, d := range resp.Differences {
+		if i == 0 {
+			continue
+		}
+		p := resp.Differences[i-1]
+		if p.VariableID > d.VariableID || p.VariableID == d.VariableID && p.Vintage >= d.Vintage {
+			t.Fatalf("differences %d and %d out of (variable_id, vintage) order: (%s, %s) then (%s, %s)", i-1, i, p.VariableID, p.Vintage, d.VariableID, d.Vintage)
+		}
+		if p.VariableID == d.VariableID {
+			twoVintages++
+		}
+	}
+	if twoVintages != 30 {
+		t.Fatalf("%d variable_ids answered at two vintages, want 30", twoVintages)
+	}
+	for i := 0; i < 10; i++ {
+		if w := do(t, ms, http.MethodPost, "/v1/compare", body); w.Body.String() != first.Body.String() {
+			t.Fatalf("request %d answered a different body", i+2)
+		}
+	}
+}
+
+// GET /variables carries variable_id (= id) and value_range (seam S6).
+func TestVariableValueRanges(t *testing.T) {
+	// The docs/API.md units table: every unit except per_1000_households,
+	// ratio and index has a range.
+	want := map[string]string{
+		"percent": "0-100", "%": "0-100", "percent_share": "0-1", "percentile": "0-1",
+		"flag": "0/1", "count": "unbounded", "dollars": "unbounded", "$": "unbounded", "rate_per_100k": "unbounded",
+	}
+	for u, r := range want {
+		if unitValueRange[u] != r {
+			t.Errorf("unit %q: value_range %q, want %q", u, unitValueRange[u], r)
+		}
+	}
+	for _, u := range []string{"per_1000_households", "ratio", "index", ""} {
+		if r, ok := unitValueRange[u]; ok {
+			t.Errorf("unit %q must have no value_range, has %q", u, r)
+		}
+	}
+	if len(unitValueRange) != len(want) {
+		t.Errorf("unitValueRange has %d units, want %d", len(unitValueRange), len(want))
+	}
+
+	s := &mockStore{variableMeta: []store.VariableMeta{
+		{VariableID: "usda_food_desert", Unit: "percent_share", SourceID: "usda"},
+		{VariableID: "poverty_rate", Unit: "percent", SourceID: "acs-5yr"},
+		{VariableID: "fcc_broadband_access_pct", Unit: "per_1000_households", SourceID: "fcc"},
+		{VariableID: "gini", Unit: "", SourceID: "acs-5yr"},
+	}}
+	w := do(t, s, http.MethodGet, "/v1/variables", "")
+	if w.Code != http.StatusOK {
+		t.Fatalf("GET /variables: %d %s", w.Code, w.Body.String())
+	}
+	var body struct {
+		Variables []map[string]interface{} `json:"variables"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if len(body.Variables) != 4 {
+		t.Fatalf("%d variables", len(body.Variables))
+	}
+	got := map[string]interface{}{}
+	for _, v := range body.Variables {
+		if v["variable_id"] != v["id"] {
+			t.Errorf("variable_id %v != id %v", v["variable_id"], v["id"])
+		}
+		r, present := v["value_range"]
+		if !present {
+			r = nil
+		}
+		got[v["id"].(string)] = r
+	}
+	if got["usda_food_desert"] != "0-1" || got["poverty_rate"] != "0-100" || got["fcc_broadband_access_pct"] != nil || got["gini"] != nil {
+		t.Errorf("value_range by id: %v", got)
+	}
+}
+
+// swdStore reports a fixed CountSourcesWithData.
+type swdStore struct {
+	*mockStore
+	n int
+}
+
+func (s *swdStore) CountSourcesWithData(_ context.Context) (int, error) { return s.n, nil }
+
+// GET /sources reports sources_with_data from the store's own count (P16),
+// unchanged, even when it differs from the status=loaded tally.
+func TestSourcesWithDataFromStore(t *testing.T) {
+	v := 1.0
+	s := &swdStore{n: 7, mockStore: &mockStore{
+		variableMeta: []store.VariableMeta{{VariableID: "poverty_rate", SourceID: "acs-5yr", Unit: "percent"}},
+		geographies:  []geo.Geography{{GEOID: "55025", Level: geo.County, Name: "Dane County", StateFIPS: "55"}},
+		indicators:   []store.Indicator{{GEOID: "55025", VariableID: "poverty_rate", Vintage: "2022", Value: &v}},
+	}}
+	w := do(t, s, http.MethodGet, "/v1/sources", "")
+	if w.Code != http.StatusOK {
+		t.Fatalf("GET /sources: %d %s", w.Code, w.Body.String())
+	}
+	var body struct {
+		Sources []struct {
+			Status string `json:"status"`
+		} `json:"sources"`
+		SourcesWithData   int  `json:"sources_with_data"`
+		SourcesWithDataOK bool `json:"sources_with_data_ok"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	loaded := 0
+	for _, src := range body.Sources {
+		if src.Status == "loaded" {
+			loaded++
+		}
+	}
+	if loaded == 7 {
+		t.Fatalf("fixture must make the loaded tally differ from the store count")
+	}
+	if body.SourcesWithData != 7 || !body.SourcesWithDataOK {
+		t.Errorf("sources_with_data = %d (ok %v), want 7 from the store (loaded tally %d)", body.SourcesWithData, body.SourcesWithDataOK, loaded)
 	}
 }

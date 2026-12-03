@@ -116,18 +116,18 @@ const (
 // The ERS renames columns between vintages; extend this map as needed.
 var columnAliases = map[string]usdaCanonicalCol{
 	// GEOID (tract)
-	"CensusTract": usdaColGEOID,
+	"CensusTract":  usdaColGEOID,
 	"census_tract": usdaColGEOID,
 	"GEOID":        usdaColGEOID,
 	"geoid":        usdaColGEOID,
 
 	// Food desert flag
-	"LILATracts_1And10":      usdaColFoodDesert,
-	"lilatracts_1and10":      usdaColFoodDesert,
-	"LILATracts_halfAnd10":   usdaColFoodDesert,
-	"lilatracts_halfand10":   usdaColFoodDesert,
-	"LowIncomeLowAccess":     usdaColFoodDesert,
-	"low_income_low_access":  usdaColFoodDesert,
+	"LILATracts_1And10":     usdaColFoodDesert,
+	"lilatracts_1and10":     usdaColFoodDesert,
+	"LILATracts_halfAnd10":  usdaColFoodDesert,
+	"lilatracts_halfand10":  usdaColFoodDesert,
+	"LowIncomeLowAccess":    usdaColFoodDesert,
+	"low_income_low_access": usdaColFoodDesert,
 
 	// Low access 1 mile (population count or share)
 	"LAPOP1_10":    usdaColLowAcc1Mi,
@@ -137,20 +137,20 @@ var columnAliases = map[string]usdaCanonicalCol{
 	"LowAccess1Mi": usdaColLowAcc1Mi,
 
 	// Low access 10 mile (population count or share)
-	"LAPOP10_10":   usdaColLowAcc10Mi,
-	"lapop10_10":   usdaColLowAcc10Mi,
-	"LAPOP10":      usdaColLowAcc10Mi,
-	"lapop10":      usdaColLowAcc10Mi,
-	"lapop10share": usdaColLowAcc10Mi,
+	"LAPOP10_10":    usdaColLowAcc10Mi,
+	"lapop10_10":    usdaColLowAcc10Mi,
+	"LAPOP10":       usdaColLowAcc10Mi,
+	"lapop10":       usdaColLowAcc10Mi,
+	"lapop10share":  usdaColLowAcc10Mi,
 	"LowAccess10Mi": usdaColLowAcc10Mi,
 
 	// SNAP recipients / share
-	"TractSNAP":   usdaColSNAP,
-	"tractsnap":   usdaColSNAP,
-	"SNAP_1":      usdaColSNAP,
-	"snap_1":      usdaColSNAP,
-	"SNAPFlag":    usdaColSNAP,
-	"SNAP":        usdaColSNAP,
+	"TractSNAP":    usdaColSNAP,
+	"tractsnap":    usdaColSNAP,
+	"SNAP_1":       usdaColSNAP,
+	"snap_1":       usdaColSNAP,
+	"SNAPFlag":     usdaColSNAP,
+	"SNAP":         usdaColSNAP,
 	"lasnap1share": usdaColSNAP,
 
 	// Grocery store count

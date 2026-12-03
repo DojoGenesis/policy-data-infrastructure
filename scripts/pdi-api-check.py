@@ -15,10 +15,25 @@ import json
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 BASE = sys.argv[1].rstrip("/") if len(sys.argv) > 1 else "http://127.0.0.1:8340"
-LOCAL = BASE.startswith("http://127.0.0.1") or BASE.startswith("http://localhost")
+
+
+def is_loopback(base):
+    """True only for http://127.0.0.1, http://localhost or http://[::1] (any port), judged from the
+    parsed host: no look-alike names (localhost.example, 127.0.0.1.nip.io), no user-info
+    (http://localhost@other.example)."""
+    try:
+        u = urllib.parse.urlsplit(base)
+        u.port  # raises ValueError for a port that is not a number in range
+    except ValueError:
+        return False
+    return u.scheme == "http" and u.hostname in ("127.0.0.1", "localhost", "::1") and u.username is None and u.password is None
+
+
+LOCAL = is_loopback(BASE)
 POST_OK = LOCAL and "--no-post" not in sys.argv
 PAUSE = 0 if LOCAL else 1.0
 fails = []
@@ -237,6 +252,36 @@ check("variables: 304 with no body for a matching If-None-Match", bool(vtag) and
 s, h, b = req("GET", "/v1/policy/geographies/55001950202")
 check("a retired tract answers retired: true", (js(b) or {}).get("retired") is True, (s, b[:200]))
 
+# --- this wave: variables fields, trailing-slash and page statuses (GET and HEAD only)
+RANGE_OF = {"percent": "0-100", "%": "0-100", "percent_share": "0-1", "percentile": "0-1", "flag": "0/1",
+            "count": "unbounded", "dollars": "unbounded", "$": "unbounded", "rate_per_100k": "unbounded"}
+s, h, b = req("GET", "/v1/policy/variables")
+vs = (js(b) or {}).get("variables") or []
+check("variables: every row has variable_id equal to id", bool(vs) and all(v.get("variable_id") == v.get("id") for v in vs),
+      [v.get("id") for v in vs if v.get("variable_id") != v.get("id")][:3] or "no rows")
+bad = [(v.get("id"), v.get("unit"), v.get("value_range")) for v in vs if v.get("value_range") != RANGE_OF.get(v.get("unit"))]
+check("variables: value_range matches the unit table (absent for per_1000_households, ratio, index)", bool(vs) and not bad, bad[:3])
+s, h, b = req("HEAD", "/about/")
+check("HEAD /about/ = 301", s == 301, s)
+s, h, b = req("HEAD", "/v1/policy/sources/")
+check("HEAD /v1/policy/sources/ = 301", s == 301, s)
+s, h, b = req("GET", "/es/about/")
+check("/es/about/ redirects 301 to /es/about", s == 301 and (hget(h, "location") or "").split("?")[0] == "/es/about", (s, hget(h, "location")))
+s, h, b = req("GET", "/county?geoid=99999")
+check("/county?geoid=99999: 404", s == 404, s)
+s, h, b = req("GET", "/county?geoid=55025000100")
+check("/county?geoid=<tract of a known county>: 200 with a robots noindex meta",
+      s == 200 and re.search(rb'<meta name="robots" content="noindex"', b) is not None, s)
+s, h, b = req("GET", "/county?geoid=55")
+check("/county?geoid=55: 200", s == 200, s)
+s, h, b = req("GET", "/narrative?geoid=99999")
+check("/narrative?geoid=99999: 404", s == 404, s)
+s, h, b = req("GET", "/narrative?geoid=abc")
+check("/narrative?geoid=abc (malformed): 404", s == 404, s)
+for g in ("55", "55025000100", "550250001001"):
+    s, h, b = req("GET", f"/narrative?geoid={g}")
+    check(f"/narrative?geoid={g} ({len(g)} digits): 200", s == 200, s)
+
 # --- POST checks: local only
 if POST_OK:
     cs = js(req("GET", "/v1/policy/geographies?level=county&limit=100")[2]) or {}
@@ -260,6 +305,32 @@ if POST_OK:
         check("composite: unknown weight key refused", s == 400 and (js(b) or {}).get("code") == "unknown_weight_variable", (s, b[:200]))
     else:
         check("composite: could not build a test request", False, (len(geoids), vs2))
+    # this wave: values stay inside the range their variable declares
+    for level in ("county", "tract"):
+        for rng in ("0-100", "0-1"):
+            ids = [v["id"] for v in vs if v.get("value_range") == rng and level in (v.get("levels_with_data") or [])]
+            outside = []
+            n_vals = 0
+            for i in range(0, len(ids), 100):
+                s, h, b = req("POST", "/v1/policy/query", {"level": level, "limit": 10000, "variable_ids": ids[i:i + 100]})
+                for it in (js(b) or {}).get("items") or []:
+                    for ind in it.get("indicators") or []:
+                        val = ind.get("value")
+                        if val is None:
+                            continue
+                        n_vals += 1
+                        lo, hi = (0, 100) if rng == "0-100" else (0, 1)
+                        if val < lo - 1e-9 or val > hi + 1e-9:
+                            outside.append((it.get("geoid"), ind.get("variable_id"), val))
+            check(f"values at {level} level stay inside {rng} ({len(ids)} variables, {n_vals} values)", bool(ids) and n_vals > 0 and not outside, outside[:3] or (len(ids), n_vals))
+    s, h, b = req("POST", "/v1/policy/query", {"level": "county", "limit": 1, "variable_ids": [f"made_up_{n}" for n in range(101)]})
+    check("query: 101 distinct variable ids refused (too_many_variables)", s == 400 and (js(b) or {}).get("code") == "too_many_variables", (s, b[:160]))
+    one = next((v["id"] for v in vs if "county" in (v.get("levels_with_data") or [])), None)
+    s1, h1, b1 = req("POST", "/v1/policy/query", {"level": "county", "limit": 3, "variable_ids": [one]})
+    s2, h2, b2 = req("POST", "/v1/policy/query", {"level": "county", "limit": 3, "variable_ids": [one] * 150})
+    check("query: an id repeated 150 times (over the 100 cap) answers as once", s1 == 200 and s2 == 200 and b1 == b2, (s1, s2, len(b1), len(b2)))
+    s, h, b = req("POST", "/v1/policy/generate/deliverable", {"geoid": "abc"})
+    check("generate/deliverable: a malformed geoid is 400 invalid_request", s == 400 and (js(b) or {}).get("code") == "invalid_request", (s, b[:160]))
     s, h, b = req("POST", "/v1/policy/pipeline/run", {})
     check("pipeline/run without source: 400 invalid_request", s == 400 and (js(b) or {}).get("code") == "invalid_request", (s, b[:160]))
     s, h, b = req("POST", "/v1/policy/pipeline/run", {"source": "acs"})

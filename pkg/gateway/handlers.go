@@ -11,6 +11,7 @@ import (
 	"math"
 	"net/http"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -367,6 +368,10 @@ func (p *PolicyPlugin) handleQuery(c *gin.Context) {
 		badRequest(c, msgCountyFIPS)
 		return
 	}
+	varIDs, vintages, ok := queryVariablesAndVintages(c, req.VariableIDs, req.Vintage)
+	if !ok {
+		return
+	}
 	q := store.GeoQuery{
 		ParentGEOID:    req.ParentGEOID,
 		StateFIPS:      req.StateFIPS,
@@ -408,9 +413,9 @@ func (p *PolicyPlugin) handleQuery(c *gin.Context) {
 		}
 		indQ := store.IndicatorQuery{
 			GEOIDs:      geoids,
-			VariableIDs: req.VariableIDs,
+			VariableIDs: varIDs,
 			Vintage:     req.Vintage,
-			Vintages:    parseCSV(req.Vintage),
+			Vintages:    vintages,
 			LatestOnly:  req.Vintage == "",
 		}
 		allInds, err := p.store.QueryIndicators(c.Request.Context(), indQ)
@@ -457,6 +462,10 @@ func (p *PolicyPlugin) handleCompare(c *gin.Context) {
 		badRequest(c, "geoid1 and geoid2 must be GEOIDs of 2, 5, 11 or 12 digits.")
 		return
 	}
+	varIDs, vintages, ok := queryVariablesAndVintages(c, req.VariableIDs, req.Vintage)
+	if !ok {
+		return
+	}
 	g1, err := p.store.GetGeography(ctx, req.GEOID1)
 	if err != nil {
 		if isNotFound(err) {
@@ -478,9 +487,9 @@ func (p *PolicyPlugin) handleCompare(c *gin.Context) {
 
 	indQ := store.IndicatorQuery{
 		GEOIDs:      []string{req.GEOID1, req.GEOID2},
-		VariableIDs: req.VariableIDs,
+		VariableIDs: varIDs,
 		Vintage:     req.Vintage,
-		Vintages:    parseCSV(req.Vintage),
+		Vintages:    vintages,
 		LatestOnly:  req.Vintage == "",
 	}
 	allInds, err := p.store.QueryIndicators(ctx, indQ)
@@ -540,6 +549,13 @@ func (p *PolicyPlugin) handleCompare(c *gin.Context) {
 			Value2:     i2.Value,
 		})
 	}
+	// The maps above iterate in random order; answer in a stable one.
+	sort.Slice(diffs, func(i, j int) bool {
+		if diffs[i].VariableID != diffs[j].VariableID {
+			return diffs[i].VariableID < diffs[j].VariableID
+		}
+		return diffs[i].Vintage < diffs[j].Vintage
+	})
 
 	c.JSON(http.StatusOK, CompareResponse{
 		Geography1:  p.geoFromStore(*g1, inds1, nil),
@@ -742,6 +758,10 @@ func (p *PolicyPlugin) handleGenerateDeliverable(c *gin.Context) {
 
 	ctx := c.Request.Context()
 
+	if !reGEOID.MatchString(req.GEOID) {
+		badRequest(c, "geoid must be a GEOID of 2, 5, 11 or 12 digits.")
+		return
+	}
 	g, err := p.store.GetGeography(ctx, req.GEOID)
 	if err != nil {
 		storeError(c, err, "No geography has that GEOID.")
@@ -1041,6 +1061,36 @@ const (
 	CodeTooManyVariables      = "too_many_variables"
 	CodeUnknownWeightVariable = "unknown_weight_variable"
 )
+
+// maxQueryVariables and maxQueryVintages cap POST /query and /compare
+// (seam S7). The site sends at most the catalogue (56 ids) and one vintage.
+const (
+	maxQueryVariables = 100
+	maxQueryVintages  = 20
+)
+
+// queryVariablesAndVintages deduplicates the variable_ids and the vintages
+// of a POST /query or /compare request and refuses more than
+// maxQueryVariables ids or maxQueryVintages vintages (it has then written
+// the 400 and returns ok false). A list of only empty ids keeps one empty id,
+// which matches nothing, as before: it must not turn into "every variable".
+func queryVariablesAndVintages(c *gin.Context, ids []string, vintage string) (varIDs, vintages []string, ok bool) {
+	varIDs = dedupeStrings(ids)
+	if len(ids) > 0 && len(varIDs) == 0 {
+		varIDs = []string{""}
+	}
+	if len(varIDs) > maxQueryVariables {
+		abortError(c, http.StatusBadRequest, CodeTooManyVariables,
+			fmt.Sprintf("A request can ask for at most %d variables.", maxQueryVariables), nil)
+		return nil, nil, false
+	}
+	vintages = dedupeStrings(parseCSV(vintage))
+	if len(vintages) > maxQueryVintages {
+		badRequest(c, fmt.Sprintf("vintage can list at most %d vintages.", maxQueryVintages))
+		return nil, nil, false
+	}
+	return varIDs, vintages, true
+}
 
 // dedupeStrings drops empty and repeated entries, keeping first-seen order.
 func dedupeStrings(in []string) []string {

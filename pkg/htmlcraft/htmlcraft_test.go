@@ -94,7 +94,7 @@ func (s *stubStore) PutEvidenceCards(_ context.Context, _ []store.EvidenceCard) 
 func (s *stubStore) QueryEvidenceCards(_ context.Context, _ store.EvidenceCardFilter) ([]store.EvidenceCard, error) {
 	return nil, nil
 }
-func (s *stubStore) SeedEvidenceCardsFromJSON(_ context.Context, _ []byte) error { return nil }
+func (s *stubStore) SeedEvidenceCardsFromJSON(_ context.Context, _ []byte) error    { return nil }
 func (s *stubStore) PutFactorScores(_ context.Context, _ []store.FactorScore) error { return nil }
 func (s *stubStore) QueryFactorScores(_ context.Context, _ string) ([]store.FactorScore, error) {
 	return nil, nil
@@ -542,9 +542,19 @@ func TestBuildDeliverable_HTMLEscapingInTitle(t *testing.T) {
 	if !strings.Contains(out, "&lt;script&gt;") {
 		t.Error("title was not HTML-escaped in the page body <h1> header")
 	}
-	// Note: RenderFull passes the title raw into <title> (standard browser
-	// behaviour — <title> is text content, not executed). The body header
-	// (<h1>) is the user-visible surface and must always use htmlEscape.
+	// RenderFull escapes the title inside <title> too (a raw "</title>"
+	// would end the element and let markup through); the body header (<h1>)
+	// uses htmlEscape as well.
+}
+
+func TestRenderFull_TitleEscaped(t *testing.T) {
+	out := RenderFull("</title><script>alert(1)</script>", "", "", "")
+	if !strings.Contains(out, "<title>&lt;/title&gt;&lt;script&gt;") {
+		t.Errorf("title not escaped inside <title>:\n%s", out[:400])
+	}
+	if strings.Contains(out, "<script>alert") {
+		t.Error("caller's markup reached the document")
+	}
 }
 
 func TestBuildDeliverable_ScopeGeoEmbedded(t *testing.T) {

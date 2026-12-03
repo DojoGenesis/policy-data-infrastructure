@@ -45,8 +45,8 @@ import (
 const (
 	hmdaBaseURL      = "https://ffiec.cfpb.gov/v2/data-browser-api/view/csv"
 	hmdaRateDelay    = time.Second // 60 req/min → 1s between requests
-	hmdaActionOrigin = "1"        // action_taken=1: loan originated
-	hmdaActionDenied = "3"        // action_taken=3: application denied
+	hmdaActionOrigin = "1"         // action_taken=1: loan originated
+	hmdaActionDenied = "3"         // action_taken=3: application denied
 )
 
 // hmdaVariables defines the schema produced by the HMDA source.
@@ -232,12 +232,12 @@ type hmdaTractData struct {
 
 // hmdaColIdx holds column indices for HMDA CSV rows.
 type hmdaColIdx struct {
-	censusTract  int // "census_tract" — 11-digit FIPS
-	actionTaken  int // "action_taken"
-	loanAmount   int // "loan_amount"
-	cltv         int // "combined_loan_to_value_ratio"
-	derivedRace  int // "derived_race"
-	derivedEthn  int // "derived_ethnicity"
+	censusTract int // "census_tract" — 11-digit FIPS
+	actionTaken int // "action_taken"
+	loanAmount  int // "loan_amount"
+	cltv        int // "combined_loan_to_value_ratio"
+	derivedRace int // "derived_race"
+	derivedEthn int // "derived_ethnicity"
 }
 
 // findHMDACols locates required column indices from the HMDA CSV header.

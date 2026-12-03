@@ -15,6 +15,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/DojoGenesis/policy-data-infrastructure/pkg/gateway"
+	"github.com/DojoGenesis/policy-data-infrastructure/pkg/store"
 )
 
 // ── harness ─────────────────────────────────────────────────────────────────
@@ -537,6 +538,31 @@ func TestPromptCap(t *testing.T) {
 	}
 }
 
+// A body over both caps is refused by the request cap first: 413
+// request_too_large (not prompt_too_large), nothing forwarded upstream. The
+// prompt is 65,537 six-byte JSON escapes (about 393 KB on the wire), so it
+// exceeds the 262,144-byte body cap and, decoded, the 65,536-character
+// prompt cap.
+func TestPromptCapOrdering(t *testing.T) {
+	stub := newStubGateway(t)
+	r := newChatRouter(t, stub.server.URL, "svc-token", gateway.NewChatBudget(gateway.DefaultChatBudgetConfig()))
+	body := `{"message":"hola","system_prompt":"` + strings.Repeat(`\u0001`, maxChatPromptRunes+1) + `"}`
+	if len(body) <= maxChatRequestBytes {
+		t.Fatalf("fixture body is %d bytes, must exceed %d", len(body), maxChatRequestBytes)
+	}
+	calls := stub.calls
+	w := postChat(r, "203.0.113.1", body)
+	if w.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("status %d, want 413", w.Code)
+	}
+	if e := decodeError(t, w); e.Code != gateway.CodeRequestTooLarge {
+		t.Fatalf("code %q, want %q (the request cap answers before the prompt cap)", e.Code, gateway.CodeRequestTooLarge)
+	}
+	if stub.calls != calls {
+		t.Fatal("an over-cap request was forwarded")
+	}
+}
+
 // The server builds the upstream body: whatever model, provider, stream or
 // max_tokens the caller sends, the Gateway sees the server's pin, and fields
 // outside the contract never leave PDI.
@@ -708,5 +734,40 @@ func TestAdmissionPricesGatewayReplyCeiling(t *testing.T) {
 	}
 	if defaultChatMaxTokens >= gatewayReplyCeilingTokens {
 		t.Fatalf("test assumes the default max_tokens (%d) is below the Gateway ceiling", defaultChatMaxTokens)
+	}
+}
+
+// briefListStore answers ListAnalyses only (loadCountyBriefs calls nothing
+// else).
+type briefListStore struct {
+	store.Store
+	list []store.AnalysisSummary
+	err  error
+}
+
+func (b *briefListStore) ListAnalyses(context.Context) ([]store.AnalysisSummary, error) {
+	return b.list, b.err
+}
+
+// A county gets a brief head only from an analysis stored at county scope
+// for a county of the table: a tract-level or state-level analysis, or one
+// for a county not in the table, gives none.
+func TestLoadCountyBriefsCountyScopeOnly(t *testing.T) {
+	counties := map[string]gateway.CountyInfo{"55025": {Name: "Dane County"}, "55079": {Name: "Milwaukee County"}, "55001": {Name: "Adams County"}}
+	s := &briefListStore{list: []store.AnalysisSummary{
+		{ID: "a", ScopeLevel: "county", ScopeGEOID: "55025"},
+		{ID: "b", ScopeLevel: "tract", ScopeGEOID: "55079"},
+		{ID: "c", ScopeLevel: "state", ScopeGEOID: "55001"},
+		{ID: "d", ScopeLevel: "county", ScopeGEOID: "55999"},
+	}}
+	got := loadCountyBriefs(context.Background(), s, counties)
+	if len(got) != 1 || !got["55025"] {
+		t.Errorf("briefs = %v, want only 55025", got)
+	}
+	if got := loadCountyBriefs(context.Background(), &briefListStore{err: fmt.Errorf("down")}, counties); got != nil {
+		t.Errorf("a failed list must give nil, got %v", got)
+	}
+	if got := loadCountyBriefs(context.Background(), s, nil); got != nil {
+		t.Errorf("no county table must give nil, got %v", got)
 	}
 }

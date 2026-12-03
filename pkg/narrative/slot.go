@@ -20,9 +20,9 @@ const (
 
 // GeographyProfile contains all data for one tract/area in a narrative.
 type GeographyProfile struct {
-	GEOID          string
-	Name           string
-	Level          string
+	GEOID string
+	Name  string
+	Level string
 	// Factor-based profile (replaces NARI composite)
 	FactorScores      map[string]float64 // factor_name → score
 	FactorPercentiles map[string]float64 // factor_name → percentile [0,100]
@@ -41,7 +41,7 @@ type GeographyProfile struct {
 	PercentileOf string
 	// MetricName says what the score is, e.g. "composite index". Empty when
 	// the analysis type is unknown.
-	MetricName string
+	MetricName     string
 	Population     int
 	MedianIncome   *float64
 	PovertyRate    *float64
@@ -62,10 +62,10 @@ type GeographyProfile struct {
 type IndicatorValue struct {
 	Name       string
 	Value      *float64
-	Formatted  string   // pre-formatted: "$52,000", "23.4%", "1.2 per 100"
+	Formatted  string // pre-formatted: "$52,000", "23.4%", "1.2 per 100"
 	Percentile *float64
-	Direction  string   // "higher_better", "lower_better"
-	Benchmark  string   // "county median: $48,000"
+	Direction  string // "higher_better", "lower_better"
+	Benchmark  string // "county median: $48,000"
 }
 
 // PolicyLever describes an evidence-backed intervention.

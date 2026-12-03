@@ -47,11 +47,11 @@ var runExecutors = map[string]runExecutor{
 				return nil, err
 			}
 			return map[string]interface{}{
-				"variable_id":              varID,
-				"denominator_variable_id":  stringParam(p, "denominator_variable_id", defaultRollupDenominator),
-				"coverage_threshold":       floatParam(p, "coverage_threshold", defaultCoverageThreshold),
-				"n_boot":                   intParam(p, "n_boot", defaultNBoot),
-				"alpha":                    floatParam(p, "alpha", defaultAlpha),
+				"variable_id":             varID,
+				"denominator_variable_id": stringParam(p, "denominator_variable_id", defaultRollupDenominator),
+				"coverage_threshold":      floatParam(p, "coverage_threshold", defaultCoverageThreshold),
+				"n_boot":                  intParam(p, "n_boot", defaultNBoot),
+				"alpha":                   floatParam(p, "alpha", defaultAlpha),
 			}, nil
 		},
 		primaryVariable: func(p map[string]interface{}) string {

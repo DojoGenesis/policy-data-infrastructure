@@ -33,7 +33,7 @@ func NewFetchStage(registry *datasource.Registry, maxParallel ...int) *FetchStag
 	return &FetchStage{registry: registry, maxParallel: p}
 }
 
-func (f *FetchStage) Name() string          { return "fetch" }
+func (f *FetchStage) Name() string           { return "fetch" }
 func (f *FetchStage) Dependencies() []string { return nil }
 
 func (f *FetchStage) Run(ctx context.Context, s store.Store, cfg *Config) error {

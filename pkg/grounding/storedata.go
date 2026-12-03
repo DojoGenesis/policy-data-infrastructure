@@ -123,7 +123,7 @@ func LoadFromStore(ctx context.Context, src StoreSource) (*Dataset, error) {
 	// Indicator metadata for variables that carry data, with the variable's
 	// dominant vintage attached — provenance travels per indicator, not as
 	// one dataset-wide claim.
-	sourceVars := map[string][]string{}   // source name -> variable ids
+	sourceVars := map[string][]string{}       // source name -> variable ids
 	sourceVint := map[string]map[string]int{} // source name -> vintage tally
 	for _, v := range vars {
 		st, ok := stats[v.VariableID]

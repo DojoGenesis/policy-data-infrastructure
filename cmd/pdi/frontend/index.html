@@ -9,9 +9,9 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.add('nav-failed');}});})(document);</script>
 <style>html.motion-failed .reveal,html.motion-failed .reveal.in{opacity:1!important;transform:none!important;transition:none!important}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Policy Data Infrastructure — free data on every Wisconsin county and census tract</title>
+<title>Free data on every Wisconsin county and census tract | PDI</title>
 <meta name="description" content="Free, sourced data on every Wisconsin county and census tract: 72 counties and 1,542 census tracts, searchable, open source, and cited to public sources.">
-<meta name="pdi:title-es" content="Policy Data Infrastructure — datos gratuitos de cada condado y sección censal de Wisconsin">
+<meta name="pdi:title-es" content="Datos gratuitos: cada condado y sección censal de Wisconsin">
 <meta name="pdi:description-es" content="Datos gratuitos y con fuentes citadas de cada condado y sección censal de Wisconsin: 72 condados y 1,542 secciones censales, con búsqueda y código abierto.">
 <link rel="canonical" href="https://policydatainfrastructure.com/">
 <link rel="alternate" hreflang="en" href="https://policydatainfrastructure.com/">
@@ -20,11 +20,16 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Policy Data Infrastructure">
 <meta property="og:url" content="https://policydatainfrastructure.com/">
-<meta property="og:title" content="Policy Data Infrastructure — free data on every Wisconsin county and census tract">
+<meta property="og:title" content="Free data on every Wisconsin county and census tract | PDI">
 <meta property="og:description" content="Free, sourced data on every Wisconsin county and census tract, with search, maps and evidence cards. Open source.">
 <meta property="og:image" content="https://policydatainfrastructure.com/static/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Policy Data Infrastructure: open data on Wisconsin counties and census tracts, in English and Spanish.">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="es_US">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Policy Data Infrastructure — free data on every Wisconsin county and census tract">
+<meta name="twitter:title" content="Free data on every Wisconsin county and census tract | PDI">
 <meta name="twitter:description" content="Free, sourced data on every Wisconsin county and census tract, with search, maps and evidence cards. Open source.">
 <meta name="twitter:image" content="https://policydatainfrastructure.com/static/og-card.png">
 <!-- The meta description and og tags above quote two fixed figures (72 counties,
@@ -380,11 +385,6 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
     min-width: 0;
   }
 
-  .featured-card-right {
-    flex: 1 1 300px;
-    min-width: 0;
-  }
-
   .featured-name {
     font-size: 1.25rem;
     font-weight: 700;
@@ -404,6 +404,7 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
     color: var(--muted);
     line-height: 1.6;
     margin-top: clamp(12px, 2vw, 16px);
+    max-width: 68ch;
   }
 
   /* Inline provenance for the story's figures. Deliberately visible rather
@@ -417,6 +418,7 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
     color: var(--quiet);
     line-height: 1.5;
     margin-top: 8px;
+    max-width: 68ch;
   }
 
   .featured-stats {
@@ -691,8 +693,10 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
 
   /* Four- and six-column grid, English: slimmer side padding and type, so the
      longest name ("Trempealeau County") stays on one line at 1101px and up and
-     the rows stay even. Spanish names wrap at any of these sizes anyway, and
-     wrap evenly, so the Spanish page keeps the larger type. */
+     the rows stay even. Spanish names ("Condado de X") wrap on some cards and
+     not others from about 800 to 950px, so the Spanish page keeps the larger
+     type and lines the code and population up along the card bottom instead
+     (the next rule). */
   @media (min-width: 701px) {
     html:not([lang="es"]) .county-card {
       padding-left: 10px;
@@ -701,6 +705,19 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
     html:not([lang="es"]) .county-card-name {
       font-size: 0.84rem;
     }
+  }
+
+  /* Spanish, at every width (the grid always has two to six columns): a card
+     whose name wraps would push its code and population below its neighbours'.
+     Cards in a row are already stretched to one height by the grid, so the code
+     and population sit at the bottom. */
+  html[lang="es"] .county-card {
+    display: flex;
+    flex-direction: column;
+  }
+  html[lang="es"] .county-card-geoid {
+    margin-top: auto;
+    padding-top: 2px;
   }
 
   /* Six columns, Spanish: "270.9 mil pob." is wider than "270.9K pob.", so the
@@ -767,6 +784,31 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
       --d: 0 !important;
     }
   }
+
+  /* Home page insight cards (the spread between counties). */
+    .insight-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 22px; text-align: left; }
+    .insight-card { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; container-type: inline-size; }
+    .insight-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .insight-provenance { font-size: .68rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); white-space: normal; flex: none; max-width: 100%; }
+    .insight-title { font-size: 1rem; margin: 0; line-height: 1.3; overflow-wrap: anywhere; }
+    .insight-dir { font-size: .72rem; opacity: .7; margin: -6px 0 0; overflow-wrap: anywhere; }
+    .insight-rows { display: flex; flex-direction: column; gap: 7px; margin-top: 2px; }
+    .insight-row { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 8px; }
+    .insight-row-label { font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+    .insight-row-county { font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .insight-row-val { font-variant-numeric: tabular-nums; font-weight: 600; }
+    .insight-row--gap { border-top: 1px solid currentColor; border-top-color: color-mix(in srgb, currentColor 14%, transparent); padding-top: 7px; margin-top: 2px; }
+    /* Narrow in rem (the root text size), so it only matches when text is zoomed: the badge drops under the tag. */
+    @container (max-width: 12rem) { .insight-card-head { flex-wrap: wrap; } }
+    @media (max-width: 375px) { .insight-grid { grid-template-columns: 1fr; } .insight-card { padding: 15px 16px; } }
+    /* Text zoomed to 200%: the button and the county cards wrap instead of
+       running past the screen edge. Nothing changes at the default size. */
+    .featured-cta .btn-primary { max-width: 100%; white-space: normal; }
+    /* Narrow in rem, so only zoomed text matches (about 16rem wide at 320px and
+       the default size): the label then wraps inside the button, not past it. */
+    .featured-cta { container-type: inline-size; }
+    @container (max-width: 14rem) { .featured-cta .btn-primary { flex-wrap: wrap; } }
+    .county-card-pop { flex-wrap: wrap; }
 </style>
   <!-- Motion kit — scroll reveals, FLIP, counters (spine/kits/motion) -->
   <script defer src="/static/motion.js"></script>
@@ -874,7 +916,7 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
        vintage field of a county's indicators on the reference API). -->
   <p class="data-years">
     <strong data-en="Data years:" data-es="Años de los datos:">Data years:</strong>
-    <span data-en="ACS 2020–2024 5-year estimates · CDC PLACES, 2025 release (2023 survey data) · CDC Social Vulnerability Index, 2022 · USDA Food Access Research Atlas, 2019." data-es="ACS 2020–2024, estimaciones de 5 años · CDC PLACES, edición 2025 (datos de encuesta de 2023) · Índice de Vulnerabilidad Social del CDC, 2022 · Atlas de Acceso a Alimentos del USDA, 2019.">ACS 2020–2024 5-year estimates · CDC PLACES, 2025 release (2023 survey data) · CDC Social Vulnerability Index, 2022 · USDA Food Access Research Atlas, 2019.</span>
+    <span data-en="ACS 2020–2024 5-year estimates · CDC PLACES, 2025 release (2023 survey data) · CDC Social Vulnerability Index, 2022 · USDA Food Access Research Atlas, 2019." data-es="ACS 2020–2024, estimaciones de 5 años · CDC PLACES, edición 2025 (datos de encuesta de 2023) · Índice de Vulnerabilidad Social del CDC, 2022 · Atlas de investigación del acceso a alimentos del USDA, 2019.">ACS 2020–2024 5-year estimates · CDC PLACES, 2025 release (2023 survey data) · CDC Social Vulnerability Index, 2022 · USDA Food Access Research Atlas, 2019.</span>
     <a href="/data" data-en="Sources and how to cite" data-es="Fuentes y cómo citar">Sources and how to cite</a>
   </p>
 
@@ -972,15 +1014,13 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
                    no extra cost and which is far more decision-relevant here. -->
               <div>
                 <div class="featured-stat-val" x-text="featuredCounty?.poverty_rate != null ? featuredCounty.poverty_rate + '%' : '—'"></div>
-                <div class="featured-stat-label" data-en="Poverty Rate" data-es="Tasa de Pobreza">Poverty Rate</div>
+                <div class="featured-stat-label" data-en="Poverty Rate" data-es="Tasa de pobreza">Poverty Rate</div>
               </div>
               <div>
                 <div class="featured-stat-val" x-text="featuredCounty?.indicator_count || '—'"></div>
                 <div class="featured-stat-label" data-en="Indicators" data-es="Indicadores">Indicators</div>
               </div>
             </div>
-          </div>
-          <div class="featured-card-right">
             <div class="featured-cta">
               <a :href="featuredCounty ? '/county?geoid=' + featuredCounty.geoid : '#counties'" class="btn btn-primary"><span data-en="Explore " data-es="Explorar el ">Explore </span><span x-text="cname(featuredCounty?.name, 'inline')"></span> →</a>
             </div>
@@ -1017,21 +1057,6 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
        Direction is surfaced per card because "highest" is not
        self-evidently bad: highest poverty is a burden, highest degree
        attainment is not. -->
-  <style>
-    .insight-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 22px; text-align: left; }
-    .insight-card { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
-    .insight-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .insight-provenance { font-size: .68rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
-    .insight-title { font-size: 1rem; margin: 0; line-height: 1.3; }
-    .insight-dir { font-size: .72rem; opacity: .7; margin: -6px 0 0; }
-    .insight-rows { display: flex; flex-direction: column; gap: 7px; margin-top: 2px; }
-    .insight-row { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 8px; }
-    .insight-row-label { font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
-    .insight-row-county { font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .insight-row-val { font-variant-numeric: tabular-nums; font-weight: 600; }
-    .insight-row--gap { border-top: 1px solid currentColor; border-top-color: color-mix(in srgb, currentColor 14%, transparent); padding-top: 7px; margin-top: 2px; }
-    @media (max-width: 375px) { .insight-grid { grid-template-columns: 1fr; } .insight-card { padding: 15px 16px; } }
-  </style>
 
   <section class="section-band reveal" id="insights">
     <div class="section-band-inner">
@@ -1191,7 +1216,7 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
               <div class="county-card-name" x-text="cname(c.name)"></div>
               <div class="county-card-geoid" x-text="c.geoid"></div>
               <div class="county-card-pop">
-                <span class="county-card-pop-val" x-text="fmtPop(c.population)"></span>
+                <span class="county-card-pop-val" x-text="fmtPop(c.population, true)"></span>
                 <span class="county-card-pop-label" data-en="pop." data-es="pob.">pop.</span>
               </div>
             </a>
@@ -1205,7 +1230,7 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
         x-cloak
         class="state-empty"
       >
-        <p><span data-en="No counties match " data-es="Ningún condado coincide con ">No counties match </span>&ldquo;<span x-text="countySearch"></span>&rdquo;</p>
+        <p><span data-en="No counties match " data-es="Ningún condado coincide con ">No counties match </span><span data-en="&ldquo;" data-es="«">&ldquo;</span><span x-text="countySearch"></span><span data-en="&rdquo;" data-es="»">&rdquo;</span></p>
         <p><span data-en="Try part of the name, or " data-es="Escribe parte del nombre o ">Try part of the name, or </span><a href="#counties" @click="countySearch = ''" data-en="browse all 72 counties" data-es="mira los 72 condados">browse all 72 counties</a>.</p>
       </div>
     </div>
@@ -1217,13 +1242,13 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
 <footer class="site-footer">
   <p><span data-en="Policy Data Infrastructure · a TresPies LLC project · Apache-2.0" data-es="Policy Data Infrastructure · un proyecto de TresPies LLC · Apache-2.0">Policy Data Infrastructure · a TresPies LLC project · Apache-2.0</span></p>
   <nav class="footer-links" aria-label="Footer" data-en-aria-label="Footer" data-es-aria-label="Pie de página">
-    <a href="https://github.com/DojoGenesis/policy-data-infrastructure" rel="noopener" data-en="Source" data-es="Código fuente">Source</a>
+    <a href="https://github.com/DojoGenesis/policy-data-infrastructure" hreflang="en" rel="noopener" data-en="Source" data-es="Código fuente">Source</a>
     <a href="/data" data-en="Data &amp; citation" data-es="Datos y cómo citar">Data &amp; citation</a>
     <a href="/privacy" data-en="Privacy" data-es="Privacidad">Privacy</a>
     <a href="/accessibility" data-en="Accessibility" data-es="Accesibilidad">Accessibility</a>
-    <a href="https://trespiesdesign.com" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
+    <a href="https://trespiesdesign.com" data-en-href="https://trespiesdesign.com" data-es-href="https://trespiesdesign.com/es/" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
   </nav>
-  <p class="footer-sister"><a href="https://madisonequitydata.org" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
+  <p class="footer-sister"><a href="https://madisonequitydata.org" data-en-href="https://madisonequitydata.org" data-es-href="https://madisonequitydata.org/es/" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
 </footer>
 
 <script src="/static/theme-toggle.js"></script>
@@ -1364,11 +1389,20 @@ function countyExplorer() {
       const raw = (this.countySearch || '').trim().toLowerCase();
       if (!raw) return this.allCounties;
       const nq = this.normCounty(raw);
-      /* Only the generic word ("county", "condado de"): show every county. */
-      if (!nq) return this.allCounties;
-      return this.allCounties.filter(c =>
-        (nq && this.normCounty(c.name).includes(nq)) || String(c.geoid || '').indexOf(raw) === 0
+      const L = window.PDIVarLabels;
+      /* Only the generic word ("county", "condado de") lists every county; a
+         query that is only punctuation ("." or "--") lists none. */
+      if (!nq) return (L && L.isGenericCountyQuery && L.isGenericCountyQuery(raw)) ? this.allCounties : [];
+      const hits = this.allCounties.filter(c =>
+        this.normCounty(c.name).includes(nq) || String(c.geoid || '').indexOf(raw) === 0
       );
+      /* A prefix of the full API name too ("dane c" finds "Dane County", also on
+         the Spanish page where the card says "Condado de Dane"); never a
+         substring, which would match every county on "y" or "co". */
+      if (!(L && L.plain)) return hits;
+      const pq = L.plain(raw);
+      const more = this.allCounties.filter(c => hits.indexOf(c) < 0 && L.plain(c.name).startsWith(pq));
+      return hits.concat(more);
     },
 
     /* The search key for a county name or a query: accents, case, "County" /
@@ -1377,7 +1411,7 @@ function countyExplorer() {
     normCounty(s) {
       const L = window.PDIVarLabels;
       if (L && L.normCounty) return L.normCounty(s);
-      return String(s == null ? '' : s).toLowerCase().replace(/\s+county$/, '').replace(/[^a-z0-9]/g, '');
+      return String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ' ').replace(/ county$/, '').replace(/[^a-z0-9]/g, '');
     },
 
     /* A county name as the page's language writes it: "Dane County" on an
@@ -1508,11 +1542,16 @@ function countyExplorer() {
       this.countiesError = '';
       try {
         var resp = await fetch('/v1/policy/geographies?level=county&state_fips=55&limit=200');
-        if (!resp.ok) throw new Error((L ? L.t('api.error') : 'API error') + ': ' + resp.status + ' ' + resp.statusText);
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
         var data = await resp.json();
         this.allCounties = data.items || [];
       } catch (e) {
-        this.countiesError = (L ? L.t('load.failed') : 'Failed to load counties') + ': ' + e.message;
+        /* Never end a translated sentence in raw browser text: an HTTP
+           failure shows its status, anything else the translated wording. */
+        var failEs = this.lang === 'es';
+        this.countiesError = (L ? L.t('load.failed') : 'Failed to load counties') + ': '
+          + (/^HTTP \d+$/.test(e && e.message) ? e.message
+            : (failEs ? 'no se pudo completar la solicitud' : 'the request could not be completed'));
       } finally {
         this.countiesLoading = false;
       }
@@ -1591,11 +1630,17 @@ function countyExplorer() {
       return (es && esVal) ? esVal : (f[field] || '');
     },
 
-    fmtPop(n) {
+    /* The figure and its Spanish unit are joined by a no-break space, so they
+       never split across lines. The county cards pass `card` and get a plain
+       space: a card is narrow, and at large text an unbreakable '270.9 mil'
+       is wider than the card and spills into the next one. There the unit
+       wraps under the number inside the card instead. */
+    fmtPop(n, card) {
       if (n == null) return '\u2014';
       const es = this.lang === 'es';
-      if (n >= 1000000) return (n / 1000000).toFixed(1) + (es ? ' millones' : 'M');
-      if (n >= 1000) return (n / 1000).toFixed(1) + (es ? ' mil' : 'K');
+      const sp = card ? ' ' : '\u00a0';
+      if (n >= 1000000) return (n / 1000000).toFixed(1) + (es ? sp + 'millones' : 'M');
+      if (n >= 1000) return (n / 1000).toFixed(1) + (es ? sp + 'mil' : 'K');
       return n.toLocaleString('en-US');
     },
 

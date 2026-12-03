@@ -412,34 +412,64 @@ type countingStore struct {
 	cards    []store.EvidenceCard
 }
 
-func (c countingStore) QueryPolicies(_ context.Context, q store.PolicyQuery) ([]store.PolicyRecord, error) {
-	end := q.Offset + q.Limit
-	if end > len(c.policies) {
-		end = len(c.policies)
+// The list methods filter by category first, then page; the Count methods
+// return the filtered length, as the database does. A handler that counted
+// without the filter would report the unfiltered total.
+func (c countingStore) filteredPolicies(q store.PolicyQuery) []store.PolicyRecord {
+	var out []store.PolicyRecord
+	for _, p := range c.policies {
+		if q.Category == "" || p.Category == q.Category {
+			out = append(out, p)
+		}
 	}
-	return c.policies[q.Offset:end], nil
+	return out
 }
-func (c countingStore) CountPolicies(context.Context, store.PolicyQuery) (int, error) {
-	return len(c.policies), nil
+func (c countingStore) filteredCards(f store.EvidenceCardFilter) []store.EvidenceCard {
+	var out []store.EvidenceCard
+	for _, e := range c.cards {
+		if f.Category == "" || e.Category == f.Category {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+func page[T any](rows []T, offset, limit int) []T {
+	if offset > len(rows) {
+		offset = len(rows)
+	}
+	end := offset + limit
+	if end > len(rows) {
+		end = len(rows)
+	}
+	return rows[offset:end]
+}
+func (c countingStore) QueryPolicies(_ context.Context, q store.PolicyQuery) ([]store.PolicyRecord, error) {
+	return page(c.filteredPolicies(q), q.Offset, q.Limit), nil
+}
+func (c countingStore) CountPolicies(_ context.Context, q store.PolicyQuery) (int, error) {
+	return len(c.filteredPolicies(q)), nil
 }
 func (c countingStore) QueryEvidenceCards(_ context.Context, f store.EvidenceCardFilter) ([]store.EvidenceCard, error) {
-	end := f.Offset + f.Limit
-	if end > len(c.cards) {
-		end = len(c.cards)
-	}
-	return c.cards[f.Offset:end], nil
+	return page(c.filteredCards(f), f.Offset, f.Limit), nil
 }
-func (c countingStore) CountEvidenceCards(context.Context, store.EvidenceCardFilter) (int, error) {
-	return len(c.cards), nil
+func (c countingStore) CountEvidenceCards(_ context.Context, f store.EvidenceCardFilter) (int, error) {
+	return len(c.filteredCards(f)), nil
 }
 
 func TestListTotalsAreRealCounts(t *testing.T) {
 	cs := countingStore{mockStore: &mockStore{}}
+	// Every third row is Housing: 29 of 85 policies, 24 of 70 cards.
+	cat := func(i int) string {
+		if i%3 == 0 {
+			return "Housing"
+		}
+		return "Health"
+	}
 	for i := 0; i < 85; i++ {
-		cs.policies = append(cs.policies, store.PolicyRecord{ID: fmt.Sprintf("P%d", i)})
+		cs.policies = append(cs.policies, store.PolicyRecord{ID: fmt.Sprintf("P%d", i), Category: cat(i)})
 	}
 	for i := 0; i < 70; i++ {
-		cs.cards = append(cs.cards, store.EvidenceCard{PolicyID: fmt.Sprintf("P%d", i)})
+		cs.cards = append(cs.cards, store.EvidenceCard{PolicyID: fmt.Sprintf("P%d", i), Category: cat(i)})
 	}
 
 	var pol PolicyListResponse
@@ -454,6 +484,20 @@ func TestListTotalsAreRealCounts(t *testing.T) {
 	_ = json.Unmarshal(w.Body.Bytes(), &ev)
 	if ev.Total != 70 || ev.Count != 50 {
 		t.Errorf("/evidence-cards: total=%d count=%d (want 70 and the default page of 50)", ev.Total, ev.Count)
+	}
+
+	// With a filter the total is the filtered count, not 85 or 70.
+	pol = PolicyListResponse{}
+	w = do(t, cs, http.MethodGet, "/v1/policies?category=Housing&limit=2", "")
+	_ = json.Unmarshal(w.Body.Bytes(), &pol)
+	if pol.Total != 29 || pol.Count != 2 || len(pol.Policies) != 2 {
+		t.Errorf("/policies?category=Housing&limit=2: total=%d count=%d (want 29 and 2)", pol.Total, pol.Count)
+	}
+	ev = EvidenceCardListResponse{}
+	w = do(t, cs, http.MethodGet, "/v1/evidence-cards?category=Housing", "")
+	_ = json.Unmarshal(w.Body.Bytes(), &ev)
+	if ev.Total != 24 || ev.Count != 24 {
+		t.Errorf("/evidence-cards?category=Housing: total=%d count=%d (want 24 and 24)", ev.Total, ev.Count)
 	}
 }
 
@@ -507,6 +551,31 @@ func TestLISAProfileDescribesOneAnalysis(t *testing.T) {
 	w = do(t, &mockStore{geographies: []geo.Geography{{GEOID: "55025", Level: geo.County}}}, http.MethodGet, "/v1/geographies/55025/lisa-profile", "")
 	if !strings.Contains(w.Body.String(), `"analyses_available":[]`) || !strings.Contains(w.Body.String(), `"clusters":[]`) {
 		t.Fatalf("empty profile must carry arrays: %s", w.Body.String())
+	}
+}
+
+// lisaRecordingStore records the analysis_id the handler passes on.
+type lisaRecordingStore struct {
+	*mockStore
+	got *string
+}
+
+func (r lisaRecordingStore) QueryLISACountyProfileForAnalysis(_ context.Context, geoid, id string) (*store.LISACountyProfile, error) {
+	*r.got = id
+	return &store.LISACountyProfile{GEOID: geoid, AnalysisID: id, VariableID: "poverty_rate"}, nil
+}
+
+// An upper-case UUID passes validation and reaches the store unchanged;
+// resolving it case-insensitively is the store's job (postgres.go).
+func TestLISAProfileUpperCaseAnalysisIDPassesValidation(t *testing.T) {
+	const upper = "AAAAAAAA-0000-4000-8000-0000000000AB"
+	var got string
+	w := do(t, lisaRecordingStore{&mockStore{}, &got}, http.MethodGet, "/v1/geographies/55025/lisa-profile?analysis_id="+upper, "")
+	if w.Code == http.StatusBadRequest {
+		t.Fatalf("upper-case analysis_id refused: %d %s", w.Code, w.Body.String())
+	}
+	if got != upper {
+		t.Errorf("store received analysis_id %q, want %q unchanged", got, upper)
 	}
 }
 

@@ -168,26 +168,26 @@ func newMockStore() *mockStore {
 	return &mockStore{
 		geographies: map[string]*geo.Geography{
 			"55025000100": {
-				GEOID:  "55025000100",
-				Level:  geo.Tract,
-				Name:   "South Madison Tract 1",
-				StateFIPS: "55",
+				GEOID:      "55025000100",
+				Level:      geo.Tract,
+				Name:       "South Madison Tract 1",
+				StateFIPS:  "55",
 				CountyFIPS: "025",
 				Population: 4200,
 			},
 			"55025000200": {
-				GEOID:  "55025000200",
-				Level:  geo.Tract,
-				Name:   "Allied Drive Tract 2",
-				StateFIPS: "55",
+				GEOID:      "55025000200",
+				Level:      geo.Tract,
+				Name:       "Allied Drive Tract 2",
+				StateFIPS:  "55",
 				CountyFIPS: "025",
 				Population: 3800,
 			},
 			"55025000300": {
-				GEOID:  "55025000300",
-				Level:  geo.Tract,
-				Name:   "West Side Tract 3",
-				StateFIPS: "55",
+				GEOID:      "55025000300",
+				Level:      geo.Tract,
+				Name:       "West Side Tract 3",
+				StateFIPS:  "55",
 				CountyFIPS: "025",
 				Population: 5200,
 			},
@@ -320,7 +320,7 @@ func (m *mockStore) PutEvidenceCards(_ context.Context, _ []store.EvidenceCard) 
 func (m *mockStore) QueryEvidenceCards(_ context.Context, _ store.EvidenceCardFilter) ([]store.EvidenceCard, error) {
 	return nil, nil
 }
-func (m *mockStore) SeedEvidenceCardsFromJSON(_ context.Context, _ []byte) error { return nil }
+func (m *mockStore) SeedEvidenceCardsFromJSON(_ context.Context, _ []byte) error    { return nil }
 func (m *mockStore) PutFactorScores(_ context.Context, _ []store.FactorScore) error { return nil }
 func (m *mockStore) QueryFactorScores(_ context.Context, _ string) ([]store.FactorScore, error) {
 	return nil, nil
@@ -337,10 +337,10 @@ func (m *mockStore) QueryValidatedFeatures(_ context.Context, _ string) ([]store
 func (m *mockStore) QueryLISACountyProfile(_ context.Context, _ string) (*store.LISACountyProfile, error) {
 	return nil, nil
 }
-func (m *mockStore) Ping(_ context.Context) error          { return nil }
-func (m *mockStore) Migrate(_ context.Context) error       { return nil }
-func (m *mockStore) RefreshViews(_ context.Context) error  { return nil }
-func (m *mockStore) Close() error                          { return nil }
+func (m *mockStore) Ping(_ context.Context) error         { return nil }
+func (m *mockStore) Migrate(_ context.Context) error      { return nil }
+func (m *mockStore) RefreshViews(_ context.Context) error { return nil }
+func (m *mockStore) Close() error                         { return nil }
 
 // ─── Engine tests ─────────────────────────────────────────────────────────────
 
@@ -817,10 +817,10 @@ func TestBuildPolicyLevers_AllLevers(t *testing.T) {
 	absence := chronicAbsencePolicyThreshold + 1
 	uninsured := uninsuredPolicyThreshold + 1
 	p := GeographyProfile{
-		EvictionRate:  &evict,
-		TransitScore:  &transit,
+		EvictionRate:   &evict,
+		TransitScore:   &transit,
 		ChronicAbsence: &absence,
-		UninsuredRate: &uninsured,
+		UninsuredRate:  &uninsured,
 	}
 	levers := buildPolicyLevers(p)
 	if len(levers) != 4 {
@@ -1074,5 +1074,62 @@ func TestBandTier_Boundaries(t *testing.T) {
 	// A brief rounds 79.6 to "80th"; the band must follow the printed value.
 	if got := tierLabel(bandTier(math.Round(79.6))); got != "Top 20%" {
 		t.Errorf("79.6 prints as 80th but band is %q", got)
+	}
+}
+
+// A county brief whose one profile is the county itself: singular wording,
+// no "one of the neighborhoods selected from" itself, no empty tier badge.
+func TestFiveMornings_SingleProfileOfItsOwnScope(t *testing.T) {
+	eng := NewEngine(newMockStore())
+	if err := eng.LoadEmbeddedTemplates(); err != nil {
+		t.Fatal(err)
+	}
+	p := GeographyProfile{GEOID: "55025", Name: "Dane County", ScopeName: "Dane County"}
+	doc := &Document{
+		Title: "Five Mornings in Dane County", Template: "five_mornings",
+		ScopeGEOID: "55025", ScopeName: "Dane County",
+		ScopeStats: buildScopeStats([]GeographyProfile{p}),
+		Chapters: []Chapter{{
+			Number: 1, Geography: p, Narrative: buildNarrative(0, p),
+			Indicators: []IndicatorValue{{Name: "Poverty rate", Formatted: "10.0%"}},
+		}},
+	}
+	html, err := eng.RenderHTML(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"profiles 1 neighborhood in", "neighborhood profiled", "Dane County is the area this document profiles.", `<caption class="indicator-caption" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Indicators for Dane County</caption>`} {
+		if !strings.Contains(html, want) {
+			t.Errorf("single-profile brief lacks %q", want)
+		}
+	}
+	for _, bad := range []string{"1 neighborhoods", "neighborhoods profiled", "is one of the neighborhoods selected from", `<span class="tier-badge`} {
+		if strings.Contains(html, bad) {
+			t.Errorf("single-profile brief contains %q", bad)
+		}
+	}
+
+	// Several chapters keep the plural, and a tract keeps "selected from".
+	tract := GeographyProfile{GEOID: "55025000100", Name: "Tract 1", ScopeName: "Dane County"}
+	if got := buildNarrative(0, tract); !strings.Contains(got, "Tract 1 is one of the neighborhoods selected from Dane County.") {
+		t.Errorf("tract narrative: %q", got)
+	}
+	if got := buildScopeStats([]GeographyProfile{tract, tract}); got[0].Label != "neighborhoods profiled" {
+		t.Errorf("two profiles: label %q", got[0].Label)
+	}
+	ms := newMockStore()
+	doc2, err := NewEngine(ms).Generate(context.Background(), GenerateRequest{
+		Template: "five_mornings", ScopeGEOID: "55025", ScopeName: "Dane County, WI",
+		AnalysisID: "test-analysis", ChapterCount: 3, Selection: "by_tier",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	html2, err := eng.RenderHTML(doc2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(doc2.Chapters) > 1 && !strings.Contains(html2, "profiles "+strconv.Itoa(len(doc2.Chapters))+" neighborhoods in") {
+		t.Errorf("multi-chapter brief lost the plural")
 	}
 }

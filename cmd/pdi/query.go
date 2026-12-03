@@ -279,4 +279,3 @@ func printJSON(v interface{}) error {
 	}
 	return enc.Encode(v)
 }
-

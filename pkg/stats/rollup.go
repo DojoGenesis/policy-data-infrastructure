@@ -97,14 +97,14 @@ type RollupResult struct {
 // Withhold reasons, machine-readable so the API can distinguish "no data
 // loaded" from "cannot be computed defensibly" (the D2 corollary).
 const (
-	WithheldRuleUnknown     = "unclassified_variable"
-	WithheldRulePercentile  = "percentile_ranks_never_average"
-	WithheldRuleMedian      = "median_of_medians_is_not_a_median"
-	WithheldNoChildren      = "no_children_in_scope"
-	WithheldNoData          = "no_child_values_loaded"
-	WithheldCoverage        = "coverage_below_threshold"
-	WithheldNoDenominator   = "no_denominator_weights"
-	WithheldDegenerateBoot  = "bootstrap_interval_unavailable"
+	WithheldRuleUnknown    = "unclassified_variable"
+	WithheldRulePercentile = "percentile_ranks_never_average"
+	WithheldRuleMedian     = "median_of_medians_is_not_a_median"
+	WithheldNoChildren     = "no_children_in_scope"
+	WithheldNoData         = "no_child_values_loaded"
+	WithheldCoverage       = "coverage_below_threshold"
+	WithheldNoDenominator  = "no_denominator_weights"
+	WithheldDegenerateBoot = "bootstrap_interval_unavailable"
 )
 
 // RollupChildren computes one parent aggregate from child inputs under the

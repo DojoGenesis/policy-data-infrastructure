@@ -9,9 +9,9 @@ func fp(v float64) *float64 { return &v }
 
 func TestICE(t *testing.T) {
 	tests := []struct {
-		name       string
+		name                        string
 		privileged, deprived, total *float64
-		want       *float64
+		want                        *float64
 	}{
 		{"equal", fp(50), fp(50), fp(100), fp(0.0)},
 		{"all privileged", fp(100), fp(0), fp(100), fp(1.0)},

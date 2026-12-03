@@ -112,6 +112,8 @@ type IndicatorResponse struct {
 // VariableResponse describes one indicator variable in the catalog.
 type VariableResponse struct {
 	ID          string `json:"id"`
+	VariableID  string `json:"variable_id"`           // always equal to ID (seam S6)
+	ValueRange  string `json:"value_range,omitempty"` // "0-100", "0-1", "0/1" or "unbounded"; omitted when the unit has no known scale (seam S6)
 	Name        string `json:"name"`
 	Description string `json:"description,omitempty"`
 	Unit        string `json:"unit,omitempty"`

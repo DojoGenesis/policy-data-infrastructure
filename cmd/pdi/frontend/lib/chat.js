@@ -443,12 +443,20 @@ const ChatAdapter = {
           'What are the biggest disparities within ' + (ctx.name || 'this county') + '?'
         ];
       case 'map':
+        // The measure's readable name, never its raw id. One source only (the
+        // shared English name), so the chips read the same before and after the
+        // chat schema loads.
+        var enInd = 'this indicator';
+        if (ctx.indicator) {
+          var LE = window.PDIVarLabels;
+          enInd = (LE && typeof LE.name === 'function') ? LE.name(ctx.indicator, 'en') : String(ctx.indicator).replace(/_/g, ' ');
+        }
         return [
           'Why is this tract an outlier?',
           'Where are the biggest clusters?',
-          'Explain why some tracts cluster on ' + (ctx.indicator || 'this indicator'),
-          'What correlates most strongly with ' + (ctx.indicator || 'this indicator') + '?',
-          'Show me the distribution of ' + (ctx.indicator || 'this indicator') + ' across all tracts'
+          'Explain why some tracts cluster on ' + enInd,
+          'What correlates most strongly with ' + enInd + '?',
+          'Show me the distribution of ' + enInd + ' across all tracts'
         ];
       case 'compare':
         return [

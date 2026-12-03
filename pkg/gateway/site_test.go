@@ -113,6 +113,37 @@ func TestSpanishHeadRewrite(t *testing.T) {
 	}
 }
 
+// og:locale and og:locale:alternate are rewritten on /es (seam S2); English
+// pages keep them, and a page without them gets none.
+func TestSpanishHeadRewriteLocale(t *testing.T) {
+	page := strings.Replace(fixtureComposites, "</head>",
+		`<meta property="og:locale" content="en_US">`+"\n"+`<meta property="og:locale:alternate" content="es_US">`+"\n</head>", 1)
+	out := string(SpanishHead([]byte(page), "composite"))
+	for _, want := range []string{
+		`<meta property="og:locale" content="es_US">`,
+		`<meta property="og:locale:alternate" content="en_US">`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("Spanish head lacks %s\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, `content="en_US">`+"\n"+`<meta property="og:locale:alternate"`) {
+		t.Errorf("English og:locale survived on /es")
+	}
+	fsys := siteFS()
+	fsys["composites.html"] = &fstest.MapFile{Data: []byte(page)}
+	r := newSiteRouter(t, fsys)
+	if en := siteReq(r, "GET", "/composite", nil).Body.String(); en != page {
+		t.Errorf("English page must be unchanged")
+	}
+	if es := siteReq(r, "GET", "/es/composite", nil).Body.String(); !strings.Contains(es, `property="og:locale" content="es_US"`) {
+		t.Errorf("/es/composite lacks og:locale es_US")
+	}
+	if plain := string(SpanishHead([]byte(fixtureComposites), "composite")); strings.Contains(plain, "og:locale") {
+		t.Errorf("a page without og:locale must get none")
+	}
+}
+
 func TestSpanishHeadFallsBackToEnglish(t *testing.T) {
 	out := string(SpanishHead([]byte(fixtureNoES), "about"))
 	if !strings.Contains(out, "<title>About PDI</title>") || !strings.Contains(out, `content="About the project."`) {
@@ -612,16 +643,38 @@ func TestCountyHead(t *testing.T) {
 		t.Errorf("variant revalidation: %d", w.Code)
 	}
 
-	// Not in the table, a tract, malformed or injected: the generic head,
-	// byte for byte.
-	for _, p := range []string{"/county", "/county?geoid=55079", "/county?geoid=55025000100", "/county?geoid=%3Cscript%3E", "/county?geoid=5502"} {
-		if got := siteReq(r, "GET", p, nil).Body.String(); got != fixtureCounty {
-			t.Errorf("%s: want the original page byte for byte", p)
+	// No geoid or a state prefix: the generic head byte for byte; a tract of
+	// a known county: the same plus noindex; unknown or malformed: the 404 page.
+	const noindex = `<meta name="robots" content="noindex">`
+	addNoindex := func(s string) string { return strings.Replace(s, "</head>", noindex+"</head>", 1) }
+	for _, p := range []string{"/county", "/county?geoid=55"} {
+		w := siteReq(r, "GET", p, nil)
+		if w.Code != 200 || w.Body.String() != fixtureCounty {
+			t.Errorf("%s: %d, want 200 and the original page byte for byte", p, w.Code)
 		}
 	}
+	tr := siteReq(r, "GET", "/county?geoid=55025000100", nil)
+	if tr.Code != 200 || tr.Body.String() != addNoindex(fixtureCounty) || strings.Count(tr.Body.String(), noindex) != 1 {
+		t.Errorf("tract geoid: %d, want 200 and the generic page with one noindex\n%s", tr.Code, tr.Body.String())
+	}
+	if tr.Header().Get("Content-Security-Policy") != base.Header().Get("Content-Security-Policy") {
+		t.Errorf("tract variant CSP differs from the base page's")
+	}
+	for _, p := range []string{"/county?geoid=55079", "/county?geoid=%3Cscript%3E", "/county?geoid=5502", "/county?geoid=17"} {
+		w := siteReq(r, "GET", p, nil)
+		if w.Code != http.StatusNotFound || !strings.Contains(w.Body.String(), "missing page") || strings.Contains(w.Body.String(), "<script>") {
+			t.Errorf("%s: %d, want the 404 page", p, w.Code)
+		}
+	}
+	if w := siteReq(r, "GET", "/es/county?geoid=55079", nil); w.Code != http.StatusNotFound || !strings.Contains(w.Body.String(), `lang="es"`) {
+		t.Errorf("/es/county with an unknown geoid: %d, want the Spanish 404 page", w.Code)
+	}
 	esBase := string(SpanishHead([]byte(fixtureCounty), "county"))
-	if got := siteReq(r, "GET", "/es/county?geoid=55079", nil).Body.String(); got != esBase {
-		t.Errorf("/es/county with an unknown geoid must keep the generic Spanish head")
+	if w := siteReq(r, "GET", "/es/county?geoid=55025000100", nil); w.Code != 200 || w.Body.String() != addNoindex(esBase) {
+		t.Errorf("/es/county with a tract geoid: %d, want the generic Spanish page with noindex", w.Code)
+	}
+	if w := siteReq(r, "GET", "/es/county", nil); w.Code != 200 || w.Body.String() != esBase {
+		t.Errorf("/es/county with no geoid must keep the generic Spanish head")
 	}
 }
 
@@ -649,6 +702,12 @@ func TestCountyHeadNilTable(t *testing.T) {
 	r, _ := countyRouter(t, nil, time.Time{})
 	if got := siteReq(r, "GET", "/county?geoid=55025", nil).Body.String(); got != fixtureCounty {
 		t.Errorf("nil table must serve the original bytes")
+	}
+	// A nil table never answers 404 and never adds noindex.
+	for _, p := range []string{"/county?geoid=99999", "/county?geoid=55025000100"} {
+		if w := siteReq(r, "GET", p, nil); w.Code != 200 || w.Body.String() != fixtureCounty {
+			t.Errorf("nil table %s: %d, want 200 and the original bytes", p, w.Code)
+		}
 	}
 	// No table: the static sitemap (absent from this FS) is not invented.
 	if w := siteReq(r, "GET", "/sitemap.xml", nil); w.Code != http.StatusNotFound {
@@ -728,5 +787,421 @@ func TestGeneratedSitemap(t *testing.T) {
 		if _, ok := locs[SiteOrigin+"/es/"]; !ok {
 			t.Errorf("sitemap lacks the Spanish home")
 		}
+	}
+}
+
+// ── Geoid checks on page addresses and the /es trailing slash (wave 3) ──────
+
+const fixtureNarrative = `<!doctype html><html lang="en"><head><title>Brief | PDI</title>
+<meta name="pdi:title-es" content="Informe | PDI"><link rel="canonical" href="https://policydatainfrastructure.com/narrative"></head><body>brief</body></html>`
+
+func geoidRouter(t *testing.T) *gin.Engine {
+	t.Helper()
+	fsys := siteFS()
+	fsys["county.html"] = &fstest.MapFile{Data: []byte(fixtureCounty)}
+	fsys["narrative.html"] = &fstest.MapFile{Data: []byte(fixtureNarrative)}
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	counties := map[string]CountyInfo{"55025": {Name: "Dane County"}, "55079": {Name: "Milwaukee County"}}
+	if err := RegisterSite(r, fsys, SiteOptions{Counties: counties}); err != nil {
+		t.Fatal(err)
+	}
+	return r
+}
+
+func TestSiteGeoidStatus(t *testing.T) {
+	r := geoidRouter(t)
+	const noindex = `<meta name="robots" content="noindex">`
+	for _, tc := range []struct {
+		path    string
+		status  int
+		noindex bool
+	}{
+		{"/county", 200, false},
+		{"/county?geoid=", 200, false},
+		{"/county?geoid=55", 200, false},
+		{"/county?geoid=17", 404, false},
+		{"/county?geoid=55025", 200, false},
+		{"/county?geoid=55079", 200, false},
+		{"/county?geoid=99999", 404, false},
+		{"/county?geoid=55001", 404, false},
+		{"/county?geoid=zzz", 404, false},
+		{"/county?geoid=5502", 404, false},
+		{"/county?geoid=550250001", 404, false},
+		{"/county?geoid=55025000100", 200, true},
+		{"/county?geoid=550790001001", 200, true},
+		{"/county?geoid=99999000100", 404, false},
+		{"/es/county?geoid=55025000100", 200, true},
+		{"/es/county?geoid=99999", 404, false},
+		{"/narrative", 200, false},
+		{"/narrative?geoid=55025", 200, false},
+		{"/narrative?geoid=55", 200, false},
+		{"/narrative?geoid=55025000100", 200, false},
+		{"/narrative?geoid=99999000100", 200, false},
+		{"/narrative?geoid=abc", 404, false},
+		{"/narrative?geoid=99999", 404, false},
+		{"/es/narrative?geoid=99999", 404, false},
+		{"/es/narrative?geoid=55079", 200, false},
+	} {
+		w := siteReq(r, "GET", tc.path, nil)
+		body := w.Body.String()
+		if w.Code != tc.status {
+			t.Errorf("%s: status %d, want %d", tc.path, w.Code, tc.status)
+		}
+		if got := strings.Contains(body, noindex); got != tc.noindex {
+			t.Errorf("%s: noindex present = %v, want %v", tc.path, got, tc.noindex)
+		}
+		if tc.status == 404 {
+			spanish := strings.HasPrefix(tc.path, "/es/")
+			if !strings.Contains(body, "missing page") || strings.Contains(body, `lang="es"`) != spanish {
+				t.Errorf("%s: want the 404 page (Spanish %v)\n%s", tc.path, spanish, body)
+			}
+		}
+	}
+	if w := siteReq(r, "HEAD", "/county?geoid=99999", nil); w.Code != 404 {
+		t.Errorf("HEAD unknown county: %d", w.Code)
+	}
+}
+
+func TestEsTrailingSlash(t *testing.T) {
+	r := geoidRouter(t)
+	for _, tc := range []struct {
+		method, path, loc string
+		status            int
+	}{
+		{"GET", "/es/about/", "/es/about", 301},
+		{"GET", "/es/about/?a=1", "/es/about?a=1", 301},
+		{"GET", "/es/county/?geoid=55025", "/es/county?geoid=55025", 301},
+		{"GET", "/es/composites/", "/es/composite", 301},
+		{"GET", "/es/composites/?x=1", "/es/composite?x=1", 301},
+		{"GET", "/es/explorer/", "/es/", 301},
+		{"GET", "/es/nope/", "", 404},
+		{"GET", "/es/", "", 200},
+		{"GET", "/es", "", 200},
+		{"GET", "/es/about", "", 200},
+		{"HEAD", "/es/about/", "/es/about", 301},
+	} {
+		w := siteReq(r, tc.method, tc.path, nil)
+		if w.Code != tc.status || w.Header().Get("Location") != tc.loc {
+			t.Errorf("%s %s: %d %q, want %d %q", tc.method, tc.path, w.Code, w.Header().Get("Location"), tc.status, tc.loc)
+		}
+	}
+	if w := siteReq(r, "GET", "/es/nope/", nil); !strings.Contains(w.Body.String(), `lang="es"`) {
+		t.Errorf("/es/nope/ must be the Spanish 404 page")
+	}
+}
+
+// ── Per-geoid heads for briefs and comparisons (wave 3, seam S8) ────────────
+
+const fixtureNarrativeHead = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Briefs — PDI</title>
+<meta name="description" content="Policy briefs.">
+<meta name="pdi:title-es" content="Informes — PDI">
+<meta name="pdi:description-es" content="Informes de políticas.">
+<link rel="canonical" href="https://policydatainfrastructure.com/narrative">
+<link rel="alternate" hreflang="en" href="https://policydatainfrastructure.com/narrative">
+<link rel="alternate" hreflang="es" href="https://policydatainfrastructure.com/es/narrative">
+<link rel="alternate" hreflang="x-default" href="https://policydatainfrastructure.com/narrative">
+<meta property="og:url" content="https://policydatainfrastructure.com/narrative">
+<meta property="og:title" content="Briefs — PDI">
+<meta property="og:description" content="Policy briefs.">
+<meta name="twitter:title" content="Briefs — PDI">
+</head>
+<body><h1>Briefs</h1></body>
+</html>`
+
+const fixtureCompareHead = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Compare Counties | PDI</title>
+<meta name="description" content="Compare two counties.">
+<meta name="pdi:title-es" content="Comparar condados | PDI">
+<meta name="pdi:description-es" content="Compara dos condados.">
+<link rel="canonical" href="https://policydatainfrastructure.com/compare">
+<link rel="alternate" hreflang="en" href="https://policydatainfrastructure.com/compare">
+<link rel="alternate" hreflang="es" href="https://policydatainfrastructure.com/es/compare">
+<link rel="alternate" hreflang="x-default" href="https://policydatainfrastructure.com/compare">
+<meta property="og:url" content="https://policydatainfrastructure.com/compare">
+<meta property="og:title" content="Compare Counties | PDI">
+<meta name="twitter:title" content="Compare Counties | PDI">
+</head>
+<body><h1>Compare</h1></body>
+</html>`
+
+func briefRouter(t *testing.T, counties map[string]CountyInfo, briefs map[string]bool) *gin.Engine {
+	t.Helper()
+	fsys := siteFS()
+	fsys["narrative.html"] = &fstest.MapFile{Data: []byte(fixtureNarrativeHead)}
+	fsys["compare.html"] = &fstest.MapFile{Data: []byte(fixtureCompareHead)}
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	if err := RegisterSite(r, fsys, SiteOptions{Counties: counties, CountyBriefs: briefs}); err != nil {
+		t.Fatal(err)
+	}
+	return r
+}
+
+var briefCounties = map[string]CountyInfo{"55025": {Name: "Dane County"}, "55079": {Name: "Milwaukee County"}}
+
+func TestNarrativeHead(t *testing.T) {
+	r := briefRouter(t, briefCounties, map[string]bool{"55025": true})
+	en := siteReq(r, "GET", "/narrative?geoid=55025", nil)
+	body := en.Body.String()
+	for _, want := range []string{
+		`<title>Brief: Dane County | PDI</title>`,
+		`<meta property="og:title" content="Brief: Dane County | PDI">`,
+		`<meta name="twitter:title" content="Brief: Dane County | PDI">`,
+		`<meta name="pdi:title-es" content="Informe: condado de Dane | PDI">`,
+		`<link rel="canonical" href="https://policydatainfrastructure.com/narrative?geoid=55025">`,
+		`<meta property="og:url" content="https://policydatainfrastructure.com/narrative?geoid=55025">`,
+		`<link rel="alternate" hreflang="en" href="https://policydatainfrastructure.com/narrative?geoid=55025">`,
+		`<link rel="alternate" hreflang="es" href="https://policydatainfrastructure.com/es/narrative?geoid=55025">`,
+		`<link rel="alternate" hreflang="x-default" href="https://policydatainfrastructure.com/narrative?geoid=55025">`,
+		`<meta name="description" content="Policy briefs.">`,
+		`<meta name="pdi:description-es" content="Informes de políticas.">`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("English brief head lacks %s", want)
+		}
+	}
+	if strings.Contains(body, "ld+json") {
+		t.Errorf("JSON-LD belongs to the county page only")
+	}
+	base := siteReq(r, "GET", "/narrative", nil)
+	if en.Header().Get("Content-Security-Policy") != base.Header().Get("Content-Security-Policy") || en.Header().Get("ETag") == base.Header().Get("ETag") {
+		t.Errorf("brief variant: CSP must equal the base page's and the ETag differ")
+	}
+
+	es := siteReq(r, "GET", "/es/narrative?geoid=55025", nil).Body.String()
+	for _, want := range []string{
+		`lang="es"`,
+		`<title>Informe: condado de Dane | PDI</title>`,
+		`<meta property="og:title" content="Informe: condado de Dane | PDI">`,
+		`<meta name="pdi:title-es" content="Informe: condado de Dane | PDI">`,
+		`<link rel="canonical" href="https://policydatainfrastructure.com/es/narrative?geoid=55025">`,
+		`<meta property="og:url" content="https://policydatainfrastructure.com/es/narrative?geoid=55025">`,
+		`<link rel="alternate" hreflang="en" href="https://policydatainfrastructure.com/narrative?geoid=55025">`,
+		`<meta name="description" content="Informes de políticas.">`,
+	} {
+		if !strings.Contains(es, want) {
+			t.Errorf("Spanish brief head lacks %s", want)
+		}
+	}
+
+	// A county without a brief, a tract, a state and no geoid: the generic
+	// head byte for byte.
+	for _, p := range []string{"/narrative", "/narrative?geoid=55079", "/narrative?geoid=55025000100", "/narrative?geoid=55"} {
+		if got := siteReq(r, "GET", p, nil).Body.String(); got != fixtureNarrativeHead {
+			t.Errorf("%s: want the generic page byte for byte", p)
+		}
+	}
+	esBase := string(SpanishHead([]byte(fixtureNarrativeHead), "narrative"))
+	if got := siteReq(r, "GET", "/es/narrative?geoid=55079", nil).Body.String(); got != esBase {
+		t.Errorf("/es/narrative for a county without a brief must keep the generic Spanish head")
+	}
+	// No brief set: the generic head.
+	r2 := briefRouter(t, briefCounties, nil)
+	if got := siteReq(r2, "GET", "/narrative?geoid=55025", nil).Body.String(); got != fixtureNarrativeHead {
+		t.Errorf("nil CountyBriefs must keep the generic head")
+	}
+}
+
+func TestCompareHead(t *testing.T) {
+	r := briefRouter(t, briefCounties, nil)
+	en := siteReq(r, "GET", "/compare?geoid1=55079&geoid2=55025&tab=x", nil).Body.String()
+	for _, want := range []string{
+		`<title>Milwaukee County and Dane County compared | PDI</title>`,
+		`<meta property="og:title" content="Milwaukee County and Dane County compared | PDI">`,
+		`<meta name="twitter:title" content="Milwaukee County and Dane County compared | PDI">`,
+		`<meta name="pdi:title-es" content="Comparación: condado de Milwaukee y condado de Dane | PDI">`,
+		`<link rel="canonical" href="https://policydatainfrastructure.com/compare?geoid1=55025&amp;geoid2=55079">`,
+		`<meta property="og:url" content="https://policydatainfrastructure.com/compare?geoid1=55025&amp;geoid2=55079">`,
+		`<link rel="alternate" hreflang="en" href="https://policydatainfrastructure.com/compare?geoid1=55025&amp;geoid2=55079">`,
+		`<link rel="alternate" hreflang="es" href="https://policydatainfrastructure.com/es/compare?geoid1=55025&amp;geoid2=55079">`,
+		`<link rel="alternate" hreflang="x-default" href="https://policydatainfrastructure.com/compare?geoid1=55025&amp;geoid2=55079">`,
+	} {
+		if !strings.Contains(en, want) {
+			t.Errorf("English compare head lacks %s", want)
+		}
+	}
+	es := siteReq(r, "GET", "/es/compare?geoid1=55025&geoid2=55079", nil).Body.String()
+	for _, want := range []string{
+		`lang="es"`,
+		`<title>Comparación: condado de Dane y condado de Milwaukee | PDI</title>`,
+		`<meta property="og:title" content="Comparación: condado de Dane y condado de Milwaukee | PDI">`,
+		`<meta name="twitter:title" content="Comparación: condado de Dane y condado de Milwaukee | PDI">`,
+		`<meta name="pdi:title-es" content="Comparación: condado de Dane y condado de Milwaukee | PDI">`,
+		`<link rel="canonical" href="https://policydatainfrastructure.com/es/compare?geoid1=55025&amp;geoid2=55079">`,
+	} {
+		if !strings.Contains(es, want) {
+			t.Errorf("Spanish compare head lacks %s", want)
+		}
+	}
+	// One pdi:title-es per page, and no trace of the generic one (seam FS8).
+	for name, body := range map[string]string{"en": en, "es": es} {
+		if n := strings.Count(body, `name="pdi:title-es"`); n != 1 || strings.Contains(body, "Comparar condados") {
+			t.Errorf("%s pair page: %d pdi:title-es metas or the generic Spanish title left", name, n)
+		}
+	}
+	// Every other compare address keeps the generic head, pdi:title-es
+	// included, in both languages.
+	esBase := string(SpanishHead([]byte(fixtureCompareHead), "compare"))
+	for _, p := range []string{"/compare", "/compare?geoid1=55025", "/compare?geoid1=55025&geoid2=55025", "/compare?geoid1=55025&geoid2=99999", "/compare?geoid1=%3Cb%3E&geoid2=55079"} {
+		if got := siteReq(r, "GET", p, nil).Body.String(); got != fixtureCompareHead {
+			t.Errorf("%s: want the generic page byte for byte", p)
+		}
+		if got := siteReq(r, "GET", "/es"+p, nil).Body.String(); got != esBase || !strings.Contains(got, `<meta name="pdi:title-es" content="Comparar condados | PDI">`) {
+			t.Errorf("/es%s: want the generic Spanish page byte for byte", p)
+		}
+	}
+}
+
+func TestNarrativeCompareHeadEscapes(t *testing.T) {
+	counties := map[string]CountyInfo{"55025": {Name: `Da<n>e & Co County`}, "55079": {Name: "Milwaukee County"}}
+	r := briefRouter(t, counties, map[string]bool{"55025": true})
+	for _, p := range []string{"/narrative?geoid=55025", "/compare?geoid1=55025&geoid2=55079", "/es/compare?geoid1=55025&geoid2=55079"} {
+		body := siteReq(r, "GET", p, nil).Body.String()
+		head := body[:strings.Index(body, "</head>")]
+		if strings.Contains(head, "Da<n>e") || strings.Contains(head, "& Co") {
+			t.Errorf("%s: unescaped name in head\n%s", p, head)
+		}
+		if !strings.Contains(head, "Da&lt;n&gt;e &amp; Co") {
+			t.Errorf("%s: escaped name missing\n%s", p, head)
+		}
+	}
+}
+
+// ── The variant cache stays bounded by the county table ────────────────────
+
+func TestSiteVariantCacheBounded(t *testing.T) {
+	counties := map[string]CountyInfo{}
+	briefs := map[string]bool{}
+	for i := 1; i <= 141; i += 2 {
+		g := "55" + string(rune('0'+i/100)) + string(rune('0'+i/10%10)) + string(rune('0'+i%10))
+		counties[g] = CountyInfo{Name: g + " County"}
+		briefs[g] = true
+	}
+	// 55001..55141 odd is 71 codes; Menominee (55078) is the 72nd.
+	counties["55078"] = CountyInfo{Name: "Menominee County"}
+	briefs["55078"] = true
+	if len(counties) != 72 {
+		t.Fatalf("fixture has %d counties, want 72", len(counties))
+	}
+	fsys := siteFS()
+	fsys["narrative.html"] = &fstest.MapFile{Data: []byte(fixtureNarrativeHead)}
+	fsys["compare.html"] = &fstest.MapFile{Data: []byte(fixtureCompareHead)}
+	fsys["county.html"] = &fstest.MapFile{Data: []byte(fixtureCounty)}
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	s, err := registerSite(r, fsys, SiteOptions{Counties: counties, CountyBriefs: briefs})
+	if err != nil {
+		t.Fatal(err)
+	}
+	geoids := make([]string, 0, len(counties))
+	for g := range counties {
+		geoids = append(geoids, g)
+	}
+	sort.Strings(geoids)
+	size := func() int {
+		n := 0
+		s.counties.Range(func(_, _ any) bool { n++; return true })
+		return n
+	}
+
+	// 600 distinct compare pairs in both languages: nothing is kept.
+	asked := 0
+	for i := 0; i < len(geoids) && asked < 600; i++ {
+		for j := 0; j < len(geoids) && asked < 600; j++ {
+			if i == j {
+				continue
+			}
+			for _, pre := range []string{"", "/es"} {
+				w := siteReq(r, "GET", pre+"/compare?geoid1="+geoids[i]+"&geoid2="+geoids[j], nil)
+				if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), " compared | PDI") && !strings.Contains(w.Body.String(), "Comparación:") {
+					t.Fatalf("%s/compare %s %s: code %d, no per-pair title", pre, geoids[i], geoids[j], w.Code)
+				}
+			}
+			asked++
+		}
+	}
+	if n := size(); n != 0 {
+		t.Fatalf("after %d distinct compare pairs the cache holds %d entries, want 0", asked*2, n)
+	}
+	// Every other key, walked in full: county and brief heads in both
+	// languages, and tracts of every county.
+	for _, g := range geoids {
+		for _, pre := range []string{"", "/es"} {
+			siteReq(r, "GET", pre+"/county?geoid="+g, nil)
+			siteReq(r, "GET", pre+"/county?geoid="+g+"000100", nil)
+			siteReq(r, "GET", pre+"/narrative?geoid="+g, nil)
+		}
+	}
+	// 144 county heads + 144 brief heads + 2 tract pages.
+	if n, max := size(), 2*len(counties)+2*len(counties)+2; n != max {
+		t.Fatalf("cache holds %d entries after every county, brief and tract key, want exactly %d", n, max)
+	}
+}
+
+func TestNarrativeAnalysisIDKeepsGenericHead(t *testing.T) {
+	r := briefRouter(t, briefCounties, map[string]bool{"55025": true})
+	for _, p := range []string{
+		"/narrative?geoid=55025&analysis_id=e5fb575f-b049-41fd-a743-a2feb25ed5b2",
+		"/narrative?analysis_id=x&geoid=55025",
+	} {
+		w := siteReq(r, "GET", p, nil)
+		if w.Code != http.StatusOK || w.Body.String() != fixtureNarrativeHead {
+			t.Errorf("%s: want the generic page byte for byte (code %d)", p, w.Code)
+		}
+	}
+	esBase := string(SpanishHead([]byte(fixtureNarrativeHead), "narrative"))
+	if got := siteReq(r, "GET", "/es/narrative?geoid=55025&analysis_id=x", nil).Body.String(); got != esBase {
+		t.Errorf("/es/narrative with analysis_id must keep the generic Spanish head")
+	}
+	// An unknown county is still the 404 page, with or without analysis_id.
+	if w := siteReq(r, "GET", "/narrative?geoid=55999&analysis_id=x", nil); w.Code != http.StatusNotFound {
+		t.Errorf("unknown county with analysis_id: code %d, want 404", w.Code)
+	}
+	// Without analysis_id the brief head is unchanged.
+	if !strings.Contains(siteReq(r, "GET", "/narrative?geoid=55025", nil).Body.String(), "<title>Brief: Dane County | PDI</title>") {
+		t.Errorf("brief head lost without analysis_id")
+	}
+}
+
+// ── The county name in the portrait h1 (wave 3, seam S1) ────────────────────
+
+func TestCountyHeadFillsServerName(t *testing.T) {
+	marked := strings.Replace(fixtureCounty, `<body x-data="{}"><h1>County</h1></body>`,
+		`<body x-data="{}"><template x-if="x"><h1>Not a county</h1></template><h1 class="portrait-name" data-server-name x-text="countyLabel('start')"></h1><h1 data-server-name></h1></body>`, 1)
+	info := CountyInfo{Name: "Dane County"}
+	en := string(CountyHead([]byte(marked), "55025", info, false))
+	if !strings.Contains(en, `<h1 class="portrait-name" data-server-name x-text="countyLabel('start')">Dane County</h1><h1 data-server-name></h1>`) {
+		t.Errorf("English h1 not filled (first marker only):\n%s", en)
+	}
+	es := string(CountyHead(SpanishHead([]byte(marked), "county"), "55025", info, true))
+	if !strings.Contains(es, `x-text="countyLabel('start')">Condado de Dane</h1>`) {
+		t.Errorf("Spanish h1 not filled:\n%s", es)
+	}
+	amp := string(CountyHead([]byte(marked), "55025", CountyInfo{Name: "Da<n>e & Co County"}, false))
+	if !strings.Contains(amp, `x-text="countyLabel('start')">Da&lt;n&gt;e &amp; Co County</h1>`) {
+		t.Errorf("name not escaped in h1:\n%s", amp)
+	}
+	// Only the h1's content changes in the body.
+	i, j := strings.Index(marked, "<body"), strings.Index(en, "<body")
+	if strings.Replace(en[j:], ">Dane County</h1>", "></h1>", 1) != marked[i:] {
+		t.Errorf("the body changed beyond the h1 text")
+	}
+	// A marker element that already has content is left alone.
+	full := strings.Replace(marked, `x-text="countyLabel('start')"></h1>`, `x-text="countyLabel('start')">Set</h1>`, 1)
+	if out := string(CountyHead([]byte(full), "55025", info, false)); !strings.Contains(out, ">Set</h1><h1 data-server-name></h1>") {
+		t.Errorf("non-empty marker element must stay as it is")
+	}
+	// No marker: the body is unchanged.
+	plain := string(CountyHead([]byte(fixtureCounty), "55025", info, false))
+	if plain[strings.Index(plain, "<body"):] != fixtureCounty[strings.Index(fixtureCounty, "<body"):] {
+		t.Errorf("without a marker the body must not change")
 	}
 }

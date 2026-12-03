@@ -11,7 +11,7 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 <title>Policy positions from 2026 campaigns — PDI</title>
 <meta name="description" content="A dated library of policy positions from 2026 campaigns, grouped by equity dimension and linked to Wisconsin data. The 2026 race for governor has ended.">
 <meta name="pdi:title-es" content="Posiciones de política de las campañas de 2026 — PDI">
-<meta name="pdi:description-es" content="Una biblioteca fechada de posiciones de política de las campañas de 2026, agrupadas por dimensión de equidad y vinculadas a datos de Wisconsin. La elección de 2026 para gobernador ya terminó.">
+<meta name="pdi:description-es" content="Biblioteca fechada de posiciones de política de campañas de 2026, por dimensión de equidad y con datos de Wisconsin. Terminó la elección a gobernador de 2026.">
 <link rel="canonical" href="https://policydatainfrastructure.com/candidates">
 <link rel="alternate" hreflang="en" href="https://policydatainfrastructure.com/candidates">
 <link rel="alternate" hreflang="es" href="https://policydatainfrastructure.com/es/candidates">
@@ -22,7 +22,14 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 <meta property="og:title" content="Policy positions from 2026 campaigns — PDI">
 <meta property="og:description" content="A dated library of policy positions from 2026 campaigns, linked to Wisconsin data.">
 <meta property="og:image" content="https://policydatainfrastructure.com/static/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Policy Data Infrastructure: open data on Wisconsin counties and census tracts, in English and Spanish.">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="es_US">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Policy positions from 2026 campaigns — PDI">
+<meta name="twitter:description" content="A dated library of policy positions from 2026 campaigns, linked to Wisconsin data.">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/static/pdi-icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
@@ -319,8 +326,12 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     box-shadow: var(--lift-hover);
   }
 
+  /* The row wraps: when the ID leaves no room for the title's longest word
+     (a narrow screen, large text), the title moves under the ID instead of
+     being squeezed until its words break. */
   .policy-card-header {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
     gap: 10px;
@@ -342,7 +353,10 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     color: var(--text);
     line-height: 1.3;
     margin: 0;
-    flex: 1;
+    /* No min-width: 0 here: the title keeps at least its longest word's
+       width, so the row wraps rather than splitting a word. */
+    flex: 1 1 8ch;
+    overflow-wrap: break-word;
   }
 
   .policy-card-desc {
@@ -363,6 +377,10 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   .policy-card-meta .badge {
     font-size: 0.62rem;
     padding: 0.15em 0.55em;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: break-word;
   }
 
   a.evidence-chip { text-decoration: none; }
@@ -567,21 +585,21 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   </div>
 
   <!-- Result banner: dates come from crosswalks/candidates_meta.json -->
-  <section class="result-banner" role="region" aria-labelledby="result-banner-title" x-show="!loading" x-cloak>
+  <section class="result-banner" role="region" aria-labelledby="result-banner-title" x-show="metaLoaded" x-cloak>
     <p><strong id="result-banner-title" x-text="bannerTitle()"></strong></p>
     <p x-text="bannerText()"></p>
-    <p x-show="meta && meta.race">
+    <p x-show="bannerSources.length">
       <span data-en="Sources:" data-es="Fuentes:">Sources:</span>
-      <a :href="meta && meta.race && meta.race.primary_source_url" rel="noopener" data-en="primary result" data-es="resultado de la primaria">primary result</a>,
-      <a :href="meta && meta.race && meta.race.general_election_source_url" rel="noopener" data-en="general election result" data-es="resultado de la elección general">general election result</a>,
-      <a :href="meta && meta.race && meta.race.takes_office_source_url" rel="noopener" data-en="takes office" data-es="toma de posesión">takes office</a>.
+      <template x-for="(s, i) in bannerSources" :key="s.url"><span><a :href="s.url" rel="noopener" hreflang="en" :data-en="s.en" :data-es="s.es" x-text="srcLabel(s)"></a><span x-text="i < bannerSources.length - 1 ? ', ' : '.'"></span></span></template>
     </p>
   </section>
 
   <hr class="thread" aria-hidden="true">
 
-  <!-- Loading state -->
-  <div x-show="loading" x-cloak role="status" aria-live="polite">
+  <!-- Loading state. Waits for the banner's metadata (metaLoaded is set even
+       when that request fails) so the banner never appears above it and
+       pushes it down. -->
+  <div x-show="loading && metaLoaded" x-cloak role="status" aria-live="polite">
     <span class="visually-hidden" data-en="Loading positions…" data-es="Cargando posiciones…">Loading positions…</span>
     <div style="display:flex;gap:6px;margin-bottom:var(--candidates-gap);padding-bottom:clamp(10px,1.5vw,14px);border-bottom:1px solid var(--border);">
       <div class="skeleton skeleton-line" style="width:140px;height:2em;border-radius:var(--r-badge);"></div>
@@ -712,13 +730,13 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 <footer class="site-footer">
   <p><span data-en="Policy Data Infrastructure · a TresPies LLC project · Apache-2.0" data-es="Policy Data Infrastructure · un proyecto de TresPies LLC · Apache-2.0">Policy Data Infrastructure · a TresPies LLC project · Apache-2.0</span></p>
   <nav class="footer-links" aria-label="Footer" data-en-aria-label="Footer" data-es-aria-label="Pie de página">
-    <a href="https://github.com/DojoGenesis/policy-data-infrastructure" rel="noopener" data-en="Source" data-es="Código fuente">Source</a>
+    <a href="https://github.com/DojoGenesis/policy-data-infrastructure" rel="noopener" hreflang="en" data-en="Source" data-es="Código fuente">Source</a>
     <a href="/data" data-en="Data &amp; citation" data-es="Datos y cómo citar">Data &amp; citation</a>
     <a href="/privacy" data-en="Privacy" data-es="Privacidad">Privacy</a>
     <a href="/accessibility" data-en="Accessibility" data-es="Accesibilidad">Accessibility</a>
-    <a href="https://trespiesdesign.com" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
+    <a href="https://trespiesdesign.com" data-en-href="https://trespiesdesign.com" data-es-href="https://trespiesdesign.com/es/" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
   </nav>
-  <p class="footer-sister"><a href="https://madisonequitydata.org" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
+  <p class="footer-sister"><a href="https://madisonequitydata.org" data-en-href="https://madisonequitydata.org" data-es-href="https://madisonequitydata.org/es/" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
 </footer>
 
 <script src="/static/theme-toggle.js"></script>
@@ -743,6 +761,7 @@ function candidateTracker() {
     selectedCandidate: PDIDeepLink.getParam('candidate', ''),
     crosswalk: {},
     meta: null,
+    metaLoaded: false,
     availableIndicators: new Set(),
     evidenceCounts: {},
     loading: false,
@@ -794,6 +813,15 @@ function candidateTracker() {
         ? 'La elección de 2026 para gobernador ya terminó.'
         : 'The 2026 race for governor is over.';
     },
+    srcLabel(s) { return lang() === 'es' ? s.es : s.en; },
+    get bannerSources() {
+      var r = this.meta && this.meta.race; if (!r) return [];
+      return [
+        { en: 'primary result', es: 'resultado de la primaria', url: r.primary_source_url },
+        { en: 'general election result', es: 'resultado de la elección general', url: r.general_election_source_url },
+        { en: 'takes office', es: 'toma de posesión', url: r.takes_office_source_url }
+      ].filter(function (x) { return x.url; });
+    },
     bannerText() {
       var l = lang(), r = this.meta && this.meta.race;
       if (!r) {
@@ -822,7 +850,7 @@ function candidateTracker() {
         var d = fmtDate(m.status_date, l);
         var line = this.esc(st) + (d ? (l === 'es' ? ', ' : ', ') + this.esc(d) : '');
         if (m.status_source_url && /^https:\/\//.test(m.status_source_url)) {
-          line += ' (<a href="' + this.esc(m.status_source_url) + '" rel="noopener">' + (l === 'es' ? 'fuente' : 'source') + '</a>)';
+          line += ' (<a href="' + this.esc(m.status_source_url) + '" rel="noopener" hreflang="en">' + (l === 'es' ? 'fuente' : 'source') + '</a>)';
         }
         parts.push(line);
       }
@@ -907,7 +935,8 @@ function candidateTracker() {
         await Promise.all([this.loadCrosswalk(), this.loadMeta(), this.loadIndicatorCatalog(), this.loadEvidenceCounts()]);
         await this.loadPolicies();
       } catch (e) {
-        if (!this.error) this.error = window.LangToggle.t('candidates.failed_init') + ': ' + e.message;
+        // Only a status code this page raised is shown: a browser's own message is English.
+        if (!this.error) this.error = window.LangToggle.t('candidates.failed_init') + (/^HTTP \d+$/.test(e && e.message) ? ': ' + e.message : '');
       } finally {
         this.loading = false;
         this.$nextTick(() => {
@@ -930,6 +959,7 @@ function candidateTracker() {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         this.meta = await r.json();
       } catch (e) { this.meta = null; }
+      finally { this.metaLoaded = true; }
     },
     async loadIndicatorCatalog() {
       try {
@@ -956,13 +986,13 @@ function candidateTracker() {
     async loadPolicies() {
       try {
         var r = await fetch('/v1/policy/policies?limit=1000');
-        if (!r.ok) throw new Error('API error: ' + r.status + ' ' + r.statusText);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
         this.allPolicies = (await r.json()).policies || [];
         this.buildCandidates();
         var found = this.candidates.some(c => c.key === this.selectedCandidate);
         if (!found && this.candidates.length > 0) this.selectedCandidate = this.candidates[0].key;
       } catch (e) {
-        this.error = window.LangToggle.t('candidates.failed_load_policies') + ': ' + e.message;
+        this.error = window.LangToggle.t('candidates.failed_load_policies') + (/^HTTP \d+$/.test(e && e.message) ? ': ' + e.message : '');
       }
     },
 

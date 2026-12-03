@@ -31,8 +31,22 @@ jobs:
       - name: Vet
         run: go vet ./...
 
+      - name: gofmt
+        run: |
+          out=$(gofmt -l .)
+          if [ -n "$out" ]; then echo "$out"; exit 1; fi
+
+      - name: go mod tidy -diff
+        run: go mod tidy -diff
+
+      - name: shellcheck
+        run: shellcheck -S warning deploy/*.sh smoke-test.sh
+
       - name: Test (short)
         run: go test ./... -short -timeout 120s
+
+      - name: Race
+        run: go test -race -short ./pkg/gateway ./cmd/pdi
 
   db-tests:
     name: Database tests (PostGIS)

@@ -1,7 +1,25 @@
 # TODO — policy-data-infrastructure
 
-> Updated: 2026-11-30 | Last audit: 2026-11-30 (site audit and fix set, branch `fix/pip-267-audit`; see CHANGELOG)
+> Updated: 2026-12-02 | Last audit: 2026-11-30 (site audit and fix set, branch `fix/pip-267-audit`; see CHANGELOG). Improvement waves 2 and 3 since (CHANGELOG, 2026-12-01 and 2026-12-02)
 > Update this file after every work session. Move completed items to CHANGELOG.md.
+
+## P3 — Left after improvement wave 3 (2026-12-02): page heads and accessibility
+
+- [ ] The county page's indicator dashboard scrolls sideways in `.ind-table-wrap` with no role, name or tabindex; the key-measures, composite and evidence tables now use named, focusable regions [source: wave 3 docs check]
+
+- [ ] Spanish per-county pages (`/es/county?geoid=`) have a description of 195-200 characters, over the 160 the other Spanish pages keep; the server writes it. The same after wave 2 [source: wave 3 docs check]
+- [ ] The 404 page (both languages) has no `og:url` and no `og:locale` [source: wave 3 docs check]
+
+## P3 — Left after improvement wave 3 (2026-12-02): layout with enlarged text
+
+Measured in Chrome and WebKit; none of these happens at the default text size on a screen 320 px or wider.
+
+- [ ] Compare scoreboard just below its large-text threshold: on screens 314 px and narrower at the default text size, and on 320-345 px screens with text at 102-115%, the `@container (max-width: 16rem)` rule applies. Chrome then breaks 'Socioeconomic' or 'Characteristics' with no hyphen ('Socioeconomi / c'), and WebKit hyphenates words that wave 2 keeps whole [source: wave 3 verification]
+- [ ] Compare scoreboard with a browser minimum font size of 20 px and a viewport of 359 CSS px or less (for example 400% page zoom in a 1280 px window): the two stat columns size to their longest words and the page scrolls sideways by 12-96 px, as it did after wave 2. A rem condition cannot detect a minimum font size [source: wave 3 verification]
+- [ ] Home page insight cards at 320-375 px with large text: the county name is the column that gives way, so `text-overflow: ellipsis` cuts it to a few letters ('Men…' at es/320/200). Before wave 3 these cards ran past the screen instead [source: wave 3 verification]
+- [ ] Spanish home county cards at 320 px with 200% text break 'Condado' with no hyphen ('Condad / o de Adams'); long English-origin names break the same way at 320/375 ('Trempeale / au'). The same on wave 2 [source: wave 3 verification]
+- [ ] Composite page below 320 px with 200% text: the direction select runs past the screen, and '5-Year' breaks at its own hyphen. The same on wave 2 [source: wave 3 verification]
+- [ ] Two page titles have `hyphens: auto` with no text-size condition, unlike every other rule that hyphenates: the composite page's `.hero h1` (with limits) and the accessibility page's `.doc h1` (no limits either). Neither breaks inside a word at 100% text from 280 to 1300 px in Chrome or WebKit; give both the large-text condition and both limit families for consistency [source: wave 3 verification]
 
 ## P0 — Owner steps after the 2026-11-30 fix set
 

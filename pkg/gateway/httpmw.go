@@ -20,6 +20,43 @@ func GetHead(r gin.IRoutes, path string, handlers ...gin.HandlerFunc) {
 	r.HEAD(path, handlers...)
 }
 
+// PermanentHEADRedirects makes a HEAD request to a path that gin redirects
+// for a trailing slash get 301, like GET, instead of the 307 gin's
+// RedirectTrailingSlash sends for every method but GET. gin redirects
+// before any middleware runs, so this wraps the whole handler: for HEAD
+// requests only, a 307 status becomes 301 (Location unchanged). Every other
+// method and status passes through untouched; nothing in this service sends
+// a 307 itself.
+func PermanentHEADRedirects(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodHead {
+			h.ServeHTTP(w, r)
+			return
+		}
+		h.ServeHTTP(&headRedirectWriter{ResponseWriter: w}, r)
+	})
+}
+
+type headRedirectWriter struct {
+	http.ResponseWriter
+}
+
+func (w *headRedirectWriter) WriteHeader(code int) {
+	if code == http.StatusTemporaryRedirect {
+		code = http.StatusMovedPermanently
+	}
+	w.ResponseWriter.WriteHeader(code)
+}
+
+// Flush and Unwrap keep streaming and http.ResponseController working.
+func (w *headRedirectWriter) Flush() {
+	if f, ok := w.ResponseWriter.(http.Flusher); ok {
+		f.Flush()
+	}
+}
+
+func (w *headRedirectWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
+
 // ContentSecurityPolicy is the fallback policy, sent on every response that
 // is not a page: the JSON API, static files, redirects. Pages carry their own
 // policy (PageCSP in site.go), computed at startup from each page's inline

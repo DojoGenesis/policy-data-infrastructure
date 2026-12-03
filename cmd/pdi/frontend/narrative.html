@@ -9,9 +9,9 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
 window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.add('nav-failed');}});})(document);</script>
 <style>html.motion-failed .reveal,html.motion-failed .reveal.in{opacity:1!important;transform:none!important;transition:none!important}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Briefs — PDI</title>
+<title>Plain-language briefs — PDI</title>
 <meta name="description" content="Plain-language briefs that read one stored analysis of Wisconsin data: what it measured, what it found, and where it applies.">
-<meta name="pdi:title-es" content="Informes — PDI">
+<meta name="pdi:title-es" content="Informes en lenguaje sencillo — PDI">
 <meta name="pdi:description-es" content="Informes en lenguaje sencillo que leen un análisis guardado de datos de Wisconsin: qué midió, qué encontró y dónde aplica.">
 <link rel="canonical" href="https://policydatainfrastructure.com/narrative">
 <link rel="alternate" hreflang="en" href="https://policydatainfrastructure.com/narrative">
@@ -20,10 +20,17 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Policy Data Infrastructure">
 <meta property="og:url" content="https://policydatainfrastructure.com/narrative">
-<meta property="og:title" content="Briefs — PDI">
+<meta property="og:title" content="Plain-language briefs — PDI">
 <meta property="og:description" content="Plain-language briefs that read one stored analysis of Wisconsin data: what it measured, what it found, and where it applies.">
 <meta property="og:image" content="https://policydatainfrastructure.com/static/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Policy Data Infrastructure: open data on Wisconsin counties and census tracts, in English and Spanish.">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="es_US">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Plain-language briefs — PDI">
+<meta name="twitter:description" content="Plain-language briefs that read one stored analysis of Wisconsin data: what it measured, what it found, and where it applies.">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/static/pdi-icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
@@ -719,6 +726,14 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
     }
   }
 
+  /* Very narrow screens: tighter cell padding so the whole table fits its scroll region. */
+  @media (max-width: 359px) {
+    .prose .indicator-table th,
+    .prose .indicator-table td {
+      padding-inline: 0.4em;
+    }
+  }
+
   /* ── Print ────────────────────────────────────────────────────── */
   @media print {
     .site-header,
@@ -911,7 +926,7 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
              :class="{ active: activeChapter === ch.id }"
              @click.prevent="scrollToChapter(ch.id)">
             <span class="chapter-link-num" x-text="ch.num"></span>
-            <span x-text="ch.name"></span>
+            <span lang="en" x-text="ch.name"></span>
           </a>
         </template>
       </nav>
@@ -928,13 +943,13 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
 <footer class="site-footer">
   <p><span data-en="Policy Data Infrastructure · a TresPies LLC project · Apache-2.0" data-es="Policy Data Infrastructure · un proyecto de TresPies LLC · Apache-2.0">Policy Data Infrastructure · a TresPies LLC project · Apache-2.0</span></p>
   <nav class="footer-links" aria-label="Footer" data-en-aria-label="Footer" data-es-aria-label="Pie de página">
-    <a href="https://github.com/DojoGenesis/policy-data-infrastructure" rel="noopener" data-en="Source" data-es="Código fuente">Source</a>
+    <a href="https://github.com/DojoGenesis/policy-data-infrastructure" hreflang="en" rel="noopener" data-en="Source" data-es="Código fuente">Source</a>
     <a href="/data" data-en="Data &amp; citation" data-es="Datos y cómo citar">Data &amp; citation</a>
     <a href="/privacy" data-en="Privacy" data-es="Privacidad">Privacy</a>
     <a href="/accessibility" data-en="Accessibility" data-es="Accesibilidad">Accessibility</a>
-    <a href="https://trespiesdesign.com" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
+    <a href="https://trespiesdesign.com" data-en-href="https://trespiesdesign.com" data-es-href="https://trespiesdesign.com/es/" rel="noopener" data-en="Contact" data-es="Contacto">Contact</a>
   </nav>
-  <p class="footer-sister"><a href="https://madisonequitydata.org" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
+  <p class="footer-sister"><a href="https://madisonequitydata.org" data-en-href="https://madisonequitydata.org" data-es-href="https://madisonequitydata.org/es/" rel="noopener" data-en="Madison Equity Data" data-es="Madison Equity Data">Madison Equity Data</a> <span data-en="uses this data for Dane County maps." data-es="usa estos datos para mapas del condado de Dane.">uses this data for Dane County maps.</span></p>
 </footer>
 
 <!-- ═══════════════════════════ ALPINE ═══════════════════════════ -->
@@ -1291,7 +1306,7 @@ function narrativeReader() {
         const id = el.id;
         const h2 = el.querySelector('h2');
         const numSpan = el.querySelector('.chapter-number');
-        const numText = numSpan ? numSpan.textContent.replace(/^Chapter\s*/i, '').trim() : String(i + 1);
+        const numText = numSpan ? numSpan.textContent.trim().replace(/^Chapter\s*/i, '') : String(i + 1);
         const name = h2 ? h2.textContent.replace(/\s*<[^>]*>.*/, '').trim() : '';
 
         return {

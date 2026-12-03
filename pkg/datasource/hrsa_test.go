@@ -52,9 +52,9 @@ func setupHRSAMockServer(t *testing.T) *httptest.Server {
 
 	// Map the CSV filenames to their fixture content.
 	routes := map[string]string{
-		"/DataDownload/DD_Files/BCD_HPSA_FCT_DET_PC.csv":                              hpsaFixturePC,
-		"/DataDownload/DD_Files/BCD_HPSA_FCT_DET_DH.csv":                              hpsaFixtureDH,
-		"/DataDownload/DD_Files/BCD_HPSA_FCT_DET_MH.csv":                              hpsaFixtureMH,
+		"/DataDownload/DD_Files/BCD_HPSA_FCT_DET_PC.csv":                                hpsaFixturePC,
+		"/DataDownload/DD_Files/BCD_HPSA_FCT_DET_DH.csv":                                hpsaFixtureDH,
+		"/DataDownload/DD_Files/BCD_HPSA_FCT_DET_MH.csv":                                hpsaFixtureMH,
 		"/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.csv": fqhcFixture,
 	}
 

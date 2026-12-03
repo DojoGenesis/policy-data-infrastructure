@@ -146,8 +146,8 @@ func (s *fbiNIBRSSource) FetchCounty(
 	// For now, return an error explaining that the API requires a key.
 	if s.cfg.APIKey == "" {
 		return nil, fmt.Errorf(
-			"fbi-nibrs: FBI_CDE_API_KEY not set — the CDE API requires an api.data.gov key; "+
-				"sign up at https://api.data.gov/signup/ and set the FBI_CDE_API_KEY env var or "+
+			"fbi-nibrs: FBI_CDE_API_KEY not set — the CDE API requires an api.data.gov key; " +
+				"sign up at https://api.data.gov/signup/ and set the FBI_CDE_API_KEY env var or " +
 				"pass it via FBINIBRSConfig.APIKey",
 		)
 	}
@@ -176,8 +176,8 @@ func (s *fbiNIBRSSource) FetchState(
 
 	if s.cfg.APIKey == "" {
 		return nil, fmt.Errorf(
-			"fbi-nibrs: FBI_CDE_API_KEY not set — the CDE API requires an api.data.gov key; "+
-				"sign up at https://api.data.gov/signup/ and set the FBI_CDE_API_KEY env var or "+
+			"fbi-nibrs: FBI_CDE_API_KEY not set — the CDE API requires an api.data.gov key; " +
+				"sign up at https://api.data.gov/signup/ and set the FBI_CDE_API_KEY env var or " +
 				"pass it via FBINIBRSConfig.APIKey",
 		)
 	}

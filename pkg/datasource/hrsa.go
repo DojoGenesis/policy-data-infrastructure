@@ -54,10 +54,10 @@ import (
 const hrsaRateDelay = 1000 * time.Millisecond
 
 const (
-	hrsaHPSAPCURL  = "https://data.hrsa.gov/DataDownload/DD_Files/BCD_HPSA_FCT_DET_PC.csv"
-	hrsaHPSADHURL  = "https://data.hrsa.gov/DataDownload/DD_Files/BCD_HPSA_FCT_DET_DH.csv"
-	hrsaHPSAMHURL  = "https://data.hrsa.gov/DataDownload/DD_Files/BCD_HPSA_FCT_DET_MH.csv"
-	hrsaFQHCURL    = "https://data.hrsa.gov/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.csv"
+	hrsaHPSAPCURL = "https://data.hrsa.gov/DataDownload/DD_Files/BCD_HPSA_FCT_DET_PC.csv"
+	hrsaHPSADHURL = "https://data.hrsa.gov/DataDownload/DD_Files/BCD_HPSA_FCT_DET_DH.csv"
+	hrsaHPSAMHURL = "https://data.hrsa.gov/DataDownload/DD_Files/BCD_HPSA_FCT_DET_MH.csv"
+	hrsaFQHCURL   = "https://data.hrsa.gov/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.csv"
 
 	// hpsaStatusDesignated is the HPSA Status Code value for active designations.
 	hpsaStatusDesignated = "D"
@@ -294,9 +294,9 @@ func (s *hrsaSource) csvRows(ctx context.Context, url string) ([][]string, error
 
 // hpsaColIdx holds the column indices for HPSA CSVs.
 type hpsaColIdx struct {
-	countyFIPS  int // "State and County Federal Information Processing Standard Code"
-	score       int // "HPSA Score"
-	statusCode  int // "HPSA Status Code"
+	countyFIPS int // "State and County Federal Information Processing Standard Code"
+	score      int // "HPSA Score"
+	statusCode int // "HPSA Status Code"
 }
 
 // findHPSACols locates required column indices from the HPSA CSV header row.

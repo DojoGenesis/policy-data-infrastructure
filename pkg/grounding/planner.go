@@ -150,7 +150,7 @@ func OllamaFromEnv() *ChatModel {
 	return &ChatModel{
 		BaseURL: strings.TrimSuffix(base, "/") + "/v1",
 		Model:   model, Label: "ollama",
-		Client:  &http.Client{Timeout: 90 * time.Second},
+		Client: &http.Client{Timeout: 90 * time.Second},
 	}
 }
 

@@ -1,4 +1,5 @@
 {
+  "id": "/",
   "name": "PDI — Policy Data Infrastructure",
   "short_name": "PDI",
   "description": "Open data on Wisconsin's counties and census tracts: indicators, policy positions and evidence cards, in English and Spanish.",
@@ -12,6 +13,18 @@
       "src": "/static/pdi-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/pdi-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/pdi-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any"
     },
     {

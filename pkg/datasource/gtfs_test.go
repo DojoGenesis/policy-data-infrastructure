@@ -74,8 +74,8 @@ func TestGTFSSchema_RequiredFields(t *testing.T) {
 func TestGTFSSchema_ExpectedVariableIDs(t *testing.T) {
 	s := NewGTFSSource(GTFSConfig{Year: 2026})
 	wantIDs := map[string]bool{
-		"gtfs_stop_count":    false,
-		"gtfs_daily_trips":   false,
+		"gtfs_stop_count":     false,
+		"gtfs_daily_trips":    false,
 		"gtfs_trips_per_hour": false,
 	}
 	for _, def := range s.Schema() {

@@ -151,3 +151,33 @@ func TestCORSPublicReadsWithoutOrigin(t *testing.T) {
 		t.Errorf("POST without Origin: %v", np.Header())
 	}
 }
+
+func TestPermanentHEADRedirects(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	GetHead(r, "/about", func(c *gin.Context) { c.String(http.StatusOK, "about") })
+	r.POST("/q", func(c *gin.Context) { c.String(http.StatusOK, "q") })
+	h := PermanentHEADRedirects(r)
+	for _, tc := range []struct {
+		method, path string
+		status       int
+		loc          string
+	}{
+		{"HEAD", "/about/", http.StatusMovedPermanently, "/about"},
+		{"GET", "/about/", http.StatusMovedPermanently, "/about"},
+		{"POST", "/q/", http.StatusTemporaryRedirect, "/q"},
+		{"HEAD", "/about", http.StatusOK, ""},
+	} {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest(tc.method, tc.path, nil))
+		if w.Code != tc.status || w.Header().Get("Location") != tc.loc {
+			t.Errorf("%s %s: %d %q, want %d %q", tc.method, tc.path, w.Code, w.Header().Get("Location"), tc.status, tc.loc)
+		}
+	}
+	// Without the wrapper gin answers HEAD /about/ with 307.
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest("HEAD", "/about/", nil))
+	if w.Code != http.StatusTemporaryRedirect {
+		t.Errorf("gin's own answer to HEAD /about/ is %d; the wrapper may no longer be needed", w.Code)
+	}
+}

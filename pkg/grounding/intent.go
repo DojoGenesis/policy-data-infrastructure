@@ -96,11 +96,11 @@ type Intent struct {
 	Places []string `json:"places,omitempty"`
 	// Level defaults to county — the resolution a question without a stated
 	// geography almost always means.
-	Level     Level     `json:"level,omitempty"`
-	Limit     int       `json:"limit,omitempty"`
-	Direction Direction `json:"direction,omitempty"`
-	Aggregate Aggregate `json:"aggregate,omitempty"`
-	Threshold *float64  `json:"threshold,omitempty"`
+	Level      Level      `json:"level,omitempty"`
+	Limit      int        `json:"limit,omitempty"`
+	Direction  Direction  `json:"direction,omitempty"`
+	Aggregate  Aggregate  `json:"aggregate,omitempty"`
+	Threshold  *float64   `json:"threshold,omitempty"`
 	Comparator Comparator `json:"comparator,omitempty"`
 }
 

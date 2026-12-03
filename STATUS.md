@@ -10,9 +10,9 @@
 | Public instance | Wisconsin only: **72 counties, 1,542 census tracts** (`GET /v1/policy/geographies?level=county` and `?level=tract`, field `total`, checked 2026-11-30) |
 | Owner | TresPies LLC (project; Apache-2.0 license) |
 | Site and API | `https://policydatainfrastructure.com` and `https://api.policydatainfrastructure.com`: one Go binary on one host, behind Caddy and Cloudflare |
-| Production build | Production runs the commit that /health reports (deploy/OPERATIONS.md section 1). The audit fix set (38ff034) was deployed on 2026-11-30 and merged into main on 2026-12-01. |
-| `main` | Holds the audit fix set since 2026-12-01. `git describe --tags --always` names the current build |
-| This fix set | Branch `fix/pip-267-audit` (38ff034). What it changes: CHANGELOG, entry dated 2026-11-30 |
+| Production build | Production runs the commit that /health reports (deploy/OPERATIONS.md section 1). The audit fix set (38ff034) was deployed on 2026-11-30; improvement wave 2 (980886e) was deployed on 2026-12-01. |
+| `main` | Holds the audit fix set and wave 2 (merged 2026-12-01). `git describe --tags --always` names the current build |
+| This branch | `improve/pip-281-wave3`: improvement wave 3, not deployed when written. What it changes: CHANGELOG, entry dated 2026-12-02 |
 | Go | 1.26 (`go.mod`). Counts: `git ls-files '*.go' \| grep -vc _test.go` (non-test files), `git ls-files '*_test.go' \| wc -l` (test files) |
 | Python | 38 tracked scripts under `ingest/` and `analysis/`; Python 3.11+ |
 | Migrations | `ls pkg/store/migrations/*.up.sql \| wc -l` (`pkg/store/migrations/`). Applied ones are recorded in a ledger table; `pdi serve` applies pending ones at startup, `pdi migrate up` does it by hand (`pdi migrate down` is not implemented) |
@@ -36,7 +36,7 @@ The `/map` page needs its two boundary files in the embedded frontend. They are 
 - Housing cost burden after the 2026-09-30 correction: see CHANGELOG. The embedded map boundary files carried the old wrong values and were recomputed on this branch (CHANGELOG, 2026-11-30).
 - CDC PLACES values are the 2025 release (mostly 2023 survey data), stored under the key `CDC-PLACES-2023`. The label people see is "CDC PLACES, 2025 release (2023 survey data)".
 - EPA EJScreen was taken down by the EPA on 2025-02-05 and is not a live source.
-- Spatial cluster labels: quadrant 1 = HH, 2 = LH, 3 = LL, 4 = HL. The Python generator used a wrong mapping until this fix set; stored labels are recomputed from the stored quadrant code by a migration.
+- Spatial cluster labels: quadrant 1 = HH, 2 = LH, 3 = LL, 4 = HL. The Python generator used a wrong mapping until the 2026-11-30 audit fix set; stored labels are recomputed from the stored quadrant code by a migration.
 
 ## Known gaps
 

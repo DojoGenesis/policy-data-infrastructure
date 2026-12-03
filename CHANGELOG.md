@@ -3,6 +3,71 @@
 > Format: `## YYYY-MM-DD` sections, newest first. Update after every work session.
 > Include row counts for data loads and root causes for fixes.
 
+## 2026-12-02 — improvement wave 3
+
+Branch `improve/pip-281-wave3`. Not deployed when this entry was written: production runs the
+commit that `/health` reports.
+
+`http:` A county page answers 404 for a malformed geoid or one outside Wisconsin's county table
+(a tract geoid is checked by its county part, and the state code 55 opens the state view). A
+brief page answers 404 for a malformed geoid or a five-digit geoid that is not a Wisconsin county.
+`/es/` paths with a trailing slash redirect like the English ones, and a HEAD request to a
+trailing-slash path gets 301 like GET (it got 307).
+
+`api:` The variables catalog adds `variable_id` (equal to `id`) and `value_range`. `POST /query`
+and `POST /compare` drop repeated variable ids and vintages and refuse more than 100 variable ids
+or 20 vintages. `/generate/deliverable` escapes the caller's title in the brief's `<title>` and
+answers 400 for a malformed geoid. A brief with one profile uses the singular ("profiles 1
+neighborhood") and no longer calls the place one of the neighborhoods selected from itself; briefs
+show no empty tier badge and caption the indicator table.
+
+`site:` `/narrative?geoid=` for a county that has a stored county brief (other counties keep the
+generic head) and `/compare?geoid1=&geoid2=` for two different counties get their own title,
+canonical address, `og:url` and hreflang links from the server; the description stays the page's
+own. Before scripts run, the county page has one h1 (the others sit in inert templates), and it
+already holds the county name. Spanish pages other than the 404 carry `og:locale` `es_US` with
+`en_US` as the alternate. Every page head other than the 404's has og:title, og:description,
+og:type, og:url and og:image, and every title is 20 to 60 characters. Spanish descriptions are 160
+characters or less, except on the per-county pages, whose server template gives 175 or more
+(Dane's is 195). On Spanish pages the footer's Madison Equity Data link now points to the Spanish
+site (`lang-toggle.js` sets it). `og-card.html` (the source of the share image) leaves the
+embedded frontend and lives in `scripts/`. `llms.txt` and the web manifest list only what exists,
+with 192 and 512 px icons. The data page has one Dataset JSON-LD block: its name, description,
+coverage and license come from the page's own text, and its distribution points at the
+geographies API.
+
+`frontend:` The county search on the home, compare and composite pages lists nothing for
+punctuation-only queries, and on Spanish pages a half-typed English county name matches. The
+composite share link carries the weights (`w=`) and opens on the result, and a catalog failure
+shows the HTTP status or a translated sentence instead of raw browser text, without the "no
+variables match your filter" line. (A narrower chart grid that fit six sensitivity charts in one
+row at 1280 px was reverted: their text fell to about 8 px.) The compare page reserves the results
+area while it loads. Tables on the county, compare, evidence, about, data and map pages have
+captions. The county page's key-measures and composite-contribution tables and the three evidence
+detail tables scroll in named, focusable regions; the county indicator dashboard's scroller is
+still unnamed. The map has an accessible name and description and moves focus into the tract
+panel and back. The evidence page shows one result
+count at a time; the candidates banner shows as soon as the race metadata loads, with real source
+links. The featured-county card puts its button under the stats, and the Spanish county grid has
+even rows from 701 to 1100 px. With enlarged text (up to 200%), the home page, compare pickers and
+scoreboard, candidates titles and chips, map legend, chat suggestion chips and county figures wrap
+inside the page instead of pushing it sideways. At the default text size no page hyphenates a word
+at 320 to 1280 px, in Chrome or WebKit, English or Spanish, as after wave 2. Inline
+scripts with an ignored `defer` became plain scripts. The service worker cache is version 4.
+
+`docs:` `smoke-test.sh` honours its documented flag, sends no unguarded POST and checks a real
+floor for the variables count; `deploy/OPERATIONS.md` no longer calls it read-only. CI checks
+gofmt, `go mod tidy -diff` and shellcheck and runs the race detector on `pkg/gateway` and
+`cmd/pdi`. Locally, `make fmt-check` (also run by `make lint`) and a pre-commit hook cover gofmt
+only; the hook rewrites files. `lychee.toml` sets up
+a manual external-link check that does not gate CI. `docs/API.md` explains the `/sources` counts,
+`variable_id` and `value_range`, and this wave's status changes, and `scripts/pdi-api-check.py`
+checks them. New tests cover list totals under filters, upper-case analysis ids, the request cap
+before the prompt cap and `sources_with_data`, and `cmd/pdi/frontend_html_test.go` checks three
+markup rules on every embedded page (no inline script with `defer` or `async`, no `<style>` inside
+`<main>`, no `<a>` without an href). `golang.org/x/net` is v0.62.0, and every Go file is gofmt
+clean.
+
 ## 2026-12-01 — improvement wave 2
 
 Branch `improve/pip-269-wave2`. Not deployed when this entry was written: production runs the

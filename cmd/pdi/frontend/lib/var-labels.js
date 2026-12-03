@@ -51,8 +51,18 @@
                                   a-z and 0-9 are removed, so 'St. Croix County',
                                   'saint croix' and 'condado de St Croix' agree.
                                   A query that is only the generic word
-                                  ('county', 'condado', 'condado de') gives '':
-                                  callers then show every county.
+                                  ('county', 'condado', 'condado de') gives '', and
+                                  so does one that is only punctuation ('.', '--'):
+                                  tell the two apart with isGenericCountyQuery.
+     isGenericCountyQuery(s)   -> true only for the generic word itself ('county',
+                                  'condado', 'condado de', any case or accent).
+                                  When normCounty(query) is '' a caller lists every
+                                  county only if this is true, otherwise none.
+     plain(s)                  -> s without accents, lowercased, runs of white space
+                                  collapsed to one space, trimmed (null gives '').
+                                  Callers also keep a county whose full API name
+                                  starts with plain(query) ('dane c' finds
+                                  'Dane County'), never one that merely contains it.
      groupPair(id, lang)       -> label for a segregation group pair:
                                   'black_white' -> 'Black and white residents' /
                                   'Residentes negros y blancos' (a label, so it
@@ -262,7 +272,7 @@
     } else if (Object.prototype.hasOwnProperty.call(NAMES_EN, id) && !fallback) {
       return NAMES_EN[id];
     }
-    return fallback || NAMES_EN[id] || words(id);
+    return fallback || NAMES_EN[id] || bracket(id, false) || words(id);
   }
 
   function unit(u, lang) {
@@ -344,9 +354,21 @@
   function normCounty(s) {
     var t = String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
     if (/^(?:county|condado(?:\s+de)?)$/.test(t)) return '';
-    t = t.replace(/^condado de\s+/, '').replace(/\s+(?:county|condado)$/, '');
+    /* Collapse white space first: an unanchored /\s+county$/ backtracks from
+       every space in a long run, so a crafted ?q= link froze the tab. */
+    t = t.replace(/\s+/g, ' ').replace(/^condado de /, '').replace(/ (?:county|condado)$/, '');
     t = t.replace(/\bsaint\b/g, 'st');
     return t.replace(/[^a-z0-9]/g, '');
+  }
+
+  function plain(s) {
+    return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().replace(/\s+/g, ' ').trim();
+  }
+
+  function isGenericCountyQuery(s) {
+    return /^(?:county|condado(?:\s+de)?)$/.test(String(s == null ? '' : s).normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '').toLowerCase().trim());
   }
 
   var GROUP_PAIRS = {
@@ -364,6 +386,6 @@
     name: name, hasName: hasName, unit: unit, source: source, tractName: tractName,
     countyName: countyName, category: category, dimension: dimension,
     quality: quality, reliability: reliability, vintage: vintage, normCounty: normCounty,
-    groupPair: groupPair
+    isGenericCountyQuery: isGenericCountyQuery, plain: plain, groupPair: groupPair
   };
 })();
