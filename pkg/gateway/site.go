@@ -909,16 +909,19 @@ loop:
 // ── County head (wave 2, seams S8 and S15) ──────────────────────────────────
 
 // countyTitles returns the English and Spanish title and description for a
-// county (seam S8).
+// county. Each description is at most 160 characters for every
+// Wisconsin county (the longest name, Fond du Lac or Trempealeau, with a
+// seven-character population such as 926,331 gives 160 in English and 160 in
+// Spanish); TestCountyDescriptionLength checks it.
 func countyTitles(info CountyInfo) (titleEN, titleES, descEN, descES string) {
 	n := info.Name
 	b := strings.TrimSuffix(n, " County")
 	titleEN = n + ", Wisconsin | PDI"
 	titleES = "Condado de " + b + ", Wisconsin | PDI"
-	descEN = "Poverty, income, housing cost burden, health and food access measures for " + n +
-		", Wisconsin, each with its rank among Wisconsin's 72 counties."
-	descES = "Medidas de pobreza, ingreso, carga del costo de vivienda, salud y acceso a alimentos del condado de " + b +
-		", Wisconsin, cada una con su puesto entre los 72 condados de Wisconsin."
+	descEN = n + ": poverty, income, housing cost burden, health and food access measures," +
+		" each with its rank among Wisconsin's 72 counties."
+	descES = "Condado de " + b + ": pobreza, ingreso, carga del costo de vivienda, salud y acceso a alimentos," +
+		" cada uno con su puesto entre 72 condados."
 	if info.Population > 0 {
 		p := groupThousands(info.Population)
 		descEN += " Population " + p + "."

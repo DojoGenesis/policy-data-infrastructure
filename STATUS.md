@@ -10,9 +10,9 @@
 | Public instance | Wisconsin only: **72 counties, 1,542 census tracts** (`GET /v1/policy/geographies?level=county` and `?level=tract`, field `total`, checked 2026-11-30) |
 | Owner | TresPies LLC (project; Apache-2.0 license) |
 | Site and API | `https://policydatainfrastructure.com` and `https://api.policydatainfrastructure.com`: one Go binary on one host, behind Caddy and Cloudflare |
-| Production build | Production runs the commit that /health reports (deploy/OPERATIONS.md section 1). The audit fix set (38ff034) was deployed on 2026-11-30; improvement wave 2 (980886e) was deployed on 2026-12-01. |
-| `main` | Holds the audit fix set and wave 2 (merged 2026-12-01). `git describe --tags --always` names the current build |
-| This branch | `improve/pip-281-wave3`: improvement wave 3, not deployed when written. What it changes: CHANGELOG, entry dated 2026-12-02 |
+| Production build | Production runs the commit that /health reports (deploy/OPERATIONS.md section 1). The audit fix set (38ff034) was deployed on 2026-11-30, improvement wave 2 (980886e) on 2026-12-01 and improvement wave 3 (ca1540d) on 2026-12-03. |
+| `main` | Holds the audit fix set and waves 2 and 3 (wave 3 merged 2026-12-03). `git describe --tags --always` names the current build |
+| This branch | Improvement wave 4, not deployed when written. What it changes: CHANGELOG, entry dated 2026-12-10 |
 | Go | 1.26 (`go.mod`). Counts: `git ls-files '*.go' \| grep -vc _test.go` (non-test files), `git ls-files '*_test.go' \| wc -l` (test files) |
 | Python | 38 tracked scripts under `ingest/` and `analysis/`; Python 3.11+ |
 | Migrations | `ls pkg/store/migrations/*.up.sql \| wc -l` (`pkg/store/migrations/`). Applied ones are recorded in a ledger table; `pdi serve` applies pending ones at startup, `pdi migrate up` does it by hand (`pdi migrate down` is not implemented) |

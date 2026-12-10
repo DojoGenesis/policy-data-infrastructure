@@ -72,7 +72,7 @@ func (p *ChatPlugin) NaturalLanguageMounted() bool {
 }
 
 // buildEngine wires the model lanes around a dataset. OpenRouter for
-// quality, Ollama for cost, per PIP-92: whichever is configured wins; if
+// quality, Ollama for cost: whichever is configured wins; if
 // both are, OpenRouter plans and Ollama composes, since composing is the
 // easier job and its output is verified anyway.
 func buildEngine(ds *grounding.Dataset) *grounding.Engine {

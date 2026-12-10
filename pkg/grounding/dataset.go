@@ -22,7 +22,7 @@ type Dataset struct {
 	names  map[Level]map[string]string // geoid -> display name
 	byName map[Level]map[string]string // lowercased name -> geoid
 
-	// Representation is optional; nil when PIP-78's outputs are absent.
+	// Representation is optional; nil when representation.json is absent.
 	Representation map[string]TractRepresentation
 
 	Sources []SourceMeta

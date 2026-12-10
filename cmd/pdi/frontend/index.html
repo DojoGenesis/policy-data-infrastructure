@@ -764,6 +764,36 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
     }
   }
 
+  /* Large text: the columns got narrower than the longest word of a card name ("Trempealeau"),
+     which then broke with no hyphen. Each condition is the width N cards need for that word: N times
+     the word (in bold at 0.9rem, 89.6px at 16px text and 169.5px at 32px, written 4.994rem + 9.7px;
+     at the English 0.84rem from 701px, 4.619rem + 10.4px) plus each card's padding and border, the
+     gaps between them, and 4px to spare. At that width or narrower the grid takes fewer columns: one
+     instead of two, two instead of four, four instead of six. At the default text size and at 125%
+     no condition matches at any width from 320px. */
+  .county-list { container-type: inline-size; }
+  @media (max-width: 700px) {
+    @container (max-width: calc(10rem + 28px + max(48px, 8vw) + max(10px, 1.5vw))) {
+      .county-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+  }
+  @media (min-width: 701px) and (max-width: 1100px) {
+    @container (max-width: calc(20rem + 51px + min(16vw, 144px) + min(4.5vw, 48px))) {
+      html[lang="es"] .county-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @container (max-width: calc(18.5rem + 134px + min(4.5vw, 48px))) {
+      html:not([lang="es"]) .county-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  }
+  @media (min-width: 1101px) {
+    @container (max-width: calc(30rem + 370px)) {
+      html[lang="es"] .county-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @container (max-width: calc(27.75rem + 278px)) {
+      html:not([lang="es"]) .county-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+  }
+
   /* ── Reduced motion ───────────────────────────────────────────
      motion.css already lands every .reveal on opacity:1/transform:none
      under both html.no-motion and this media query, so a staggered --d
@@ -800,6 +830,18 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
     .insight-row--gap { border-top: 1px solid currentColor; border-top-color: color-mix(in srgb, currentColor 14%, transparent); padding-top: 7px; margin-top: 2px; }
     /* Narrow in rem (the root text size), so it only matches when text is zoomed: the badge drops under the tag. */
     @container (max-width: 12rem) { .insight-card-head { flex-wrap: wrap; } }
+    /* Large text: a row too long for its card cut the county name with an ellipsis. The limit
+       calc(24rem - 188px) is 196px at the default text size, under the narrowest card (198px inside),
+       so it matches no card there; it grows 24px per 1px of root size (215.2px at a 16.8px root, 220px
+       at 17px), which keeps it above the card width at which the longest row ('Menominee') stops
+       fitting. Inside it a row that fits stays on one line; a row that does not wraps onto a second
+       line, the name kept whole (it breaks only between words) and the figure at the right end of
+       its line. */
+    @container (max-width: calc(24rem - 188px)) {
+      .insight-row { display: flex; flex-wrap: wrap; }
+      .insight-row-county { flex: 1 1 auto; white-space: normal; overflow: visible; text-overflow: clip; }
+      .insight-row-val { margin-left: auto; }
+    }
     @media (max-width: 375px) { .insight-grid { grid-template-columns: 1fr; } .insight-card { padding: 15px 16px; } }
     /* Text zoomed to 200%: the button and the county cards wrap instead of
        running past the screen edge. Nothing changes at the default size. */
@@ -1204,7 +1246,7 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
       </noscript>
 
       <!-- ── County grid ─────────────────────────────────────────── -->
-      <div x-show="!countiesLoading && !countiesError && filteredCounties.length > 0" x-cloak>
+      <div class="county-list" x-show="!countiesLoading && !countiesError && filteredCounties.length > 0" x-cloak>
         <div class="county-grid" @keydown="handleGridKeydown($event)" @focusin="noteGridFocus($event)">
           <template x-for="(c, i) in filteredCounties" :key="c.geoid">
             <a
