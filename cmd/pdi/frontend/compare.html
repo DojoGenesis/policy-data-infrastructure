@@ -1154,25 +1154,55 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
 
   @media (max-width: 720px) {
     .zcell { width: 96px; }
-    /* Two columns, or one when a half is under 7.5rem (large text on a
-       phone), so no column gets narrower than an ordinary word. */
-    .scoreboard-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(7.5rem, calc(50% - 5px))), 1fr)); }
+    /* Two columns, or one when a half is narrower than a column needs. A
+       column needs 6.75rem + 24px: the longest stat word ('socioeconómica',
+       6.74rem at the default size) plus the stat's padding and border, which
+       do not grow with the text size (132px at the default size, 240px at
+       200%). The system font is a little narrower in rem as text grows (the
+       word is 6.4-6.6rem from 115% up), so with enlarged text the grid goes
+       to one column a few px before the word needs it (125% text on 368-385
+       px, 150% on 428-439, 175% on 488-493). At the default size on a 360 px
+       or wider screen a half is 146 px or more, so two columns. */
+    .scoreboard-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(calc(6.75rem + 24px), calc(50% - 5px))), 1fr)); }
   }
   /* Below 360 px a half can be narrower than a long word ('socioeconómica'
      needs 132 px): there the two columns size to their longest words. */
   @media (max-width: 359px) {
     .scoreboard-grid { grid-template-columns: 1fr 1fr; }
   }
-  /* Only when the scoreboard card is narrower than 16rem: with enlarged
-     text on a phone, never at the default size on a 320 px or wider screen
-     (the card's inside is 262 px there). Two columns, or one when a half is
-     under 7.5rem, and the stats no longer push the page sideways; a long
-     word may then break at a syllable, never within 4 characters of
-     either end, and a word under 10 characters stays whole in Chrome. */
+  /* Only when the scoreboard card's inside is 16rem or narrower: enlarged
+     text on a phone, or the default size on a screen under 315 px (the
+     inside is 262 px on a 320 px screen). The same column minimum as above
+     (6.75rem + 24px, for 'socioeconómica' with the stat's padding and
+     border). Two such columns and the gap need 13.5rem + 58px, so the grid
+     is one column until the inside passes that: always, at the default
+     size and up to about 145% text (a root size of 23.2px), and from there
+     two columns once the inside is wide enough. */
   @container (max-width: 16rem) {
-    .scoreboard-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(7.5rem, calc(50% - 5px))), 1fr)); }
+    .scoreboard-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(calc(6.75rem + 24px), calc(50% - 5px))), 1fr)); }
+    .scoreboard-stat { min-width: 0; }
+  }
+  /* A browser minimum font size (20 px, say) enlarges the stats but not
+     rem, so the rule above cannot see it, and below 360 px the two
+     word-sized columns then push the page sideways. lh does follow it: the
+     card's line is 24 px on a phone (1.6 x the 15 px body text), 32 px under
+     a 20 px minimum. So one column when the inside is 10.5lh or narrower:
+     252 px normally, inside the 16rem rule, where this is already one
+     column; 336 px (a screen up to 394 px) under a 20 px minimum. */
+  @container (max-width: 10.5lh) {
+    .scoreboard-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  /* Only when the inside is 6.75rem + 24px or narrower, the width one
+     column needs for the longest stat word: 132px at the default size (a
+     screen of 190 px or less), 213px at 175% text (271 px or less), 240px
+     at 200% (298 px or less). Even one column can then be narrower than the
+     longest word, so a long word may be hyphenated at a syllable, never
+     within 4 characters of either end; Chrome does not hyphenate a word
+     under 10 characters or a capitalised English word. On screens under
+     about 280 px a word wider than the column still breaks without a
+     hyphen. */
+  @container (max-width: calc(6.75rem + 24px)) {
     .scoreboard-stat {
-      min-width: 0;
       hyphens: auto;
       hyphenate-limit-chars: 10 4 4;
       -webkit-hyphenate-limit-before: 4;
@@ -1347,8 +1377,9 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
     }
     .compare-table tbody tr {
       display: grid;
-      /* Two columns, or one when a half is under 7.5rem (large text), as
-         .scoreboard-grid above. */
+      /* Two columns, or one when a half is under 7.5rem (large text): the
+         same rule as .scoreboard-grid above, with a fixed 7.5rem minimum
+         in place of 6.75rem + 24px. */
       grid-template-columns: repeat(auto-fit, minmax(min(100%, max(7.5rem, calc(50% - 6px))), 1fr));
       gap: 6px 12px;
       padding: 12px 14px;

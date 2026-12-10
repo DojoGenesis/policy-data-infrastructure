@@ -36,8 +36,22 @@ window.addEventListener('load',function(){if(!window.__tpNavInit){r.classList.ad
 <link rel="stylesheet" href="/static/styles.css">
 <script src="/static/lang-toggle.js"></script>
 <style>
-.doc { padding-block: clamp(24px, 5vw, 56px); }
-.doc h1 { font-size: clamp(1.6rem, 4.6vw, 2.3rem); font-weight: 700; line-height: 1.15; margin: 0 0 0.35em; color: var(--text); hyphens: auto; -webkit-hyphens: auto; }
+.doc { padding-block: clamp(24px, 5vw, 56px); container-type: inline-size; }
+.doc h1 { font-size: clamp(1.6rem, 4.6vw, 2.3rem); font-weight: 700; line-height: 1.15; margin: 0 0 0.35em; color: var(--text); }
+/* Large text only: 15rem is 240px at the default text size, narrower than the column at 280px (248px),
+   so it matches no width from 280px there. The title word (about 9.4rem at the title's smallest size)
+   can only overflow a column narrower than that. A word too long for its line may then break at a
+   syllable, never within 4 letters of either end: Chrome reads hyphenate-limit-chars, WebKit the
+   -webkit- pair. Chrome does not hyphenate a capitalised English word. */
+@container (max-width: 15rem) {
+  .doc h1 {
+    hyphens: auto;
+    -webkit-hyphens: auto;
+    hyphenate-limit-chars: 10 4 4;
+    -webkit-hyphenate-limit-before: 4;
+    -webkit-hyphenate-limit-after: 4;
+  }
+}
 .doc .lede { color: var(--muted); font-size: 1.02rem; line-height: 1.6; margin: 0 0 1.6em; }
 .doc h2 { font-size: clamp(1.15rem, 3.2vw, 1.4rem); font-weight: 600; margin: 2em 0 0.5em; color: var(--text); }
 .doc p, .doc li { font-size: 0.95rem; line-height: 1.65; color: var(--text); }

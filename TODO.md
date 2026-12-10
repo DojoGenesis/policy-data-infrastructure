@@ -1,25 +1,22 @@
 # TODO — policy-data-infrastructure
 
-> Updated: 2026-12-02 | Last audit: 2026-11-30 (site audit and fix set, branch `fix/pip-267-audit`; see CHANGELOG). Improvement waves 2 and 3 since (CHANGELOG, 2026-12-01 and 2026-12-02)
+> Updated: 2026-12-10 | Last audit: 2026-11-30 (site audit and fix set; see CHANGELOG). Improvement waves 2, 3 and 4 since (CHANGELOG, 2026-12-01, 2026-12-02 and 2026-12-10)
 > Update this file after every work session. Move completed items to CHANGELOG.md.
 
-## P3 — Left after improvement wave 3 (2026-12-02): page heads and accessibility
+## P3 — Left after improvement wave 4 (2026-12-10)
 
-- [ ] The county page's indicator dashboard scrolls sideways in `.ind-table-wrap` with no role, name or tabindex; the key-measures, composite and evidence tables now use named, focusable regions [source: wave 3 docs check]
+Measured in Chrome and WebKit. Unless an item says otherwise, none of these happens at the default text size on a screen 320 px or wider, and each is the same on wave 3.
 
-- [ ] Spanish per-county pages (`/es/county?geoid=`) have a description of 195-200 characters, over the 160 the other Spanish pages keep; the server writes it. The same after wave 2 [source: wave 3 docs check]
-- [ ] The 404 page (both languages) has no `og:url` and no `og:locale` [source: wave 3 docs check]
-
-## P3 — Left after improvement wave 3 (2026-12-02): layout with enlarged text
-
-Measured in Chrome and WebKit; none of these happens at the default text size on a screen 320 px or wider.
-
-- [ ] Compare scoreboard just below its large-text threshold: on screens 314 px and narrower at the default text size, and on 320-345 px screens with text at 102-115%, the `@container (max-width: 16rem)` rule applies. Chrome then breaks 'Socioeconomic' or 'Characteristics' with no hyphen ('Socioeconomi / c'), and WebKit hyphenates words that wave 2 keeps whole [source: wave 3 verification]
-- [ ] Compare scoreboard with a browser minimum font size of 20 px and a viewport of 359 CSS px or less (for example 400% page zoom in a 1280 px window): the two stat columns size to their longest words and the page scrolls sideways by 12-96 px, as it did after wave 2. A rem condition cannot detect a minimum font size [source: wave 3 verification]
-- [ ] Home page insight cards at 320-375 px with large text: the county name is the column that gives way, so `text-overflow: ellipsis` cuts it to a few letters ('Men…' at es/320/200). Before wave 3 these cards ran past the screen instead [source: wave 3 verification]
-- [ ] Spanish home county cards at 320 px with 200% text break 'Condado' with no hyphen ('Condad / o de Adams'); long English-origin names break the same way at 320/375 ('Trempeale / au'). The same on wave 2 [source: wave 3 verification]
-- [ ] Composite page below 320 px with 200% text: the direction select runs past the screen, and '5-Year' breaks at its own hyphen. The same on wave 2 [source: wave 3 verification]
-- [ ] Two page titles have `hyphens: auto` with no text-size condition, unlike every other rule that hyphenates: the composite page's `.hero h1` (with limits) and the accessibility page's `.doc h1` (no limits either). Neither breaks inside a word at 100% text from 280 to 1300 px in Chrome or WebKit; give both the large-text condition and both limit families for consistency [source: wave 3 verification]
+- [ ] Home page insight cards at the default text size and up to 103% (a root size of 16.48 px or less): on some mid widths (at the default size Spanish about 528-534, 800-827 and 1072-1106 px, English 800-808 and 1072-1082 px; at 101-103% about 806-839 and 1080-1121 px, Spanish also about 532-536 px at 101%, English only at 101%: about 806-811 and 1080-1086 px) 'Menominee', 'Milwaukee' or 'Manitowoc' is cut with an ellipsis in cards with 198-210 px of content. Wave 4 kept the default size unchanged on purpose; widening its large-text condition to cover these cards would change the default look [source: wave 4 verification]
+- [ ] Composite page at 150-200% text on 320-388 px screens: where the filter bar does not wrap, the search box shrinks to 37-80 px and typed text cannot be seen. `min-width: 5em` on the input was tried in a browser (the bar then wraps and the box is 254-368 px wide on 320 px and wider screens; nothing changes at the default text size) but not adopted, because it changes the layout at 320 px and wider [source: wave 4 verification]
+- [ ] Some text does not grow with the reader's text size: `styles.css` sets `body { font-size: clamp(15px, 2.2vw, 17px) }` in px. Text that inherits it stays 15-17 px with the browser's default size at 200%, and so do some 11-12 px chart labels. That is 0-2% of the visible text on the home, composite and accessibility pages, about 4% on a county page, 6% on the about page and 9-11% on the compare page (with its methods panel closed, as it loads; about 8-9% with it open) [source: wave 4 build]
+- [ ] Accessibility page title in Chrome, English: Chrome does not hyphenate capitalised English words, so 'Accessibility' runs 13.5 px past its column at 320 px with 200% text and scrolls the page sideways by 1 px at 280/175% and 37 px at 280/200% [source: wave 4 build]
+- [ ] Spanish composite page at 280 px with 200% text: the 'PONDERACIONES' tag in the weights card runs 3 px past the screen [source: wave 4 build]
+- [ ] English composite page: the variable list's source name (American Community Survey 5-Year Estimates, from the API) breaks after its own hyphen ('5-' / 'Year') at every text size. It happens in width bands that move with the size: in Chrome 343-365 px at 100%, 389-416 at 125%, 343-372, 434-465 and 907-982 at 150%, 376-409, 478-514 and 1008-1085 at 175%, and 407-444, 531-562, 900-933 and 1113-1440 at 200%; WebKit is within 3 px [source: wave 4 verification]
+- [ ] Compare scoreboard with a browser minimum font size of 20 px: in two columns on 396-438 px (English) / 396-464 px (Spanish) screens, and in four columns on 836-862 / 836-916 px, the stat columns are narrower than the enlarged words, which break with no hyphen ('ESTANDARIZA / DA', 'socioeconómic / a'). Wave 3 did the same on 308-314, 360-464 and 836-916 px [source: wave 4 verification]
+- [ ] Compare scoreboard with enlarged text, new in wave 4: the column minimum (6.75rem + 24px) is exact for 'socioeconómica' only at the default size, and the system font is narrower in rem from 115% up, so the grid is one column in some bands where wave 3 fit two columns with every word whole (Chrome English 115% 346-352 and 360-364 px, 125% 368-385, 150% 428-439, 175% 488-493; Spanish, and WebKit, 115-125% on about 360-385 px). The grid is 45-105 px taller there; no word breaks and nothing scrolls sideways. A tighter minimum (6.4rem + 29.6px) would narrow each band by only 2-6 px and is tuned to one font, so it was not adopted [source: wave 4 verification]
+- [ ] The 404 page (both languages) has no `twitter:description` [source: wave 4 verification]
+- [ ] Code comments in `pkg/gateway` and `cmd/pdi` still carry about 40 older plan step labels (the word 'seam' with a step code); they mean nothing outside the project [source: wave 4 verification]
 
 ## P0 — Owner steps after the 2026-11-30 fix set
 

@@ -4,6 +4,8 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/xml"
+	"fmt"
+	"html"
 	"net/http"
 	"net/http/httptest"
 	"sort"
@@ -11,6 +13,7 @@ import (
 	"testing"
 	"testing/fstest"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
 )
@@ -582,9 +585,9 @@ func TestCountyHead(t *testing.T) {
 		`<title>Dane County, Wisconsin | PDI</title>`,
 		`<meta property="og:title" content="Dane County, Wisconsin | PDI">`,
 		`<meta name="twitter:title" content="Dane County, Wisconsin | PDI">`,
-		`<meta name="description" content="Poverty, income, housing cost burden, health and food access measures for Dane County, Wisconsin, each with its rank among Wisconsin&#39;s 72 counties. Population 572,674.">`,
+		`<meta name="description" content="Dane County: poverty, income, housing cost burden, health and food access measures, each with its rank among Wisconsin&#39;s 72 counties. Population 572,674.">`,
 		`<meta name="pdi:title-es" content="Condado de Dane, Wisconsin | PDI">`,
-		`<meta name="pdi:description-es" content="Medidas de pobreza, ingreso, carga del costo de vivienda, salud y acceso a alimentos del condado de Dane, Wisconsin, cada una con su puesto entre los 72 condados de Wisconsin. Población: 572,674.">`,
+		`<meta name="pdi:description-es" content="Condado de Dane: pobreza, ingreso, carga del costo de vivienda, salud y acceso a alimentos, cada uno con su puesto entre 72 condados. Población: 572,674.">`,
 		`<link rel="canonical" href="https://policydatainfrastructure.com/county?geoid=55025">`,
 		`<meta property="og:url" content="https://policydatainfrastructure.com/county?geoid=55025">`,
 		`<link rel="alternate" hreflang="en" href="https://policydatainfrastructure.com/county?geoid=55025">`,
@@ -606,7 +609,7 @@ func TestCountyHead(t *testing.T) {
 		`lang="es"`,
 		`<title>Condado de Dane, Wisconsin | PDI</title>`,
 		`<meta property="og:title" content="Condado de Dane, Wisconsin | PDI">`,
-		`<meta name="description" content="Medidas de pobreza, ingreso, carga del costo de vivienda, salud y acceso a alimentos del condado de Dane, Wisconsin, cada una con su puesto entre los 72 condados de Wisconsin. Población: 572,674.">`,
+		`<meta name="description" content="Condado de Dane: pobreza, ingreso, carga del costo de vivienda, salud y acceso a alimentos, cada uno con su puesto entre 72 condados. Población: 572,674.">`,
 		`<meta name="pdi:title-es" content="Condado de Dane, Wisconsin | PDI">`,
 		`<link rel="canonical" href="https://policydatainfrastructure.com/es/county?geoid=55025">`,
 		`<meta property="og:url" content="https://policydatainfrastructure.com/es/county?geoid=55025">`,
@@ -676,6 +679,95 @@ func TestCountyHead(t *testing.T) {
 	if w := siteReq(r, "GET", "/es/county", nil); w.Code != 200 || w.Body.String() != esBase {
 		t.Errorf("/es/county with no geoid must keep the generic Spanish head")
 	}
+}
+
+// TestCountyDescriptionLength: on every county page, in both languages, the
+// description, og:description and twitter:description agree and are at most
+// 160 characters once their entities are decoded; so is pdi:description-es.
+// The server reads its county table from the database, which a unit test
+// cannot load, so this uses every Wisconsin county name with a population of
+// 999,999: the widest figure under a million, as wide as the largest county's
+// (Milwaukee, 926,331).
+func TestCountyDescriptionLength(t *testing.T) {
+	names := []string{
+		"Adams", "Ashland", "Barron", "Bayfield", "Brown", "Buffalo", "Burnett", "Calumet", "Chippewa",
+		"Clark", "Columbia", "Crawford", "Dane", "Dodge", "Door", "Douglas", "Dunn", "Eau Claire",
+		"Florence", "Fond du Lac", "Forest", "Grant", "Green", "Green Lake", "Iowa", "Iron", "Jackson",
+		"Jefferson", "Juneau", "Kenosha", "Kewaunee", "La Crosse", "Lafayette", "Langlade", "Lincoln",
+		"Manitowoc", "Marathon", "Marinette", "Marquette", "Menominee", "Milwaukee", "Monroe", "Oconto",
+		"Oneida", "Outagamie", "Ozaukee", "Pepin", "Pierce", "Polk", "Portage", "Price", "Racine",
+		"Richland", "Rock", "Rusk", "Sauk", "Sawyer", "Shawano", "Sheboygan", "St. Croix", "Taylor",
+		"Trempealeau", "Vernon", "Vilas", "Walworth", "Washburn", "Washington", "Waukesha", "Waupaca",
+		"Waushara", "Winnebago", "Wood",
+	}
+	if len(names) != 72 {
+		t.Fatalf("%d county names, want 72", len(names))
+	}
+	counties := map[string]CountyInfo{}
+	for i, n := range names {
+		counties[fmt.Sprintf("55%03d", 2*i+1)] = CountyInfo{Name: n + " County", Population: 999999}
+	}
+	fsys := siteFS()
+	page := strings.Replace(fixtureCounty, "</head>", `<meta name="twitter:description" content="A Wisconsin county profile.">`+"\n</head>", 1)
+	fsys["county.html"] = &fstest.MapFile{Data: []byte(page)}
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	if err := RegisterSite(r, fsys, SiteOptions{Counties: counties}); err != nil {
+		t.Fatal(err)
+	}
+	content := func(head, tag string) (string, bool) {
+		i := strings.Index(head, tag+` content="`)
+		if i < 0 {
+			return "", false
+		}
+		rest := head[i+len(tag)+len(` content="`):]
+		j := strings.IndexByte(rest, '"')
+		if j < 0 {
+			return "", false
+		}
+		return html.UnescapeString(rest[:j]), true
+	}
+	longest := map[bool]int{}
+	for g, info := range counties {
+		base := strings.TrimSuffix(info.Name, " County")
+		for _, spanish := range []bool{false, true} {
+			path, wantPop := "/county?geoid="+g, "Population 999,999."
+			if spanish {
+				path, wantPop = "/es/county?geoid="+g, "Población: 999,999."
+			}
+			w := siteReq(r, "GET", path, nil)
+			body := w.Body.String()
+			end := strings.Index(body, "</head>")
+			if w.Code != http.StatusOK || end < 0 {
+				t.Fatalf("%s: %d", path, w.Code)
+			}
+			head := body[:end]
+			desc, ok := content(head, `<meta name="description"`)
+			if !ok || !strings.Contains(desc, base) || !strings.HasSuffix(desc, wantPop) {
+				t.Errorf("%s: description not written for %s: %q", path, info.Name, desc)
+				continue
+			}
+			for _, tag := range []string{`<meta property="og:description"`, `<meta name="twitter:description"`} {
+				if v, ok := content(head, tag); !ok || v != desc {
+					t.Errorf("%s: %s is %q, want the description %q", path, tag, v, desc)
+				}
+			}
+			es, ok := content(head, `<meta name="pdi:description-es"`)
+			if !ok {
+				t.Errorf("%s: no pdi:description-es", path)
+			}
+			for _, d := range []string{desc, es} {
+				n := utf8.RuneCountInString(d)
+				if n > 160 {
+					t.Errorf("%s: %d characters, want at most 160: %q", path, n, d)
+				}
+				if n > longest[spanish] {
+					longest[spanish] = n
+				}
+			}
+		}
+	}
+	t.Logf("longest description: %d characters (English page), %d (Spanish page)", longest[false], longest[true])
 }
 
 func TestCountyHeadEscapes(t *testing.T) {

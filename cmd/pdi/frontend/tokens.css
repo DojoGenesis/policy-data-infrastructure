@@ -101,7 +101,7 @@
    Governs: celebratory / community / cultural / identity-forward
    surfaces, categorical data-viz, hero art, illustration accents,
    event & campaign graphics, swag — and, per the 2026-07-22 scope
-   amendment (PIP-114), the site canvas itself on trespiesdesign.com
+   amendment, the site canvas itself on trespiesdesign.com
    ("Amanecer") and cruzromeromorales.com ("Puertas"). Read CONTEXTS.md
    for the hard accessibility rules before putting any Rainbow token
    under body text.
@@ -302,7 +302,7 @@
       --raised:  color-mix(in srgb, var(--tp-ink)   1%,   var(--tp-paper));
 
       /* Text. --tp-ink over --tp-paper is the pairing the 2026-07-22
-         PIP-114 amendment ratified for a light ground, and it is held
+         scope amendment ratified for a light ground, and it is held
          here exactly: 15.18:1 on a card, 13.50:1 on the open ground.
          --muted and --subtle are that same ink walked back toward
          paper, so the three-step hierarchy keeps one hue. */

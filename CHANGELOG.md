@@ -3,6 +3,41 @@
 > Format: `## YYYY-MM-DD` sections, newest first. Update after every work session.
 > Include row counts for data loads and root causes for fixes.
 
+## 2026-12-10 — improvement wave 4
+
+Not deployed when this entry was written: production runs the commit that
+`/health` reports.
+
+`site:` The per-county descriptions (`/county?geoid=` and `/es/county?geoid=`, also in
+og:description and twitter:description) are 160 characters or fewer in both languages for every
+county, with the widest population figure (they were 165 to 174 in English and 193 to 202 in
+Spanish): the county, then
+poverty, income, housing cost burden, health and food access, each with its rank among the 72
+counties, then the population. The 404 page carries `og:locale` `en_US` with `es_US` as the
+alternate; a Spanish 404 gets `es_US`.
+
+`frontend:` With enlarged text (up to 200%):
+- the home page's insight cards: from 105% text, a row too long for its card wraps onto a second
+  line instead of cutting the county name with an ellipsis;
+- the home page's county grid takes fewer columns when a card would be narrower than the longest
+  county name word, so 'Condado' and 'Trempealeau' are no longer broken without a hyphen;
+- the compare scoreboard's columns are never narrower than its longest word plus the stat's
+  padding on screens 320 px and wider, which removes the breaks without a hyphen just below its
+  large-text threshold. With a browser minimum font size of 20 px it shows one column on screens
+  up to 394 px instead of pushing the page sideways; on wider screens a stat word can still break
+  there (TODO). Where one column is about as narrow as the longest stat word (200% text on screens
+  up to 298 px, 175% up to 271 px), stat words of 10 or more letters may hyphenate at a syllable,
+  never within 4 letters of either end, even where they would fit;
+- the composite page's filter bar wraps instead of pushing the direction select past the screen;
+- the composite and accessibility page titles hyphenate only with enlarged text, and only with
+  limits on where a word may break.
+
+The county page's indicator dashboard scrolls in a named, focusable region ("Indicator dashboard",
+"Panel de indicadores"). At the default text size nothing changes at 320 to 1440 px, in Chrome or
+WebKit, English or Spanish, light or dark.
+
+`docs:` Comments in `tokens.css` and two Go files no longer carry internal ticket ids.
+
 ## 2026-12-02 — improvement wave 3
 
 Branch `improve/pip-281-wave3`. Not deployed when this entry was written: production runs the

@@ -177,6 +177,8 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   /* ── Hero ────────────────────────────────────────────────────── */
   .hero {
     margin-bottom: clamp(20px, 3vw, 32px);
+    /* For the title's large-text rule below. */
+    container-type: inline-size;
   }
 
   .hero h1 {
@@ -185,14 +187,21 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
     color: var(--text);
     letter-spacing: -0.01em;
     margin-bottom: 4px;
-    /* A long word breaks (at a syllable, in the page's language) only when it cannot fit its own line.
-       The limits keep a short word ('índice', 'Index') whole: Chrome reads hyphenate-limit-chars,
-       WebKit the -webkit- pair. */
+    /* A word wider than the line breaks rather than running out of it. */
     overflow-wrap: break-word;
-    hyphens: auto;
-    hyphenate-limit-chars: 10 4 4;
-    -webkit-hyphenate-limit-before: 4;
-    -webkit-hyphenate-limit-after: 4;
+  }
+  /* Only when the hero is 10.5rem or narrower (200% text on a screen of 368 px or less, 175% on
+     326 px or less; at the default size only below 201 px): there the longest title word,
+     'Constructor' (9.7rem), can be wider than the line, and it breaks at a syllable. The limits
+     keep a short word ('índice', 'Index') whole: Chrome reads hyphenate-limit-chars, WebKit the
+     -webkit- pair. */
+  @container (max-width: 10.5rem) {
+    .hero h1 {
+      hyphens: auto;
+      hyphenate-limit-chars: 10 4 4;
+      -webkit-hyphenate-limit-before: 4;
+      -webkit-hyphenate-limit-after: 4;
+    }
   }
 
   .hero-subtitle {
@@ -457,6 +466,9 @@ window.__tpMotionFailsafe=setTimeout(function(){r.classList.add('motion-failed')
   /* Variable filter bar */
   .var-filter-bar {
     display: flex;
+    /* When the row cannot hold the search box at its narrowest beside the select (large text on a
+       narrow screen), the select drops to its own line; its max-width: 100% then keeps it inside. */
+    flex-wrap: wrap;
     gap: 8px;
     margin-bottom: 10px;
   }
